@@ -11,6 +11,7 @@ Two paired devices sync without a server in between. One device serves its vault
 | The served vault | `lib/p2p/vault_dav_server.dart` |
 | Big files that are only partly here | `lib/p2p/partial_files.dart` |
 | Bluetooth between phones (Android) | `BluetoothSync.kt` (when), `BluetoothRadio.kt` (Android's radio), `BluetoothLink.kt` (pieces, port), `lib/p2p/bluetooth_sync.dart`, `lib/widgets/settings/bluetooth_tiles.dart` |
+| Who has what: files that wait, the confirmation, the vault's id | `lib/p2p/sync_files.dart`, `sync_confirm.dart`, `lib/vault_id.dart` |
 | Pair code, status and history on screen | `lib/p2p/pairing_code.dart`, `pair_hello.dart`, `sync_overview.dart`, `sync_attention.dart`, `sync_history.dart` |
 
 ## Names that must not change
@@ -19,7 +20,7 @@ These go over the wire. Renaming one cuts off every device that has not been upd
 
 - Protocols: `tylog/dav/1` (files) and `tylog/pair/1` (pairing).
 - Pair code: `TYLOG1` and then base32.
-- Paths: `/tylog-vault-dav/`, `/tylog-share/`, `/tylog-drop/`, `/tylog-notify`, `/tylog-offer`, `/tylog-unpair`, `/anthorum-live`, `/anthorum-conflicts`, `/anthorum-upload/`.
+- Paths: `/tylog-vault-dav/`, `/tylog-share/`, `/tylog-drop/`, `/tylog-notify`, `/tylog-offer`, `/tylog-unpair`, `/anthorum-live`, `/anthorum-conflicts`, `/anthorum-confirm`, `/anthorum-upload/`.
 
 ## Pairing
 
@@ -28,6 +29,24 @@ A code holds the device's id, a secret and its addresses. It works once and for 
 ## Who syncs
 
 In a pair only one device runs the sync: the one with the smaller node id. The other only serves, and sends `POST /tylog-notify` when it has a change. This way the two never write against each other. A device has one node id for all its vaults, and a front server chooses the vault by the name and password of the request.
+
+## When it says "Synced"
+
+Contact alone proves nothing, so both devices say "Synced" only after two messages around a run (`POST /anthorum-confirm`, JSON):
+
+1. `{"step": "begin"}`: the serving device answers with a mark for this run (`run`) and remembers the time.
+2. After a run in which no file failed: `{"step": "end", "run": …, "left": n, "vault": id}`. `left` counts the files that still differ: conflicts and files that wait for a faster line. The serving device answers `{"confirmed": true}`, or 409 when it does not know the mark (it restarted, another run began), a big file is under way or its vault has another id.
+
+Only then does each side write to `vaults.json`, for that device: `coversTo` (changes made here up to this time were in the run; a later one waits), `left`, and `confirmedAt` when nothing was left. `lastSyncAt` stays the last contact.
+
+- **An older app** answers 404, or lists the files without a `begin`. The other side writes `confirms: false`, and the screens say that Anthorum needs an update there. The files sync as before.
+- **A device that is away** keeps its last confirmation. "Synced 3 days ago" is still true while nothing changed here; what changed since is counted as waiting.
+- **Nextcloud** confirms what it has stored, not that another device fetched it. A vault with no paired device says "Saved to Nextcloud".
+- **A person who only reads** a shared vault keeps changes on their own device on purpose; these do not count as left.
+
+The vault's id (`_system/settings/vault-id.json`) is made before the first run with another device and syncs like any setting. When two devices make one at the same time, both keep the smaller. A copied folder has the id of the original.
+
+Syncthing does it the same way: a remote device is "Up to Date" only by what that device itself announced ([completion](https://docs.syncthing.net/rest/db-completion-get.html)). We left out its numbered index of every change, because our record of each file (`sync_state.peer-….json`) already says what the other one had.
 
 ## The served vault
 

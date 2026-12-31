@@ -32,7 +32,7 @@
      "c": [
       {
        "t": "text",
-       "v": "Open · synced 4 min ago",
+       "v": "Open · 2 changes waiting",
        "style": "bodyLarge",
        "color": "onSurfaceVariant",
        "w": "fill"
@@ -49,7 +49,7 @@
      "name": "Device",
      "lead": "devices_outlined",
      "title": "MacBook Air",
-     "sub": "Synced 1 h ago · via relay",
+     "sub": "Needs an app update",
      "trail": "chevron_right"
     },
     {

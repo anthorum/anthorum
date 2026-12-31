@@ -244,7 +244,11 @@ class P2pFlow extends HomeFlow<P2pHost> {
     }
     List<String> waiting() => [
       for (final peer in service.peers())
-        if (!(peer.lastSyncAt?.isAfter(at) ?? false)) peer.name,
+        // One that can confirm has to: contact alone does not say it has all.
+        if (!((peer.confirms == true ? peer.coversTo : peer.lastSyncAt)
+                ?.isAfter(at) ??
+            false))
+          peer.name,
     ];
     final end = DateTime.now().add(limit);
     await service.syncAll().timeout(limit, onTimeout: () {});

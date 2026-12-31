@@ -11,6 +11,10 @@ class PeerEntry {
     this.lastSyncAt,
     this.lastRoute,
     this.shares = const [],
+    this.confirmedAt,
+    this.coversTo,
+    this.left = 0,
+    this.confirms,
   });
 
   /// The peer's iroh node id: its identity in the tunnel allowlist, and the
@@ -18,7 +22,24 @@ class PeerEntry {
   final String nodeId;
   final String name;
   final DateTime pairedAt;
+
+  /// The last exchange with it, whether or not it was brought to its end.
   final DateTime? lastSyncAt;
+
+  /// When both devices last agreed that they hold the same. Only this may be
+  /// called "synced".
+  final DateTime? confirmedAt;
+
+  /// Changes made here up to this moment were part of the last exchange that
+  /// both ended.
+  final DateTime? coversTo;
+
+  /// How many files that exchange left different: conflicts, or files that
+  /// wait for a faster line.
+  final int left;
+
+  /// Whether its app can confirm at all; null until it has shown.
+  final bool? confirms;
 
   /// 'lan' (same network), 'direct' (over the internet), 'relay' or 'bluetooth' at the
   /// last successful sync.
@@ -33,6 +54,10 @@ class PeerEntry {
     DateTime? lastSyncAt,
     String? lastRoute,
     List<String>? shares,
+    DateTime? confirmedAt,
+    DateTime? coversTo,
+    int? left,
+    bool? confirms,
   }) => PeerEntry(
     nodeId: nodeId,
     name: name ?? this.name,
@@ -40,6 +65,10 @@ class PeerEntry {
     lastSyncAt: lastSyncAt ?? this.lastSyncAt,
     lastRoute: lastRoute ?? this.lastRoute,
     shares: shares ?? this.shares,
+    confirmedAt: confirmedAt ?? this.confirmedAt,
+    coversTo: coversTo ?? this.coversTo,
+    left: left ?? this.left,
+    confirms: confirms ?? this.confirms,
   );
 
   Map<String, Object?> toJson() => {
@@ -49,6 +78,11 @@ class PeerEntry {
     if (lastSyncAt != null) 'lastSyncAt': lastSyncAt!.toUtc().toIso8601String(),
     if (lastRoute != null) 'lastRoute': lastRoute,
     if (shares.isNotEmpty) 'shares': shares,
+    if (confirmedAt != null)
+      'confirmedAt': confirmedAt!.toUtc().toIso8601String(),
+    if (coversTo != null) 'coversTo': coversTo!.toUtc().toIso8601String(),
+    if (left > 0) 'left': left,
+    if (confirms != null) 'confirms': confirms,
   };
 
   /// Null for an entry missing its node id (a hand-edited or damaged file):
@@ -68,6 +102,10 @@ class PeerEntry {
       shares: json['shares'] is List
           ? (json['shares'] as List).whereType<String>().toList()
           : const [],
+      confirmedAt: DateTime.tryParse(json['confirmedAt'] as String? ?? ''),
+      coversTo: DateTime.tryParse(json['coversTo'] as String? ?? ''),
+      left: json['left'] is int ? json['left'] as int : 0,
+      confirms: json['confirms'] is bool ? json['confirms'] as bool : null,
     );
   }
 }

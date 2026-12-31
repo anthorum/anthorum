@@ -215,8 +215,9 @@ IconData attentionIcon(SyncAttentionKind kind) => switch (kind) {
 /// The top card's one state.
 typedef SyncHeadline = ({IconData icon, String title, SyncTone tone});
 
-/// What the top card says: the first of these that is true. "Synced" is the
-/// oldest of the latest syncs among the vaults that have devices.
+/// What the top card says: the first of these that is true. "Synced" needs a
+/// yes from every device; its time is the oldest among the vaults that have
+/// devices.
 SyncHeadline syncHeadline(
   SyncOverview data,
   SyncActivityState? activity, {
@@ -238,7 +239,7 @@ SyncHeadline syncHeadline(
       tone: SyncTone.error,
     );
   }
-  final waiting = data.filesWaiting;
+  final waiting = data.filesWaiting();
   if (waiting > 0) {
     return quiet(changesWaiting(waiting));
   }
@@ -260,8 +261,10 @@ SyncHeadline syncHeadline(
       if (!vault.paused && !vault.deviceIds.every(resting.contains))
         data.lastSyncOf(vault.id),
   ];
-  if (latest.contains(null)) return quiet('Not synced yet');
   if (latest.isEmpty) return quiet('Paused', AppIcons.syncPaused);
+  final silent = data.unconfirmed();
+  if (silent.isNotEmpty) return quiet(notConfirmedBy(silent));
+  if (latest.contains(null)) return quiet('Not synced yet');
   final oldest = latest.nonNulls.reduce((a, b) => b.isBefore(a) ? b : a);
   return (
     icon: AppIcons.syncOk,
@@ -321,9 +324,32 @@ String deviceState(OverviewDevice device) {
   if (error != null) return 'Last try failed: $error';
   final pending = device.pending;
   if (pending > 0) return changesWaiting(pending);
-  final seen = device.lastSeen;
-  return seen == null ? 'Not synced yet' : 'Synced ${syncAgo(seen)}';
+  return linksState(device.links);
 }
+
+/// What is proven about [links] when nothing failed and nothing waits: only a
+/// device that said it holds the same makes them "Synced".
+String linksState(List<DeviceLink> links) {
+  final met = [
+    for (final link in links)
+      if (link.lastSyncAt != null) link,
+  ];
+  if (met.isEmpty) return 'Not synced yet';
+  if (met.any(
+    (link) => link.kind == DeviceLinkKind.sync && link.confirms == false,
+  )) {
+    return 'Needs an app update';
+  }
+  final times = [for (final link in met) link.syncedAt];
+  if (times.contains(null)) return 'Not confirmed yet';
+  final latest = times.nonNulls.reduce((a, b) => b.isAfter(a) ? b : a);
+  return 'Synced ${syncAgo(latest)}';
+}
+
+/// Which devices did not say that they hold the same.
+String notConfirmedBy(List<String> devices) => devices.length == 1
+    ? 'Not confirmed by ${devices.single}'
+    : 'Not confirmed by ${devices.length} devices';
 
 String? textOrNull(String text) => text.isEmpty ? null : text;
 
@@ -352,8 +378,14 @@ String vaultStatus(
   final failed = activity?.failed[vault.name];
   if (failed != null) return 'Last try failed: $failed';
   if (vault.onlyHere) return 'Only on this device';
-  final seen = data.lastSyncOf(vault.id);
-  final state = switch (seen) {
+  final waiting = data.filesWaiting(vault.id);
+  final silent = data.unconfirmed(vault.id);
+  final state = switch (data.lastSyncOf(vault.id)) {
+    _ when waiting > 0 => changesWaiting(waiting),
+    _ when silent.isNotEmpty => notConfirmedBy(silent),
+    final at? when vault.deviceIds.isEmpty =>
+      'Saved to Nextcloud ${syncAgo(at)}',
+    final at? when !data.counted => 'Last synced ${syncAgo(at)}',
     final at? => 'Synced ${syncAgo(at)}',
     // A closed vault does not know when Nextcloud last had it.
     null when vault.cloudByApp || vault.cloud && !vault.active =>

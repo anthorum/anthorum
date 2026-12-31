@@ -48,6 +48,11 @@ SyncOverview overview({
     lastSyncAt: ago == null
         ? null
         : now.subtract(ago + const Duration(seconds: 5)),
+    confirmedAt: ago == null
+        ? null
+        : now.subtract(ago + const Duration(seconds: 5)),
+    // The Mac still has an older version.
+    confirms: ago == null ? null : id != 'mac',
     lastRoute: route,
     shares: shares,
   );
@@ -376,7 +381,7 @@ void main() {
     });
 
     testWidgets('sync_overview_needs ${brightness.name} frame', (tester) async {
-      await _phone(tester);
+      await _phone(tester, height: 840);
       await tester.pumpWidget(
         _dashboard(
           brightness,

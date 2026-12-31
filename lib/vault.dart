@@ -49,6 +49,10 @@ class Vault {
 
   // Session-only: a newly opened vault must always get a full sync scan.
   DateTime? lastFullSyncScan;
+
+  /// What the last full run with each remote left different on the two sides:
+  /// a conflict, or a file that waits for a faster line.
+  final leftBySync = <String?, Set<String>>{};
   // ponytail: in-memory, so each process prunes once on its first sync.
   DateTime? lastRevisionPrune;
 

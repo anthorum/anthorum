@@ -547,6 +547,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "ID.78",
+  text: "An offered vault that this device already has is recognised by its synced id, not by its name (SR.5 gave...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
 == Goals
 
 #tylog.task(
@@ -2348,9 +2356,9 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "SR.5",
   text: "\"Synced\" only when the other device confirmed it",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
-  properties: (left: "partly built; left: \"Synced\" only when the other device confirmed, and a vault id; waiting changes are shown per device", column: "later"),
+  properties: (column: "later"),
 )
 
 #tylog.task(

@@ -110,6 +110,6 @@ void main() {
       },
     );
     expect(data.devices.map((d) => d.pending), [1, 2]);
-    expect(data.filesWaiting, 2);
+    expect(data.filesWaiting(), 2);
   });
 }

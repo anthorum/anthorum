@@ -1182,6 +1182,11 @@ class _SyncRun {
     // its own stale set, and the reason both take a snapshot up front rather
     // than clearing wholesale at the end.
     vault.clearPendingSyncWrites(coveredWrites, remote: sync.config.pendingKey);
+    vault.leftBySync[sync.config.pendingKey] = {
+      ...deferredLocalPaths,
+      for (final decision in decisions)
+        if (_leavesDifferent(decision)) decision.path,
+    };
     event('completed', {
       ...profile(),
       ...counts(),

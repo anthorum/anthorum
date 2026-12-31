@@ -233,6 +233,7 @@ void main() {
         name: 'Galaxy A24',
         pairedAt: DateTime.now(),
         lastSyncAt: DateTime.now(),
+        confirmedAt: DateTime.now(),
       ),
     );
     await tester.pumpAndSettle();
@@ -457,6 +458,7 @@ void main() {
           name: 'Pixel 8',
           pairedAt: now.subtract(const Duration(days: 3)),
           lastSyncAt: now.subtract(const Duration(minutes: 2, seconds: 5)),
+          confirmedAt: now.subtract(const Duration(minutes: 2, seconds: 5)),
           lastRoute: 'lan',
         ),
         PeerEntry(
@@ -464,6 +466,7 @@ void main() {
           name: 'MacBook Air',
           pairedAt: now.subtract(const Duration(days: 3)),
           lastSyncAt: now.subtract(const Duration(hours: 1, minutes: 5)),
+          confirmedAt: now.subtract(const Duration(hours: 1, minutes: 5)),
           lastRoute: 'relay',
         ),
       ]);

@@ -12,6 +12,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Changed
 
+- "Synced" between two devices now means that the other device confirmed it. Until then the app says what is missing: "2 changes waiting", "Not confirmed by Pixel 8", or that the other device needs an app update. A device that was only reached for a moment, or stopped halfway, no longer counts as synced. A vault that only uses Nextcloud says "Saved to Nextcloud". Update every device: an older version can't confirm.
 - A decision that waits in Incoming says all of it: what was decided, why, your own words or the paragraph of your page it comes from, the day and who wrote it down, and what Accept and Reject lead to. Before, it was one line that was cut off. Agents can pass your words along with `remember` (`said`).
 
 ### Fixed

@@ -94,8 +94,8 @@ String? syncStatusAction(SyncStatusKind kind) => switch (kind) {
 String syncStatusBadge(SyncStatusKind kind, {int conflicts = 0}) =>
     switch (kind) {
       SyncStatusKind.notConfigured => 'Only on this device',
-      SyncStatusKind.devicesOnly => 'Synced with devices',
-      SyncStatusKind.upToDate || SyncStatusKind.synced => 'Synced',
+      SyncStatusKind.devicesOnly => 'Syncs with devices',
+      SyncStatusKind.upToDate || SyncStatusKind.synced => 'Saved to Nextcloud',
       SyncStatusKind.ready => 'Not synced yet',
       _ => syncStatusTitle(kind, conflicts: conflicts),
     };

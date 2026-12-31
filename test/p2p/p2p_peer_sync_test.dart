@@ -676,7 +676,7 @@ void main() {
     await phone.saveNote('notes/a.typ', 'x');
     await NextcloudSync(configs[0]).sync(phone);
     await phone.storage.writeText('notes/old copy.typ', 'x');
-    final known = await NextcloudSync(configs[0]).syncedPaths(phone);
+    final known = await NextcloudSync(configs[0]).syncedTimes(phone);
     expect(known, contains('notes/a.typ'));
     expect(known, isNot(contains('notes/old copy.typ')));
   });

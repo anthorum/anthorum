@@ -33,7 +33,7 @@ void main() {
 
   test('a file copied in with its old date waits', () {
     final files = [_file('notes/a.typ', -5), _file('assets/old.jpg', -500)];
-    expect(filesWaiting(files, lastSync: _sync, known: {'notes/a.typ'}), {
+    expect(filesWaiting(files, lastSync: _sync, known: {'notes/a.typ': null}), {
       'assets/old.jpg',
     });
   });

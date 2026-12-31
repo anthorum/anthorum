@@ -352,7 +352,7 @@ class _DevicesPageState extends State<DevicesPage> {
     final what = theirs == null || _group != null || _sameVault(theirs)
         ? 'Shares only "$mine"'
         : 'Shares "$mine" as one with "$theirs"';
-    final at = peer.lastSyncAt;
+    final at = peer.confirms == false ? null : peer.confirmedAt;
     return '$what · '
         '${at == null ? 'not up to date yet' : 'up to date ${syncAgo(at)}'}';
   }
