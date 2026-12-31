@@ -240,6 +240,23 @@ void main() {
     expect(host.answers.last, ('design', 'tag:design', true));
   });
 
+  testWidgets('failed tag write does not record an answer', (tester) async {
+    await storage.writeText(
+      'daily/a.typ',
+      '#show: anthorum.note.with(id: "a", title: "a", tags: ("design",))\n',
+    );
+    final host = _AnswersHost(await flowHost(tester, workspace));
+    storage.failNotes = true;
+    bool? result;
+    try {
+      result = await EnrichAnswersFlow(host).rejectEnrichTag('daily/a.typ', 'design');
+    } catch (_) {
+      // A refused write may propagate the storage error.
+    }
+    expect(result, isNot(true));
+    expect(host.answers, isEmpty);
+  });
+
   testWidgets('a skipped line stays skipped while its line is there', (
     tester,
   ) async {
