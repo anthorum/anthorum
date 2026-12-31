@@ -642,6 +642,9 @@ extension _HomePanes on _HomeScreenState {
           return rows;
         }
       }
+      if (kind == AutocompleteTriggerKind.tag) {
+        return tagSuggestions(index?.notes ?? const [], query);
+      }
       final q = foldAccents(query.trim());
       final eventSuggestions = [
         for (final e in searchFeedEvents(
@@ -685,7 +688,6 @@ extension _HomePanes on _HomeScreenState {
               ),
         ];
       }
-      bool matches(String s) => foldAccents(s).contains(q);
       final mentionText = richController.text;
       final mentionSelection = richController.selection;
       bool cancelled() =>
@@ -717,20 +719,13 @@ extension _HomePanes on _HomeScreenState {
       ];
       // `[[` also completes existing tags into concepts; `@` stays notes.
       if (kind == AutocompleteTriggerKind.wikiLink) {
-        final tags = <String>{
-          for (final n in index?.notes ?? const <NoteRef>[])
-            if (!eventIds.contains(n.id)) ...n.tags,
-        }.where(matches).toList()..sort();
         suggestions.addAll(
-          tags
-              .take(8)
-              .map(
-                (t) => MentionSuggestion(
-                  id: t,
-                  title: t,
-                  kind: MentionKind.concept,
-                ),
-              ),
+          tagSuggestions(
+            (index?.notes ?? const <NoteRef>[]).where(
+              (note) => !eventIds.contains(note.id),
+            ),
+            query,
+          ),
         );
       }
       // Let either trigger create a person or an ordinary note without

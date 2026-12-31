@@ -650,7 +650,8 @@ class WorkspaceController extends ChangeNotifier {
     if (ownVault != null) return null;
     if (groupReadOnly && note != null) return readsOnlyLine;
     final name = extensionName;
-    return name == null ? null : 'extension · $name';
+    // What someone shared is no extension of this person.
+    return name == null || noteIsShared ? name : 'extension · $name';
   }
 
   /// What someone who only reads a shared vault is told on its pages.

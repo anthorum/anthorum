@@ -61,14 +61,21 @@ class _CalendarTabState extends State<CalendarTab> {
 
   List<CalendarItem>? _itemsFor;
   Map<String, List<CalendarItem>> _itemsByDay = const {};
+  final _journalDays = <String>{};
 
   /// The calendar is a new list whenever the index changes.
   List<CalendarItem> _itemsOn(String day) {
     if (!identical(_itemsFor, widget.calendar)) {
       _itemsFor = widget.calendar;
       _itemsByDay = {};
+      _journalDays.clear();
       for (final item in widget.calendar) {
         if (item.kind == CalendarItemKind.task) continue;
+        // "Open journal" above the list opens it.
+        if (item.kind == CalendarItemKind.daily) {
+          _journalDays.add(item.date);
+          continue;
+        }
         (_itemsByDay[item.date] ??= []).add(item);
       }
     }
@@ -112,9 +119,9 @@ class _CalendarTabState extends State<CalendarTab> {
     final items = _itemsOn(iso);
     final tasks = _tasksOn(iso);
     const headerCount = 4;
-    final itemCount =
-        headerCount +
-        (items.isEmpty && tasks.isEmpty ? 1 : items.length + tasks.length);
+    final nothing =
+        items.isEmpty && tasks.isEmpty && !_journalDays.contains(iso);
+    final itemCount = headerCount + (nothing ? 1 : items.length + tasks.length);
     return ListView.builder(
       // Clear of Library's New at the end (persona roles 2026-12-16).
       padding: EdgeInsets.fromLTRB(
@@ -150,7 +157,7 @@ class _CalendarTabState extends State<CalendarTab> {
               imageResolver: widget.imageResolver,
             );
           default:
-            if (items.isEmpty && tasks.isEmpty) {
+            if (nothing) {
               return ListTile(
                 leading: widget.indexing
                     ? const LoadingIndicator(size: kIconSmall, strokeWidth: 2)
@@ -174,7 +181,6 @@ class _CalendarTabState extends State<CalendarTab> {
             final item = items[i - headerCount];
             return ListTile(
               leading: Icon(switch (item.kind) {
-                CalendarItemKind.daily => AppIcons.daily,
                 CalendarItemKind.task => Icons.task_alt,
                 _ => AppIcons.calendarEvent,
               }),

@@ -16,12 +16,7 @@ extension _EditorPopup on _AnthorumRichEditorState {
     List<MentionSuggestion>? results;
     try {
       results = await Future.any<List<MentionSuggestion>?>([
-        onMentionQuery?.call(
-              trigger.query,
-              trigger.kind == AutocompleteTriggerKind.tag
-                  ? AutocompleteTriggerKind.wikiLink
-                  : trigger.kind,
-            ) ??
+        onMentionQuery?.call(trigger.query, trigger.kind) ??
             Future.value(const []),
         _mentionQueryCancelled.future.then((_) => null),
       ]).timeout(const Duration(seconds: 3));

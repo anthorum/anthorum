@@ -25,7 +25,7 @@ void main() {
     'recording_discard_dialog': confirmDiscardRecording,
     'row_edits_discard_dialog': confirmDiscardRowEdits,
     'page_delete_dialog': (c) =>
-        confirmDeletePage(c, 'Ada Lovelace', linking: 3),
+        confirmDeletePage(c, 'Ada Lovelace', linking: 3, keptDays: 30),
     'thing_delete_dialog': (c) => confirmDeleteThing(
       c,
       'Trip to the coast',
@@ -40,8 +40,12 @@ void main() {
       vault: 'Garden shed',
       place: 'My notes',
     ),
-    'library_delete_dialog': (c) =>
-        confirmDeleteLibraryItem(c, 'Rain on the Tagus', screenshot: false),
+    'library_delete_dialog': (c) => confirmDeleteLibraryItem(
+      c,
+      'Rain on the Tagus',
+      screenshot: false,
+      keptDays: 30,
+    ),
     'vault_not_opened_dialog': (c) => confirmNewVault(
       c,
       name: 'Thesis',

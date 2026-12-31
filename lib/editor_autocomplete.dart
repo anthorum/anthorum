@@ -171,6 +171,27 @@ List<NoteRef> pagesForPart(Iterable<NoteRef> notes, String page) {
   return prefixes.take(5).toList();
 }
 
+/// The tags of [notes] that contain [query], the most used first; with an
+/// empty query the most used of all.
+List<MentionSuggestion> tagSuggestions(Iterable<NoteRef> notes, String query) {
+  final q = foldAccents(query.trim());
+  final uses = <String, int>{};
+  for (final note in notes) {
+    for (final tag in note.tags) {
+      uses[tag] = (uses[tag] ?? 0) + 1;
+    }
+  }
+  final tags = uses.keys.where((tag) => foldAccents(tag).contains(q)).toList()
+    ..sort((a, b) {
+      final byUse = uses[b]!.compareTo(uses[a]!);
+      return byUse != 0 ? byUse : a.compareTo(b);
+    });
+  return [
+    for (final tag in tags.take(8))
+      MentionSuggestion(id: tag, title: tag, kind: MentionKind.concept),
+  ];
+}
+
 /// Fold note fields once per index snapshot, then score each match once.
 class MentionQueryCache {
   VaultIndex? _index;

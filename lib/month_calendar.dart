@@ -216,7 +216,7 @@ class _MonthCalendarState extends State<MonthCalendar> {
                 children: [
                   if (hasDaily) _dot(scheme.primary),
                   if (hasDaily && hasRefs) const SizedBox(width: 2),
-                  if (hasRefs) _dot(scheme.tertiary),
+                  if (hasRefs) _dot(scheme.tertiary, ring: true),
                   if (widget.screenshotDays.contains(iso))
                     Icon(
                       AppIcons.screenshot,
@@ -232,9 +232,15 @@ class _MonthCalendarState extends State<MonthCalendar> {
     );
   }
 
-  Widget _dot(Color color) => Container(
+  /// A day's journal is a full dot, a mention a [ring]: not told apart by
+  /// colour alone.
+  Widget _dot(Color color, {bool ring = false}) => Container(
     width: 5,
     height: 5,
-    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    decoration: BoxDecoration(
+      color: ring ? null : color,
+      border: ring ? Border.all(color: color) : null,
+      shape: BoxShape.circle,
+    ),
   );
 }

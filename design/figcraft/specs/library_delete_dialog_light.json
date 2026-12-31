@@ -43,7 +43,7 @@
       "c": [
        {
         "t": "text",
-        "v": "\"Rain on the Tagus\" will be removed from the vault. There is no recovery.",
+        "v": "\"Rain on the Tagus\" will be removed from the vault. It stays in Recently deleted for 30 days.",
         "style": "bodyMedium",
         "w": "fill"
        }
