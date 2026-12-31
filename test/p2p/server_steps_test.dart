@@ -69,6 +69,8 @@ class _World {
   Future<SyncResult> bServer() =>
       NextcloudSync(nextcloudConfig(server)).sync(b);
   Future<SyncResult> pair() => NextcloudSync(_pair).sync(_asks);
+  Future<SyncResult> pairOverSlowLine() =>
+      NextcloudSync(_pair.overSlowLine(512 * 1024)).sync(_asks);
 
   Future<SyncResult> Function() step(String name) => switch (name) {
     'A-S' => aServer,
@@ -422,6 +424,78 @@ void main() {
         expect(await world.read(world.b, path), 'text of $path\n');
         expect(world.onServer(path), 'text of $path\n');
       }
+    });
+  }
+
+  for (final deletes in ['a', 'b']) {
+    /// 60 pages everywhere, of which [deletes] lost the first 12, and the
+    /// person keeps them. The first is too large for a slow line.
+    Future<(_World, Vault, Map<String, String>)> kept() async {
+      final world = await _World.open();
+      final all = {
+        for (var i = 0; i < 60; i++)
+          'notes/kept$i.typ': 'text $i\n${i == 0 ? 'word ' * 120000 : ''}',
+      };
+      for (final MapEntry(key: path, value: text) in all.entries) {
+        await world.write(world.a, text, path);
+      }
+      await world.settle(['A-S', 'B-S', 'A-B']);
+      final here = deletes == 'a' ? world.a : world.b;
+      for (final path in all.keys.take(12)) {
+        await here.storage.delete(path);
+      }
+      await expectLater(world.pair(), throwsA(isA<SyncNeedsReview>()));
+      await answerSyncReview(
+        world.a.storage,
+        (await waitingSyncReviews(world.a.storage)).single,
+        SyncReviewAnswer.keepDeleted,
+      );
+      return (world, here, all);
+    }
+
+    Future<void> allThere(_World world, Map<String, String> all) async {
+      for (final MapEntry(key: path, value: text) in all.entries) {
+        expect(await world.read(world.a, path) == text, isTrue, reason: path);
+        expect(await world.read(world.b, path) == text, isTrue, reason: path);
+        expect(world.onServer(path) == text, isTrue, reason: path);
+      }
+    }
+
+    test('a kept page that waits for a faster line comes back to $deletes '
+        'over it', () async {
+      final (world, here, all) = await kept();
+      final peer = world._pair.peerId;
+
+      await world.pairOverSlowLine();
+      expect(await world.read(here, 'notes/kept0.typ'), isNull);
+      expect(await world.read(here, 'notes/kept1.typ'), isNotNull);
+      expect(await readPutBack(world.a.storage, peer), {'notes/kept0.typ'});
+
+      await world.pair();
+      expect(await readPutBack(world.a.storage, peer), isEmpty);
+      await world.settle(['A-S', 'B-S', 'A-B']);
+      await allThere(world, all);
+    });
+
+    test('kept pages come back to $deletes also when another big list came '
+        'between', () async {
+      final (world, here, all) = await kept();
+      for (final path in all.keys.skip(12).take(11)) {
+        await here.storage.delete(path);
+      }
+      await expectLater(world.pair(), throwsA(isA<SyncNeedsReview>()));
+      final list = (await waitingSyncReviews(world.a.storage)).single;
+      expect(list.count(SyncReviewAction.delete), 11);
+      await answerSyncReview(
+        world.a.storage,
+        list,
+        SyncReviewAnswer.keepDeleted,
+      );
+
+      await world.pair();
+      expect(await readPutBack(world.a.storage, world._pair.peerId), isEmpty);
+      await world.settle(['A-S', 'B-S', 'A-B']);
+      await allThere(world, all);
     });
   }
 

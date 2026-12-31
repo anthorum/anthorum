@@ -148,12 +148,16 @@ void main() {
       ),
     );
     await writeGroupMe(f.storage, 'ana');
-    // The last words are still in the editor when the role arrives.
+    // The last words are still in the editor when the role arrives, which
+    // hands them over once.
+    var held = 'last words';
     f.controller
       ..note = 'notes/b.typ'
       ..source = ''
       ..flushEditor = () {
-        if (!f.controller.noteIsExtension) f.controller.edit('last words');
+        if (held.isEmpty || f.controller.noteIsExtension) return;
+        f.controller.edit(held);
+        held = '';
       };
     // A shared vault asks before it repairs, but not who only reads it.
     expect((await f.controller.loadHealCards(now: now)).cards, hasLength(1));
@@ -175,8 +179,17 @@ void main() {
     await createGroupSpace(
       f.storage,
       const GroupSpace(
-        id: 'trip-1', name: 'Trip', rolesAt: 1,
-        members: [GroupMember(id: 'ana', name: 'Ana', role: GroupRole.read, knowsRoles: true)],
+        id: 'trip-1',
+        name: 'Trip',
+        rolesAt: 1,
+        members: [
+          GroupMember(
+            id: 'ana',
+            name: 'Ana',
+            role: GroupRole.read,
+            knowsRoles: true,
+          ),
+        ],
       ),
     );
     await writeGroupMe(f.storage, 'ana');
@@ -188,6 +201,41 @@ void main() {
     expect(f.controller.groupReadOnly, isFalse);
     expect(f.controller.dirty, isTrue);
     expect(f.controller.source, 'last words');
+  });
+
+  test('typing during the save does not leave a reader a writer', () async {
+    final f = await _fixture({'notes/a.typ': 'x'});
+    addTearDown(f.close);
+    await createGroupSpace(
+      f.storage,
+      const GroupSpace(
+        id: 'trip-1',
+        name: 'Trip',
+        rolesAt: 1,
+        members: [
+          GroupMember(
+            id: 'ana',
+            name: 'Ana',
+            role: GroupRole.read,
+            knowsRoles: true,
+          ),
+        ],
+      ),
+    );
+    await writeGroupMe(f.storage, 'ana');
+    f.controller
+      ..note = 'notes/b.typ'
+      ..source = ''
+      ..edit('first');
+    final role = f.controller.reloadGroupRole();
+    while (!await f.storage.exists('notes/b.typ')) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    expect(f.controller.dirty, isTrue, reason: 'the save still runs');
+    f.controller.edit('first and last');
+    await role;
+    expect(f.controller.groupReadOnly, isTrue);
+    expect(await f.storage.readText('notes/b.typ'), contains('first and last'));
   });
 
   test('throttles for 15 minutes, then runs again', () async {

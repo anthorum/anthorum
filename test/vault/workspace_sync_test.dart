@@ -460,7 +460,7 @@ void main() {
     await writeGroupMe(storage, 'ana');
     await createGroupSpace(theirs, space);
     await writeGroupMe(theirs, 'teo');
-      await setGroupRole(theirs, 'ana', GroupRole.read, now: DateTime.now());
+    await setGroupRole(theirs, 'ana', GroupRole.read, now: DateTime.now());
     server.files[groupSpacePath] = theirs.files[groupSpacePath]!;
     server.etags[groupSpacePath] = '"theirs"';
     final controller = WorkspaceController(
@@ -481,6 +481,51 @@ void main() {
     expect(await controller.syncNow(trigger: 'startup'), isTrue);
     expect(controller.groupReadOnly, isTrue);
     expect(told, 1);
+  });
+
+  test('who only reads a vault is known when it first shows', () async {
+    final storage = MemoryVault();
+    await Vault.withStorage(storage).ensureCreated();
+    await createGroupSpace(
+      storage,
+      const GroupSpace(
+        id: 'trip-1',
+        name: 'Trip',
+        rolesAt: 1,
+        members: [
+          GroupMember(
+            id: 'teo',
+            name: 'Teo',
+            role: GroupRole.owner,
+            knowsRoles: true,
+          ),
+          GroupMember(
+            id: 'ana',
+            name: 'Ana',
+            role: GroupRole.read,
+            knowsRoles: true,
+          ),
+        ],
+      ),
+    );
+    await writeGroupMe(storage, 'ana');
+    final controller = WorkspaceController(
+      taskScheduler: TaskScheduler(),
+      inspector: ScanInspector(),
+      reconcileTasks: (_) async {},
+    );
+    addTearDown(controller.dispose);
+    final said = <bool>[];
+    controller.addListener(() {
+      if (controller.vault != null) said.add(controller.groupReadOnly);
+    });
+    await controller.openVault(
+      const VaultEntry(id: 'trip', name: 'Trip', path: '/trip'),
+      storage: storage,
+    );
+    expect(said, isNotEmpty);
+    expect(said, everyElement(isTrue));
+    expect(controller.groupShared, isTrue);
   });
 
   test('sync of a missing daily keeps its in-memory template', () async {

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -44,6 +45,7 @@ class _BusyStorage extends LocalVaultStorage {
   Future<void> Function(String path)? afterWrite;
   Future<void> Function(String path)? beforeWrite;
   Future<void> Function(String path)? beforeDelete;
+  Future<void> Function(String path)? beforeExists;
   String? refused;
   bool Function(String path)? refuses;
 
@@ -59,6 +61,12 @@ class _BusyStorage extends LocalVaultStorage {
     await beforeWrite?.call(path);
     await super.writeText(path, text);
     await afterWrite?.call(path);
+  }
+
+  @override
+  Future<bool> exists(String path) async {
+    await beforeExists?.call(path);
+    return super.exists(path);
   }
 
   @override
@@ -515,6 +523,25 @@ void main() {
       expect(await loadSyncConflicts(workspace.vault!), isEmpty);
     },
   );
+
+  test('a save that asks for the old file during the rename does not write it '
+      'again', () async {
+    final busyStorage = await busy();
+    const old = 'notes/old-stem.typ';
+    workspace.replaceNote(old, await storage.readText(old));
+    final gate = Completer<void>();
+    busyStorage.beforeExists = (path) async {
+      if (path == old) await gate.future;
+    };
+    // Nothing is typed: it only looks whether the file is there.
+    final saving = workspace.save(syncAfter: false);
+    busyStorage.beforeExists = null;
+    final result = await workspace.renameNote(old, 'Corrected');
+    expect(result.succeeded, isTrue, reason: result.message);
+    gate.complete();
+    await saving;
+    expect(await storage.exists(old), isFalse);
+  });
 
   test('a page that never stops changing keeps its name', () async {
     final busyStorage = await busy();
