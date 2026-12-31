@@ -1,8 +1,12 @@
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../diagnostics/error_reports.dart';
 import '../../platform_file_actions.dart' show openExternalUrl;
 import '../../app_version.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_tile.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import '../settings_sheet.dart';
 import 'settings_page.dart';
 
@@ -16,8 +20,26 @@ class AboutPage extends StatefulWidget {
 
 class _AboutPageState extends State<AboutPage> {
   bool? autoUpdate;
+
+  String _reportsState(ErrorReports reports) {
+    if (!reports.on) return 'Off';
+    final sent = reports.lastSent;
+    if (sent == null) return 'Nothing sent yet';
+    return 'Last sent ${DateFormat('d MMM, HH:mm').format(sent.toLocal())}';
+  }
+
+  Future<void> _copyCode(String code) async {
+    await Clipboard.setData(ClipboardData(text: code));
+    if (mounted) showSnack(context, 'Code copied');
+  }
+
   @override
-  Widget build(BuildContext context) => SettingsPage(
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: ErrorReports.instance,
+    builder: (context, _) => _page(context, ErrorReports.instance),
+  );
+
+  Widget _page(BuildContext context, ErrorReports reports) => SettingsPage(
     title: 'About',
     children: [
       FutureBuilder<String>(
@@ -49,6 +71,27 @@ class _AboutPageState extends State<AboutPage> {
           subtitle: 'Download the latest release from GitHub',
           onTap: onTap,
         ),
+      if (reports.available) ...[
+        // Surface: settingsAbout
+        SwitchListTile(
+          key: const ValueKey('about-error-reports'),
+          secondary: const Icon(Icons.bug_report_outlined, size: kIcon),
+          contentPadding: const EdgeInsets.symmetric(horizontal: kSpace8),
+          title: const Text('Send error reports'),
+          subtitle: Text(_reportsState(reports)),
+          value: reports.on,
+          onChanged: reports.answer,
+        ),
+        if (reports.on)
+          // Surface: settingsAbout
+          AppTile(
+            key: const ValueKey('about-tester-code'),
+            icon: Icons.badge_outlined,
+            title: 'Tester code ${reports.code}',
+            subtitle: 'Tell us this code when you write to us',
+            onTap: () => _copyCode(reports.code),
+          ),
+      ],
       if (widget.settings.onHelp case final onTap?)
         // Surface: settingsAbout
         AppTile(
