@@ -130,7 +130,7 @@ void main() {
       items: [_item('notes/a.typ', SyncReviewAction.delete)],
       onAnswer: (_) async => true,
     );
-    expect(find.text('Keep the 1 file'), findsOneWidget);
+    expect(find.text('Keep the file'), findsOneWidget);
     expect(find.text('Delete 1 file'), findsOneWidget);
   });
 

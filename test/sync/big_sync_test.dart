@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/p2p/vault_dav_server.dart';
 import 'package:anthorum/sync_review.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum_core/removed_by_hand.dart';
@@ -418,4 +419,65 @@ void main() {
     expect(await pair.list(), isNull);
     await pair.expectBoth(rest);
   });
+
+  test('60 of 200 rewritten notes are less than half and do not ask', () async {
+    final pair = await _Pair.create(200);
+    for (var i = 0; i < 60; i++) {
+      pair.remote[_name(i)] = remoteText('Rewritten $i\n');
+    }
+    await pair.sync();
+    expect(await pair.list(), isNull);
+  });
+
+  for (final here in [true, false]) {
+    test('a paired device: 12 notes deleted ${here ? 'here' : 'there'} wait, '
+        'and come back when kept', () async {
+      final root = await Directory.systemTemp.createTemp('big-peer-');
+      addTearDown(() => deleteTempDir(root));
+      final there = Vault(await Directory('${root.path}/there').create());
+      final mine = Vault(await Directory('${root.path}/mine').create());
+      await there.ensureCreated();
+      await mine.ensureCreated();
+      final server = VaultDavServer(
+        storage: there.storage,
+        password: 'secret',
+        generation: there.writeGeneration,
+      );
+      final port = await server.start();
+      addTearDown(server.close);
+      const peer = 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6';
+      Future<SyncResult> sync() => NextcloudSync(
+        NextcloudConfig(
+          serverUrl: 'http://127.0.0.1:$port${VaultDavServer.rootPath}',
+          username: 'peer',
+          password: 'secret',
+          kind: 'peer',
+          peerId: peer,
+        ),
+      ).sync(mine, trigger: 'peer');
+      for (final MapEntry(:key, :value) in _notes(30).entries) {
+        await there.saveNote(key, value);
+      }
+      await sync();
+      await sync();
+
+      final from = here ? mine : there;
+      for (var i = 0; i < 12; i++) {
+        await from.storage.delete(_name(i));
+      }
+      await expectLater(sync(), throwsA(isA<SyncNeedsReview>()));
+      final list = (await waitingSyncReviews(mine.storage)).single;
+      expect(list.remote, peer);
+      expect(list.count(SyncReviewAction.delete), 12);
+      expect(list.items.every((item) => item.here != here), isTrue);
+      await answerSyncReview(mine.storage, list, SyncReviewAnswer.keepDeleted);
+      await sync();
+      await sync();
+      for (final MapEntry(:key, :value) in _notes(30).entries) {
+        expect(await mine.storage.readText(key), value);
+        expect(await there.storage.readText(key), value);
+      }
+      expect(await waitingSyncReviews(mine.storage), isEmpty);
+    });
+  }
 }

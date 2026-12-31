@@ -104,7 +104,9 @@ class _SyncReviewPageState extends State<SyncReviewPage> {
   VoidCallback? _press(SyncReviewAnswer answer) =>
       _busy ? null : () => unawaited(_answer(answer));
 
-  Widget _centred(Widget child) => Center(
+  /// As wide as the list between them, and at the same edge.
+  Widget _aligned(Widget child) => Align(
+    alignment: AlignmentDirectional.topStart,
     heightFactor: 1,
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: kListMaxWidth),
@@ -144,7 +146,7 @@ class _SyncReviewPageState extends State<SyncReviewPage> {
             FilledButton(
               onPressed: _press(SyncReviewAnswer.keepDeleted),
               child: Text(
-                'Keep the ${_files(deleted)}',
+                deleted == 1 ? 'Keep the file' : 'Keep the ${_files(deleted)}',
                 textAlign: TextAlign.center,
               ),
             ),
@@ -242,14 +244,14 @@ class _SyncReviewPageState extends State<SyncReviewPage> {
           children: [
             ConstrainedBox(
               constraints: BoxConstraints(maxHeight: box.maxHeight * 0.25),
-              child: SingleChildScrollView(child: _centred(_top(context))),
+              child: SingleChildScrollView(child: _aligned(_top(context))),
             ),
             Expanded(child: _list()),
             ConstrainedBox(
               constraints: BoxConstraints(
                 maxHeight: math.max(box.maxHeight * 0.55, kMinTapTarget),
               ),
-              child: SingleChildScrollView(child: _centred(_bottom(context))),
+              child: SingleChildScrollView(child: _aligned(_bottom(context))),
             ),
           ],
         ),

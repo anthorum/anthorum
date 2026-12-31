@@ -333,6 +333,7 @@
     "SyncDashboardScreen": "settingsSync",
     "SyncDevicePage": "settingsSync",
     "SyncOverviewPage": "settingsSync",
+    "SyncReviewPage": "settingsSync",
     "SyncSkippedPage": "settingsSync",
     "SyncVaultPage": "settingsSync",
     "SyncVersionsPage": "settingsSync",
