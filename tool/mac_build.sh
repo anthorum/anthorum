@@ -30,7 +30,8 @@ flutter config --no-enable-swift-package-manager
 # report (App.framework frames are raw offsets) can be read with `atos` /
 # `flutter symbolize` (docs/crash-symbols.md). The shipped app is unchanged in
 # behaviour; it only drops its own debug info.
-flutter build macos --release --split-debug-info=build/macos-symbols
+flutter build macos --release --split-debug-info=build/macos-symbols \
+  --dart-define=ANTHORUM_REPORTS_DSN="${ANTHORUM_REPORTS_DSN:-}"
 
 products=build/macos/Build/Products/Release
 app=$(ls -d "$products"/*.app | head -1)
