@@ -420,6 +420,17 @@ class _PropertyFieldState extends State<PropertyField> {
 
   @override
   void dispose() {
+    // Closed while typing: a removed field hears of no lost focus. Only a detail
+    // of a page is saved by itself; a card or a sheet asks or has a Save.
+    final value = _controller.text;
+    if (widget.detail &&
+        _editing &&
+        _editable &&
+        value != _opened &&
+        value != _value) {
+      final changed = widget.onChanged!;
+      WidgetsBinding.instance.addPostFrameCallback((_) => changed(value));
+    }
     _focus.removeListener(_onFocusChange);
     _focus.dispose();
     _controller.dispose();

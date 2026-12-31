@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/table/entity_table_source.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:anthorum_core/anthorum_core.dart';
+
 import '../support/typst_compile.dart';
 import '../support/temp_dir.dart';
 
@@ -253,6 +254,32 @@ void main() {
       expect(files['notes/ana.typ'], ana);
     },
   );
+
+  test('a value kept in a line of the text can be edited twice', () async {
+    files = {
+      'notes/ana.typ':
+          '${replaceNoteHeader('', const NoteMetadataDraft(id: 'ana', title: 'Ana', kind: 'person'))}\n\norganization:: [[Harbour]]\n',
+      'notes/acme.typ': replaceNoteHeader(
+        '',
+        const NoteMetadataDraft(
+          id: 'acme',
+          title: 'Acme',
+          kind: 'organization',
+        ),
+      ),
+    };
+    final table = await source.load();
+    final at = table.columns.indexWhere((c) => c.name == 'organization');
+    for (final cell in ['[[acme|Acme]]', '[[Harbour]]']) {
+      expect(
+        await source.save(
+          TableChanges(edited: {0: List.of(table.rows.first)..[at] = cell}),
+        ),
+        SaveResult.saved,
+      );
+    }
+    expect(files['notes/ana.typ'], contains('organization:: [[Harbour]]'));
+  });
 
   test('saves consecutive edits', () async {
     await source.load();

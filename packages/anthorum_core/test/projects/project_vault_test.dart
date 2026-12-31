@@ -325,6 +325,20 @@ void main() {
     );
   });
 
+  test('another page with the same file name is found there too', () async {
+    await move();
+    await main.writeText('notes/ideas.typ', _page('ideas-here'));
+    await own.writeText('notes/ideas.typ', _page('ideas-there'));
+    final index = await scanVaultStorage(
+      CompositeVaultStorage(main, {id: own}),
+    );
+    expect(
+      index.notes.map((n) => n.id),
+      containsAll(['ideas-here', 'ideas-there']),
+    );
+    expect(sharedNoteIds(index.notes), isEmpty);
+  });
+
   test('a page that is ticked by hand goes too', () async {
     await move(also: {'notes/both.typ'});
     expect(await main.exists('notes/both.typ'), isFalse);

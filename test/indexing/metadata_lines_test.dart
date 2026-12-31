@@ -292,6 +292,17 @@ void main() {
       );
     });
 
+    test('links between words of a line stay links', () {
+      const ref = '#anthorum.ref-note("bo")[Bo]';
+      const source = '${header}team:: [[Ada]] (lead), $ref and #1\n\nText\n';
+      final out = replaceDetail(source, 'team', '[[Ada]] (lead *), $ref, #2');
+      expect(out, '${header}team:: [[Ada]] (lead \\*), $ref, \\#2\n\nText\n');
+      expect(
+        scanNote('notes/ana.typ', out).outgoingLinks,
+        containsAll(['Ada', 'bo']),
+      );
+    });
+
     test('a value that a line cannot hold goes to the header', () {
       final out = replaceDetail('$header$body', 'tax_number', 'one\ntwo');
       expect(out, endsWith(body));
@@ -304,6 +315,28 @@ void main() {
         '#import "/_system/anthorum.typ" as anthorum\n'
         '#show: anthorum.note.with(id: "ana", title: "Ana", '
         'tags: ("friend",), properties: ("city": "Porto"))\n\n';
+
+    test('words after the last tag of a line stay, as words', () {
+      const source =
+          '$header'
+          'tags:: [[Sea]], ask Mira about the lease\n\nText\n';
+      final note = scanNote('notes/ana.typ', source);
+      final out = editMetadataLines(
+        source,
+        note,
+        metadataLines(
+          note,
+          [],
+        ).replaceFirst(RegExp('tags::.*'), 'tags:: friend'),
+        [],
+      );
+      expect(out, contains('\nask Mira about the lease\n\nText\n'));
+      expect(scanNote('notes/ana.typ', out).tags, isNot(contains('sea')));
+      expect(
+        scanNote('notes/ana.typ', out).tags,
+        isNot(contains('ask-mira-about-the-lease')),
+      );
+    });
 
     test('a tag written in the text can be taken away', () {
       for (final (line, left) in [

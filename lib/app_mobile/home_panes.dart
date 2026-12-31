@@ -247,6 +247,7 @@ extension _HomePanes on _HomeScreenState {
   }
 
   Future<void> _deleteThing(NoteRef thing) async {
+    if (toldReader(context, workspace)) return;
     if (dirty && !await _save()) return;
     if (!mounted) return;
     await deleteThing(
@@ -1298,6 +1299,8 @@ extension _HomePanes on _HomeScreenState {
       String key,
       String Function(String source, TableColumn column) change,
     ) {
+      // A field saves when it closes, which another vault can cause.
+      if (!mounted || !identical(vault, v)) return;
       if (toldReader(context, workspace)) return;
       if (headerLock != null) {
         showSnack(context, 'This record is locked.');
@@ -1327,6 +1330,8 @@ extension _HomePanes on _HomeScreenState {
               ),
               child: SingleChildScrollView(
                 child: EntityHeader(
+                  // A field that is open belongs to its page, not to the next.
+                  key: ValueKey(currentNote.path),
                   note: currentNote,
                   onAddParent: _magic.addParent,
                   onAddFamilyParent:

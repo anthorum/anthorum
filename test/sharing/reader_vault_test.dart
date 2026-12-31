@@ -13,6 +13,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         GroupMember,
         GroupRole,
         GroupSpace,
+        NoteRef,
         VaultIndex,
         createGroupSpace,
         scanNote,
@@ -183,6 +184,29 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.widgetWithText(SnackBar, reads), findsOneWidget);
     expect(await storage.readText(path), page);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a trip of others is not deleted from the Library', (
+    tester,
+  ) async {
+    final (home, _) = await openJournal(tester, days: {0: 'A day.'});
+    home.workspace.groupReadOnly = true;
+    home.mode = 'library';
+    home.workspace.notifyListeners();
+    await tester.pumpAndSettle();
+    tester.widget<LibraryView>(find.byType(LibraryView)).onDeleteThing!(
+      const NoteRef(
+        id: 'islands',
+        path: 'notes/islands.typ',
+        title: 'Islands',
+        kind: 'trip',
+        outgoingLinks: [],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(SnackBar, reads), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 

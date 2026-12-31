@@ -613,9 +613,12 @@ String? replaceBodyDetail(String source, String key, Object? value) {
   return source.substring(0, start) + lines.join('\n');
 }
 
-/// [value] as a detail line of a page's text has it; a link stays a link.
+/// [value] as a detail line of a page's text has it; a link stays a link, also
+/// between other words.
 String _detailText(String value) =>
-    _wikiLinkValue.hasMatch(value) ? value : escapeMarkup(value);
+    value.splitMapJoin(_detailLink, onNonMatch: escapeMarkup);
+
+final _detailLink = RegExp('$_refNoteSrc|$_wikiSrc');
 
 /// [source] without [names] in its `alias::` lines; a line left empty goes.
 String removeBodyAliases(String source, Set<String> names) =>
