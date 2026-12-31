@@ -647,7 +647,8 @@
         "lib/widgets/nextcloud_connect_dialog.dart",
         "lib/workspace_sync.dart",
         "packages/anthorum_core/lib/src/chunked_list.dart",
-        "lib/sync_review.dart"
+        "lib/sync_review.dart",
+        "lib/widgets/settings/sync_review_page.dart"
       ]
     },
     "sync_conflicts": {
