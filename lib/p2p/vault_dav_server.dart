@@ -8,7 +8,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:anthorum_core/scanner.dart' show recoverStrandedWrites;
 import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/anthorum_core.dart'
-    show DropsFull, dropMaxBytes, encodeDropResults;
+    show DropsFull, dropMaxBytes, encodeDropResults, groupSpacePath;
 import 'package:anthorum_core/sync_paths.dart';
 
 import 'package:anthorum_ui/diagnostics/app_log.dart';
@@ -43,6 +43,7 @@ class VaultDavServer {
     this.authorize,
     this.generation,
     this.mayWrite,
+    this.mayPutPeople,
     this.onWritten,
     this.onServed,
     this.onExchanged,
@@ -102,6 +103,11 @@ class VaultDavServer {
   /// Whether the paired device [user] may change [path]; everyone may without
   /// it. In a shared vault some people only read.
   final Future<bool> Function(String user, String path)? mayWrite;
+
+  /// Whether [user] may put [bytes] in the place of a shared vault's list of
+  /// people. It goes both ways also with who only reads, so for a PUT of that
+  /// one file this is asked and not [mayWrite].
+  final Future<bool> Function(String user, Uint8List bytes)? mayPutPeople;
 
   /// What a device that may not change a file is told: this file is refused,
   /// the others of the same sync go on.
@@ -934,6 +940,11 @@ class VaultDavServer {
     String digest,
   ) async {
     final response = request.response;
+    if (path == groupSpacePath &&
+        !(await mayPutPeople?.call(_user(request) ?? '', bytes) ?? true)) {
+      response.statusCode = refusedStatus;
+      return;
+    }
     final current = await _file(path);
     if (_preconditionFailure(request, current) != null) {
       response.statusCode = HttpStatus.preconditionFailed;
@@ -1011,6 +1022,11 @@ class VaultDavServer {
   Future<bool> _mayChange(HttpRequest request, String path) async {
     final may = mayWrite;
     if (may == null) return true;
+    if (mayPutPeople != null &&
+        request.method == 'PUT' &&
+        path == groupSpacePath) {
+      return true; // [_writeBody] asks, once the contents are here.
+    }
     final user = _user(request) ?? '';
     if (!await may(user, path)) return false;
     final to = request.headers.value('Destination');
