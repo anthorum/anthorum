@@ -1,0 +1,77 @@
+{
+ "name": "Sync review without deletions · Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/settings/sync_review_page.dart",
+ "slot": 974,
+ "top": [
+  {"t": "appbar", "v": "Check this sync", "leading": "arrow_back"},
+  {
+   "t": "col",
+   "name": "Summary",
+   "pad": [0, "s16", "s8", "s16"],
+   "gap": 0,
+   "c": [
+    {"t": "text", "v": "1 file would be changed on this device", "w": "fill"},
+    {"t": "text", "v": "1 file would be added on Nextcloud", "w": "fill"},
+    {"t": "text", "v": "1 file would be moved on Nextcloud", "w": "fill"},
+    {"t": "box", "h": "s8"},
+    {"t": "text", "v": "Nothing in this list has happened yet.", "style": "bodySmall", "w": "fill"}
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Filters",
+   "cross": "center",
+   "pad": [0, 0, 0, "s16"],
+   "gap": "s8",
+   "c": [
+    {
+     "t": "row",
+     "w": "fill",
+     "clip": true,
+     "gap": "s8",
+     "c": [
+      {"t": "chip", "v": "What", "icon": "arrow_drop_down", "sel": false},
+      {"t": "chip", "v": "Where", "icon": "arrow_drop_down", "sel": false}
+     ]
+    },
+    {"t": "iconbtn", "v": "view_agenda"},
+    {"t": "iconbtn", "v": "tune"}
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Files",
+   "gap": 0,
+   "c": [
+    {"t": "tile", "name": "File", "lead": "edit_outlined", "title": "Recipes", "sub": "Changed · This device", "pad": ["s8", "s8"], "radius": 0},
+    {"t": "divider"},
+    {"t": "tile", "name": "File", "lead": "note_add_outlined", "title": "Reading list", "sub": "Added · Nextcloud", "pad": ["s8", "s8"], "radius": 0},
+    {"t": "divider"},
+    {"t": "tile", "name": "File", "lead": "drive_file_rename_outline", "title": "Seeds", "sub": "Moved · Nextcloud · was notes/beans.typ", "pad": ["s8", "s8"], "radius": 0}
+   ]
+  },
+  {"t": "spacer"}
+ ],
+ "bottom": [
+  {
+   "t": "col",
+   "name": "Answer",
+   "pad": ["s8", "s16"],
+   "c": [
+    {
+     "t": "row",
+     "main": "spaceBetween",
+     "cross": "center",
+     "c": [
+      {"t": "button", "v": "Decide later", "kind": "text"},
+      {"t": "button", "v": "Sync now", "kind": "filled"}
+     ]
+    }
+   ]
+  }
+ ]
+}

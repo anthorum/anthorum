@@ -1,0 +1,82 @@
+{
+ "name": "Sync review · Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/settings/sync_review_page.dart",
+ "slot": 972,
+ "top": [
+  {"t": "appbar", "v": "Check this sync", "leading": "arrow_back"},
+  {
+   "t": "col",
+   "name": "Summary",
+   "pad": [0, "s16", "s8", "s16"],
+   "gap": 0,
+   "c": [
+    {"t": "text", "v": "2 files would be deleted on Nextcloud", "w": "fill"},
+    {"t": "text", "v": "1 file would be deleted on this device", "w": "fill"},
+    {"t": "text", "v": "1 file would be changed on this device", "w": "fill"},
+    {"t": "box", "h": "s8"},
+    {"t": "text", "v": "Nothing in this list has happened yet.", "style": "bodySmall", "w": "fill"}
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Filters",
+   "cross": "center",
+   "pad": [0, 0, 0, "s16"],
+   "gap": "s8",
+   "c": [
+    {
+     "t": "row",
+     "w": "fill",
+     "clip": true,
+     "gap": "s8",
+     "c": [
+      {"t": "chip", "v": "What", "icon": "arrow_drop_down", "sel": false},
+      {"t": "chip", "v": "Where", "icon": "arrow_drop_down", "sel": false}
+     ]
+    },
+    {"t": "iconbtn", "v": "view_agenda"},
+    {"t": "iconbtn", "v": "tune"}
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Files",
+   "gap": 0,
+   "c": [
+    {"t": "tile", "name": "File", "lead": "delete_outline", "title": "Garden plan", "sub": "Deleted · Nextcloud", "pad": ["s8", "s8"], "radius": 0},
+    {"t": "divider"},
+    {"t": "tile", "name": "File", "lead": "delete_outline", "title": "Reading list", "sub": "Deleted · Nextcloud", "pad": ["s8", "s8"], "radius": 0},
+    {"t": "divider"},
+    {"t": "tile", "name": "File", "lead": "delete_outline", "title": "map.png", "sub": "Deleted · This device", "pad": ["s8", "s8"], "radius": 0},
+    {"t": "divider"},
+    {"t": "tile", "name": "File", "lead": "edit_outlined", "title": "Recipes", "sub": "Changed · This device", "pad": ["s8", "s8"], "radius": 0}
+   ]
+  },
+  {"t": "spacer"}
+ ],
+ "bottom": [
+  {
+   "t": "col",
+   "name": "Answer",
+   "pad": ["s8", "s16"],
+   "gap": "s4",
+   "c": [
+    {"t": "button", "v": "Keep the 3 files", "kind": "filled", "w": "fill"},
+    {"t": "text", "v": "They are put back where they are missing. The rest syncs.", "style": "bodySmall", "align": "center", "w": "fill"},
+    {
+     "t": "row",
+     "main": "spaceBetween",
+     "cross": "center",
+     "c": [
+      {"t": "button", "v": "Decide later", "kind": "text"},
+      {"t": "button", "v": "Delete 3 files", "kind": "danger"}
+     ]
+    }
+   ]
+  }
+ ]
+}
