@@ -62,15 +62,16 @@ internal class BluetoothRadio(
     private val watch = Timer("bluetooth-watch", true)
 
     /// Answers phones that connect. Safe to call again.
-    fun listen(withLowEnergy: Boolean) {
+    @Synchronized fun listen(withLowEnergy: Boolean) {
         if (withLowEnergy && lowEnergy == null) {
             lowEnergy = open("Low Energy") { adapter.listenUsingInsecureL2capChannel() }
-                ?.also { accept(it, BluetoothLink.LOW_ENERGY) { lowEnergy = null } }
+            lowEnergy?.let { socket -> accept(socket, BluetoothLink.LOW_ENERGY) { synchronized(this) { if (lowEnergy === socket) lowEnergy = null } } }
         }
         if (classic == null) {
             classic = open("classic") {
                 adapter.listenUsingInsecureRfcommWithServiceRecord("Anthorum sync", SERVICE)
-            }?.also { accept(it, BluetoothLink.CLASSIC) { classic = null } }
+            }
+            classic?.let { socket -> accept(socket, BluetoothLink.CLASSIC) { synchronized(this) { if (classic === socket) classic = null } } }
         }
     }
 
@@ -270,7 +271,7 @@ internal class BluetoothRadio(
     }
 
     /// Everything off; [listen], [callOut] and [look] start it again.
-    fun stop() {
+    @Synchronized fun stop() {
         look(false)
         stopCalling()
         stopSearch()

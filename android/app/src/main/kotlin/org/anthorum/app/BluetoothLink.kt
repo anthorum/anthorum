@@ -333,8 +333,8 @@ internal class BluetoothPeer(
                 nodePort != 0
             }
             if (!open) close()
-        } else if (port != null && nowMillis() - brokenAt > GRACE) {
-            close()
+        } else synchronized(this) {
+            if (link == null && port != null && nowMillis() - brokenAt > GRACE) close()
         }
     }
 

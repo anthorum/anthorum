@@ -74,6 +74,18 @@ void main() {
       if (v.path == path) await vault.storage.readText(v.copyPath),
   ];
 
+  test('a read-only peer cannot create a folder', () async {
+    final server = VaultDavServer(
+      storage: vault.storage,
+      password: 'secret',
+      mayWrite: (_, __) async => false,
+    );
+    port = await server.start();
+    addTearDown(server.close);
+    expect(await send('MKCOL', 'notes/new/'), VaultDavServer.refusedStatus);
+    expect(await vault.storage.exists('notes/new'), isFalse);
+  });
+
   test('a note a paired device replaces is kept as an older version', () async {
     await vault.storage.writeText('notes/a.typ', 'mine');
     expect(await send('PUT', 'notes/a.typ', body: 'theirs'), 204);
