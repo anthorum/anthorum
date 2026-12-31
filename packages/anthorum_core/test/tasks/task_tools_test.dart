@@ -276,12 +276,16 @@ void main() {
       );
       expect(await ids(where('left', 'isNotEmpty')), ['glass']);
       await compiles('projects/garden.typ');
-      // A done task has nothing left.
+      // A done task shows nothing left, and keeps the field: a board can have
+      // one of that name.
       await change({'id': 'glass', 'status': 'done'});
-      expect((await task('glass')).properties.containsKey('left'), false);
+      expect((await task('glass')).properties['left'], left);
+      final done = (await list({'query': 'order glass'})).single;
+      expect(done['left'], null);
+      expect(done['properties'], {'parent': 'g1', 'cost': '120'});
       // Without any such task the column is still known.
       expect(await ids(where('left', 'isNotEmpty')), isEmpty);
-      // The app ends a task without it: a board can have a field of that name.
+      // So does the app.
       await change({'id': 'paint', 'left': 'two tins'});
       final path = (await task('paint')).notePath;
       final now = DateTime.utc(2026, 12, 2);

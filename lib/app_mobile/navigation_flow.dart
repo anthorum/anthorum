@@ -1067,6 +1067,11 @@ extension _NavigationFlow on _HomeScreenState {
     final n = note;
     if (v == null || ix == null || n == null) return;
     if (toldReader(context, workspace)) return;
+    if (workspace.noteIsExtension) {
+      // What is filled in would not be written: say so before, not after.
+      showSnack(context, 'Could not update that page: it takes no changes.');
+      return;
+    }
     final path = n;
     final current = ix.notesByPath[path];
     if (current == null) {

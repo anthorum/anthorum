@@ -264,18 +264,25 @@ extension _WorkspaceNoteIo on WorkspaceController {
     final wait = previous == null
         ? Future<void>.value()
         : previous.then<void>((_) {}, onError: (_, _) {});
-    late final Future<bool> operation;
-    operation = wait.then((_) => mutate());
-    _noteMutations[path] = operation;
+    // The open page takes a change at once, as it takes typing: behind an
+    // earlier one that a slow folder still writes, it would be nowhere when the
+    // app ends. The writes keep their order ([_persistNote]).
+    final atOnce = previous != null && note == path;
+    final operation = (atOnce ? Future<void>.value() : wait).then(
+      (_) => mutate(),
+    );
+    // Whoever reads the page next waits for all of them.
+    final all = atOnce ? operation.whenComplete(() => wait) : operation;
+    _noteMutations[path] = all;
     unawaited(
-      operation.then<void>(
+      all.then<void>(
         (_) {
-          if (identical(_noteMutations[path], operation)) {
+          if (identical(_noteMutations[path], all)) {
             _noteMutations.remove(path);
           }
         },
         onError: (Object error, StackTrace stack) {
-          if (identical(_noteMutations[path], operation)) {
+          if (identical(_noteMutations[path], all)) {
             _noteMutations.remove(path);
           }
         },
@@ -300,7 +307,15 @@ extension _WorkspaceNoteIo on WorkspaceController {
       if (noteIsExtension) return false;
       flushEditor?.call();
       edit(transform(source));
-      final saved = await save(syncAfter: false);
+      // Before the wait, which a slow folder makes long: the app can be closed
+      // in it, and an editor with the old text would write over the change.
+      keepUnsaved();
+      notifyListeners();
+      final value = _textToSave(path);
+      final saved =
+          await save(syncAfter: false) ||
+          // Written, and the person typed on or changed another detail.
+          _lastSavedPath == path && _lastSavedSource == value;
       if (!_owns(opened, generation)) return false;
       if (saved) _queueMutationRefresh();
       return saved;

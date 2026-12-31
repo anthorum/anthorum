@@ -7,6 +7,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- Edit details says at once when a page takes no changes (the page a moved project left behind), instead of taking what is filled in and dropping it.
 - A big sync asks first. When it would delete more than 10 files, or rewrite at least 50 files and half of the vault, it stops before anything moves and shows what would be added, changed, moved and deleted, and where. You can put the deleted files back, go on, or decide later. Things you delete in the app itself don't ask again, and new files never do.
 - Search finds the page for a whole question, such as "who did we meet at the harbour". Before, a page had to hold every word. Pages with only some of the words come after the others and say so, and a page found by its meaning says "similar meaning". A word also finds its other endings. Agents get the same with `search`, where such a page is marked `some_words`.
 - Extensions for VS Code and Zed: Typst errors as you type, completion and help, and in a vault links between notes with repairs for dead ones. In VS Code also live preview, PDF export, colours, today's page and a new note. Both download the Anthorum server themselves when it is not there. They are not in the stores yet; the guide for editors says how to add them.
@@ -19,6 +20,12 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A second detail, task field or link you set while a slow folder still saves the first is on the page at once, and is still there when the phone ends Anthorum before the folder answered.
+- The details of a page that takes no changes, such as the short page of a project that has its own vault or a page its owner shared with you, can no longer be typed in. Before, what you typed there was dropped without a word.
+- In a shared vault, when a person who may only read leaves or adds a device, an editor's device now hears it also when that person's device already knows other news, such as a new person, that the editor's does not. Before, the whole list was refused. Such a device can also no longer change the names of other people, of their devices or of the vault.
+- Words you type on a page while a slow folder still saves a detail no longer undo that detail, and a detail you were typing is still there when the phone ends Anthorum in the background before the folder answered. When only the save failed, Anthorum no longer says that the vault changed. A web link typed over another link with the same text is written.
+- A file you attach while another page opens is no longer linked from that page: Anthorum says that it was not attached.
+- A task that an agent or the command line finishes keeps its field `left`, which can be your own. A finished task no longer shows it to agents.
 - Deleting a page or an article has Undo, and the question before it says how long the page stays in Recently deleted.
 - A page that is deleted, renamed or joined while a sync sends it no longer makes that sync end with an error.
 - Typing `#` in a page offers your most used tags at once, the most used first. Before, it offered nothing until you typed a letter, and then in the order of the alphabet.

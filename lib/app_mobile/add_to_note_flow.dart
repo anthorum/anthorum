@@ -175,10 +175,11 @@ class AddToNoteFlow extends HomeFlow<AddToNoteHost> {
   }
 
   /// The path of [source] in the vault, linked from the open page. Throws when
-  /// another vault was opened meanwhile: nothing is attached then.
+  /// another page or vault was opened meanwhile: nothing is attached then.
   Future<String?> attachFile(File source) async {
     final v = vault;
     if (v == null) return null;
+    final page = note;
     final base = source.path.split(Platform.pathSeparator).last;
     var target = 'assets/$base';
     var suffix = 2;
@@ -201,6 +202,7 @@ class AddToNoteFlow extends HomeFlow<AddToNoteHost> {
     }
     // The link would land there, and the file here.
     if (vault != v) throw StateError('Another vault was opened meanwhile');
+    if (note != page) throw StateError('Another page was opened meanwhile');
     const imageExtensions = {'.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp'};
     final lower = target.toLowerCase();
     final image = imageExtensions.any(lower.endsWith);

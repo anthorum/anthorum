@@ -66,6 +66,27 @@ void main() {
     });
   });
 
+  testWidgets('a file is not linked into a page opened meanwhile', (
+    tester,
+  ) async {
+    final vault = MemoryVault();
+    final workspace = StillWorkspace(vault);
+    addTearDown(workspace.dispose);
+    final host = _Host((await flowHost(tester, workspace)).context, workspace);
+    await tester.runAsync(() async {
+      final dir = await Directory.systemTemp.createTemp('attach-');
+      addTearDown(() => deleteTempDir(dir));
+      final file = File('${dir.path}/manual.txt')..writeAsStringSync('boiler');
+      workspace.replaceNote('notes/boiler.typ', 'Boiler');
+      final attached = AddToNoteFlow(host).attachFile(file);
+      workspace.replaceNote('notes/garden.typ', 'Garden');
+      await expectLater(attached, throwsStateError);
+      expect(host.linked, isEmpty);
+      expect(host.pendingAttach, isEmpty);
+      expect(vault.files, isEmpty);
+    });
+  });
+
   testWidgets('the same file attached twice stays one file', (tester) async {
     final workspace = StillWorkspace(MemoryVault());
     addTearDown(workspace.dispose);

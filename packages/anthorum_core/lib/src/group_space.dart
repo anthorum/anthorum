@@ -151,6 +151,12 @@ class GroupMember {
     );
   }
 
+  /// The entry in one form, whichever device was added first.
+  String get _says => jsonEncode({
+    ...toJson(),
+    'devices': {for (final d in devices.keys.toList()..sort()) d: devices[d]},
+  });
+
   Map<String, Object?> toJson() => {
     'id': id,
     'name': name,
@@ -255,6 +261,8 @@ class GroupSpace {
   /// new person either; such news comes from someone who edits.
   bool takesFromReader(GroupSpace next, String reader) =>
       next.id == id &&
+      next.name == name &&
+      jsonEncode(next.more) == jsonEncode(more) &&
       next.rolesAt == rolesAt &&
       next.endedAt == endedAt &&
       next.ownerId == ownerId &&
@@ -266,17 +274,73 @@ class GroupSpace {
         final n = next.member(m.id);
         if (n == null || next.roleOf(m.id) != roleOf(m.id)) return false;
         if (m.id == reader) {
-          return m.devices.keys.every(n.devices.containsKey) &&
+          return n.leftAt >= m.leftAt &&
+              n.backAt >= m.backAt &&
+              m.devices.keys.every(n.devices.containsKey) &&
               // A device under another person has the rights of that person.
               n.devices.keys.every(
                 (d) => m.devices.containsKey(d) || personOf(d) == null,
               );
         }
-        return n.leftAt == m.leftAt &&
-            n.backAt == m.backAt &&
-            n.devices.length == m.devices.length &&
-            m.devices.keys.every(n.devices.containsKey);
+        return n._says == m._says;
       });
+
+  /// This list and that of [reader], who only reads. [joined] has the news of
+  /// both and what is said here of everyone who is on both lists; [kept] is what
+  /// this device may take of it: all, or only the devices, leaving and coming
+  /// back of [reader] when the list brings news of others too.
+  ({GroupSpace kept, GroupSpace joined}) joinReader(
+    GroupSpace other,
+    String reader,
+  ) {
+    final own = _withReadersNews(other, reader);
+    final all = _everyoneOf(own, other);
+    final joined = all._with(
+      members: [
+        // In the order from here, or an order alone would count as news.
+        for (final o in own.members)
+          if (all.member(o.id) case final m?)
+            o.copyWith(
+              role: m.role,
+              knowsRoles: m.knowsRoles,
+              devices: {...o.devices, ...m.devices, ...o.devices},
+              leftAt: m.leftAt,
+              backAt: m.backAt,
+            ),
+        for (final m in all.members)
+          if (own.member(m.id) == null) m,
+      ],
+    );
+    return (
+      kept: takesFromReader(joined, reader) ? joined : own,
+      joined: joined,
+    );
+  }
+
+  GroupSpace _withReadersNews(GroupSpace other, String reader) {
+    final n = other.member(reader);
+    if (n == null) return this;
+    final next = _with(
+      members: [
+        for (final m in members)
+          if (m.id == reader)
+            m.copyWith(
+              knowsRoles: m.knowsRoles || n.knowsRoles,
+              devices: {
+                ...m.devices,
+                for (final MapEntry(:key, :value) in n.devices.entries)
+                  // A device under another person has the rights of that person.
+                  if ((personOf(key)?.id ?? reader) == reader) key: value,
+              },
+              leftAt: max(m.leftAt, n.leftAt),
+              backAt: max(m.backAt, n.backAt),
+            )
+          else
+            m,
+      ],
+    );
+    return next.readsOnly(reader) ? next : this;
+  }
 
   GroupSpace _with({List<GroupMember>? members, int? rolesAt, int? endedAt}) =>
       GroupSpace(
@@ -372,6 +436,10 @@ class GroupSpace {
       }),
     );
   }
+
+  /// The contents of [groupSpacePath].
+  Uint8List toBytes() =>
+      utf8.encode('${const JsonEncoder.withIndent('  ').convert(toJson())}\n');
 
   Map<String, Object?> toJson() => {
     'schema': 1,
@@ -852,6 +920,10 @@ Future<GroupApplyResult> _applyBundle(
               files['files/${c.path}']!,
               reader: c.author,
             )) {
+          // Not agreed: the file still counts once this device has the rest.
+          if (exists && _digest(await storage.readBytes(c.path)) != current) {
+            written.add(c.path);
+          }
           applied.remove(c.id);
           refused.add(c.path);
           return false;
@@ -989,10 +1061,7 @@ Uint8List? mergeGroupRecords(List<int> mine, List<int> theirs) {
 
   final ours = read(mine), other = read(theirs);
   if (ours == null || other == null || ours.id != other.id) return null;
-  final merged = _everyoneOf(ours, other);
-  return utf8.encode(
-    '${const JsonEncoder.withIndent('  ').convert(merged.toJson())}\n',
-  );
+  return _everyoneOf(ours, other).toBytes();
 }
 
 /// Everyone of both lists, with the roles of the list whose owner changed them
@@ -1081,7 +1150,8 @@ bool _sameJson(GroupSpace a, GroupSpace b) =>
 /// themselves added: the list here gets everyone of both. The bytes [theirs]
 /// are the agreed state afterwards, so what they lack goes out with the next
 /// changes. False when one of the lists can't be read, or when they come from
-/// [reader], who only reads, and say more than that person may.
+/// [reader], who only reads, and say more than that person may: then only the
+/// news of that person is taken.
 Future<bool> _mergeMembers(
   VaultStorage storage,
   List<int> theirs, {
@@ -1095,8 +1165,19 @@ Future<bool> _mergeMembers(
     return false;
   }
   if (ours == null || other == null || ours.id != other.id) return false;
-  final merged = _everyoneOf(ours, other);
-  if (reader != null && !ours.takesFromReader(merged, reader)) return false;
+  final GroupSpace merged;
+  if (reader == null) {
+    merged = _everyoneOf(ours, other);
+  } else {
+    final (:kept, :joined) = ours.joinReader(other, reader);
+    if (!identical(kept, joined)) {
+      if (!_sameJson(kept, ours)) {
+        await _writeJson(storage, groupSpacePath, kept.toJson());
+      }
+      return false;
+    }
+    merged = joined;
+  }
   if (_sameJson(merged, other)) {
     await storage.writeBytes(groupSpacePath, theirs);
   } else {

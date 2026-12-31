@@ -264,6 +264,77 @@ void main() {
     expect(ana.left, isTrue);
   });
 
+  test("a reader's file with news of others too brings only their own, and "
+      'renames nobody', () async {
+    final real = withAna(GroupRole.read);
+    final editor = await vault(
+      edited(real, (json) {
+        (json['members'] as List).add({
+          'id': 'rui',
+          'name': 'Rui',
+          'knowsRoles': true,
+        });
+      }),
+      'rui',
+    );
+    final agreed = (await readGroupSpace(editor))!;
+    // Ana met the owner first: Eve is new.
+    final reader = await vault(agreed, 'ana');
+    await write(
+      reader,
+      edited(agreed, (json) {
+        final members = json['members'] as List;
+        members.add({'id': 'eve', 'name': 'Eve', 'knowsRoles': true});
+        (members[0] as Map)['name'] = 'Not Teo';
+        json['name'] = 'Not a trip';
+      }),
+    );
+    await settleGroupRoles(reader, device: (id: 'c', name: 'Tablet'));
+    await markGroupLeft(reader, 'ana', now: now);
+    final sent = await buildGroupBundle(reader, memberId: 'ana', now: now);
+    await markGroupBundleSent(reader, sent);
+
+    final result = await applyGroupBundle(editor, sent.zip, now: now);
+    expect(result.applied, [groupSpacePath]);
+    expect(result.refused, [groupSpacePath]);
+    var here = (await readGroupSpace(editor))!;
+    expect(here.member('ana')!.left, isTrue);
+    expect(here.member('ana')!.devices, {'c': 'Tablet'});
+    expect(here.member('eve'), isNull);
+    expect(here.member('teo')!.name, 'Teo');
+    expect(here.name, 'Trip');
+
+    // Once more: nothing new.
+    final again = await applyGroupBundle(editor, sent.zip, now: now);
+    expect(again.applied, isEmpty);
+    expect(again.refused, [groupSpacePath]);
+
+    // The editor's next file leaves Ana what she knows.
+    await editor.writeText('notes/a.typ', 'Leave at noon');
+    final back = await buildGroupBundle(editor, memberId: 'rui', now: now);
+    await applyGroupBundle(reader, back.zip, now: now);
+    final there = (await readGroupSpace(reader))!;
+    expect(there.member('eve'), isNotNull);
+    expect(there.member('ana')!.left, isTrue);
+
+    // With Eve known here the same file is taken whole.
+    await write(
+      editor,
+      edited(here, (json) {
+        (json['members'] as List).add({
+          'id': 'eve',
+          'name': 'Eve',
+          'knowsRoles': true,
+        });
+      }),
+    );
+    final whole = await applyGroupBundle(editor, sent.zip, now: now);
+    expect(whole.refused, isEmpty);
+    here = (await readGroupSpace(editor))!;
+    expect(here.member('teo')!.name, 'Teo');
+    expect(here.name, 'Trip');
+  });
+
   test('fields of a newer app stay, and the owner stays the owner', () {
     final newer = edited(trip, (json) {
       json['later'] = 1;

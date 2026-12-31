@@ -82,9 +82,14 @@ class MemoryVaultStorage extends VaultStorage {
   Future<void>? readGate;
   String? gatedDay;
 
+  /// Holds back every write, as a slow folder does.
+  Future<void>? writeGate;
+
   @override
-  Future<void> writeBytes(String path, List<int> bytes) async =>
-      _files[path] = Uint8List.fromList(bytes);
+  Future<void> writeBytes(String path, List<int> bytes) async {
+    if (writeGate case final gate?) await gate;
+    _files[path] = Uint8List.fromList(bytes);
+  }
 
   @override
   Future<Uint8List> readBytes(String path) async {
