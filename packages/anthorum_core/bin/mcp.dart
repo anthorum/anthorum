@@ -63,7 +63,8 @@ const _tools = [
     'name': 'upsert_record',
     'description':
         'Create or update an owned record. On an update, leave out body to '
-        'keep the text of the page; a body replaces all of it.',
+        'keep the text of the page; a body replaces all of it. A property set '
+        'to null is removed.',
     'inputSchema': {
       'type': 'object',
       'properties': {

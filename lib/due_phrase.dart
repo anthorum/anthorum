@@ -3,6 +3,7 @@
 /// (persona night N-003: no syntax needs to be known).
 library;
 
+import 'package:anthorum_core/models.dart' show tryParseRealDate;
 import 'package:anthorum_core/scanner.dart' show setTaskProperty;
 
 import 'controlled_editor.dart' show taskSnippet;
@@ -114,7 +115,7 @@ DateTime? _resolve(String phrase, DateTime today) {
       return plus(7);
   }
   if (RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(phrase)) {
-    return DateTime.tryParse(phrase);
+    return tryParseRealDate(phrase);
   }
   final next = phrase.startsWith('next ');
   final word = next ? phrase.substring(5) : phrase;

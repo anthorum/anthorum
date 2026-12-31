@@ -62,7 +62,7 @@ class _TaskChipStripState extends State<TaskChipStrip> {
   }
 
   String _date(String value, DateTime now, {bool absolute = false}) {
-    final date = DateTime.tryParse(value);
+    final date = tryParseRealDate(value);
     if (date == null) return value;
     final day = DateTime(date.year, date.month, date.day);
     final today = DateTime(now.year, now.month, now.day);

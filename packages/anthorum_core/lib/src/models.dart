@@ -405,6 +405,19 @@ class CalendarItem {
   final String notePath;
 }
 
+/// [DateTime.tryParse] without its roll-over: a day that does not exist, such
+/// as 2026-02-30, is no date, not 2 March.
+DateTime? tryParseRealDate(String? value) {
+  if (value == null) return null;
+  final match = RegExp(r'^(\d{4})-?(\d{2})-?(\d{2})').firstMatch(value);
+  if (match != null) {
+    final month = int.parse(match[2]!), day = int.parse(match[3]!);
+    final date = DateTime.utc(int.parse(match[1]!), month, day);
+    if (date.month != month || date.day != day) return null;
+  }
+  return DateTime.tryParse(value);
+}
+
 /// One task call found in a note, with its status, dates and owning note
 /// path. Derived from note source by the scanner.
 class TaskRef {
@@ -447,6 +460,14 @@ class TaskRef {
   /// Tracked work sessions, oldest first. See [ClockEntry].
   final List<ClockEntry> clocked;
   final Map<String, Object?> properties;
+
+  /// [due], or null when it names a day that does not exist. The text in the
+  /// page stays as written.
+  String? get dueDate => tryParseRealDate(due) == null ? null : due;
+
+  /// [scheduled], or null when it names a day that does not exist.
+  String? get scheduledDate =>
+      tryParseRealDate(scheduled) == null ? null : scheduled;
 
   Map<String, Object?> toJson() => {
     'id': id,
@@ -714,9 +735,9 @@ class VaultIndex {
             notePath: note.path,
           ),
       for (final task in tasks)
-        if (task.due != null)
+        if (task.dueDate case final due?)
           CalendarItem(
-            date: task.due!.split('T').first,
+            date: due.split('T').first,
             kind: CalendarItemKind.task,
             title: task.text,
             notePath: task.notePath,

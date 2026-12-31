@@ -9,7 +9,7 @@ enum GanttEdge { both, start, end }
 /// The calendar day of a task date (`2026-12-20` or `2026-12-20T09:00`).
 DateTime? ganttDay(String? value) {
   if (value == null || value.length < 10) return null;
-  final day = DateTime.tryParse(value.substring(0, 10));
+  final day = tryParseRealDate(value.substring(0, 10));
   return day == null ? null : DateTime.utc(day.year, day.month, day.day);
 }
 
@@ -150,8 +150,13 @@ List<GanttChange> planGanttMove(
 GanttChange _datesFor(TaskRef task, DateTime start, DateTime end) {
   String write(String? old, DateTime day) =>
       '${ganttDate(day)}${old != null && old.length > 10 ? old.substring(10) : ''}';
-  if (task.scheduled == null) {
-    return (task: task, scheduled: null, due: write(task.due, end));
+  // A date of a day that does not exist stays as written: it is not moved.
+  bool wrong(String? date) => date != null && tryParseRealDate(date) == null;
+  if (task.scheduled == null || wrong(task.scheduled)) {
+    return (task: task, scheduled: task.scheduled, due: write(task.due, end));
+  }
+  if (wrong(task.due)) {
+    return (task: task, scheduled: write(task.scheduled, start), due: task.due);
   }
   final hasDue = ganttDay(task.due) != null;
   return (
