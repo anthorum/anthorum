@@ -53,7 +53,8 @@ Safety rules that look like "nothing happens" but are on purpose:
   on the other device meanwhile is kept and sent. Both devices need the newer version.
 - **A question can wait for the paired device.** When the page here came from a paired
   device, nobody typed here and Nextcloud has another text, Anthorum asks that device
-  first. After a day without it, or as soon as you type on the page, it asks you.
+  first. Until then Sync says "1 page waits for a paired device", not "Up to date". After a
+  day without it, or as soon as you type on the page, it asks you.
 - **"Your unsaved copy" is your own text.** The app was closed before it saved, and
   the page changed meanwhile. The newer page stays; tick what you want back.
 - **"Synced" needs a yes from the other device.** "Not confirmed yet" means that a sync did not

@@ -195,6 +195,7 @@ class VaultPageFlow extends HomeFlow<VaultPageHost> {
       syncing: workspace.syncing,
       error: workspace.syncError,
       conflicts: workspace.syncConflicts.length,
+      waiting: workspace.pagesWaiting,
       result: workspace.lastSync,
       reviews: workspace.syncReviews.length,
     );
@@ -204,7 +205,11 @@ class VaultPageFlow extends HomeFlow<VaultPageHost> {
         kind == SyncStatusKind.synced || kind == SyncStatusKind.upToDate;
     final said = fine && at != null
         ? 'synced ${syncAgo(at)}'
-        : syncStatusTitle(kind, conflicts: workspace.syncConflicts.length);
+        : syncStatusTitle(
+            kind,
+            conflicts: workspace.syncConflicts.length,
+            waiting: workspace.pagesWaiting,
+          );
     return 'Nextcloud · $said';
   }
 

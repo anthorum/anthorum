@@ -62,7 +62,7 @@ void main() {
     );
   });
 
-  test('the first sync of two day pages asks nothing', () async {
+  Future<(Dav, Vault, Future<void> Function())> served(String text) async {
     final server = Dav();
     await server.start();
     final dir = await Directory.systemTemp.createTemp('day-join-');
@@ -72,22 +72,42 @@ void main() {
     });
     final vault = Vault(dir);
     await vault.ensureCreated();
-    final file = File('${dir.path}/$path');
-    await file.parent.create(recursive: true);
-    await file.writeAsString('${start}Buy milk\n');
     final parts = path.split('/');
     for (var i = 1; i < parts.length; i++) {
       server.folders.putIfAbsent(parts.take(i).join('/'), server.tag);
     }
-    server.put(path, utf8.encode('${start}Call Ann\n'));
+    server.put(path, utf8.encode(text));
+    return (
+      server,
+      vault,
+      () => NextcloudSync(
+        NextcloudConfig(
+          serverUrl: 'http://127.0.0.1:${server.port}',
+          username: 'alice',
+          password: 'x',
+        ),
+      ).sync(vault),
+    );
+  }
 
-    Future<void> sync() => NextcloudSync(
-      NextcloudConfig(
-        serverUrl: 'http://127.0.0.1:${server.port}',
-        username: 'alice',
-        password: 'x',
-      ),
-    ).sync(vault);
+  test('a line corrected on both sides of a day page that came by download is '
+      'asked about, not put in twice', () async {
+    final (server, vault, sync) = await served('${start}Buy milk\n');
+    await sync();
+    await sync();
+    expect(await vault.readText(path), '${start}Buy milk\n');
+
+    await vault.storage.writeText(path, '${start}Buy milk and eggs\n');
+    server.put(path, utf8.encode('${start}Buy oat milk\n'));
+    await sync();
+
+    expect(await vault.readText(path), '${start}Buy milk and eggs\n');
+    expect((await loadSyncConflicts(vault)).single.path, path);
+  });
+
+  test('the first sync of two day pages asks nothing', () async {
+    final (server, vault, sync) = await served('${start}Call Ann\n');
+    await vault.storage.writeText(path, '${start}Buy milk\n');
     await sync();
     await sync();
 

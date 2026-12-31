@@ -66,6 +66,12 @@ extension _BigSync on _SyncRun {
         cursorsDirty = true;
         return true;
       });
+      // Also those an earlier run did not come to.
+      putBack = {
+        for (final item in asked!.items)
+          if (keep.contains(item.key) && !syncState.containsKey(item.path))
+            item.path,
+      };
     }
     changed = await _reallyChanged(changed);
     final (:moved, :added, :deleted) = await _moves(gone);
@@ -193,7 +199,11 @@ extension _BigSync on _SyncRun {
         cursor,
       );
       if (item.here) {
-        if (remote[item.path]!.sha256 != mine) real.add(item);
+        final there = remote[item.path]!;
+        if ((there.sha256 ?? await _peerHash(item.path, entry, there)) !=
+            mine) {
+          real.add(item);
+        }
       } else if (mine != cursor.localSha256) {
         real.add(
           SyncReviewItem(
@@ -207,6 +217,18 @@ extension _BigSync on _SyncRun {
     }
     return real;
   }
+
+  /// The checksum of [there] on a paired device, whose list has none and whose
+  /// versions are new after it restarts. Null when the size tells already.
+  Future<String?> _peerHash(
+    String path,
+    VaultStorageEntry here,
+    _RemoteFile there,
+  ) async => !sync.config.isPeer || there.length != here.size
+      ? null
+      : (await sync._retryTransient(
+          () => sync._askServerStep(path, mine: null, listed: there),
+        ))?.hash;
 
   /// [items] without files a folder listing left out, which are on disk, and
   /// without files changed here since the last sync, which go back instead.

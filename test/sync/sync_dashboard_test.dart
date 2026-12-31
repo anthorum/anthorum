@@ -22,8 +22,12 @@ SyncDashboardData _data({
   List<SyncConflict>? conflicts,
   String? error,
   String? stage,
+  SyncResult? result,
+  int waiting = 0,
 }) => SyncDashboardData(
   stage: stage,
+  result: result,
+  waiting: waiting,
   storageName: 'TyLog',
   storageLocation: 'TyLog',
   cloud: const NextcloudConfig(
@@ -53,6 +57,54 @@ SyncConflict _conflict(String path) => SyncConflict(
 );
 
 void main() {
+  testWidgets('a page that waits for a paired device is not up to date', (
+    tester,
+  ) async {
+    const result = SyncResult(
+      trigger: 'manual',
+      uploaded: 0,
+      downloaded: 0,
+      skipped: 1,
+      conflicts: 0,
+      remoteCount: 1,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SyncDashboardScreen(
+          load: () async => _data(syncing: false, result: result, waiting: 1),
+          onSync: () async {},
+          onConfigure: () async => false,
+          onResolve: (_) async {},
+          onResolveAll: (_) async {},
+          onCopyDiagnostics: () async {},
+          onDevices: () async {},
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('1 page waits for a paired device'), findsOneWidget);
+    expect(find.text('Up to date'), findsNothing);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SyncIconButton(
+          syncing: false,
+          vaultOpen: true,
+          storageHealthy: true,
+          configured: true,
+          desktopManaged: false,
+          error: null,
+          conflicts: 0,
+          waiting: 1,
+          result: result,
+          onPressed: () {},
+        ),
+      ),
+    );
+    expect(find.byIcon(AppIcons.queued), findsOneWidget);
+    expect(find.byTooltip('1 page waits for a paired device'), findsOneWidget);
+  });
+
   testWidgets('the conflicts stay where they are while a sync runs', (
     tester,
   ) async {
