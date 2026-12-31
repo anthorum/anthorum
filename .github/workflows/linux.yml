@@ -56,7 +56,10 @@ jobs:
       - run: ANTHORUM_SKIP_ANDROID=1 ./tool/setup_typst_native.sh
       - run: ./tool/assert_source_built.sh linux
       - run: ./tool/prefetch_pdfium.sh linux x64
-      - run: flutter build linux --release
+      # Only the release's build may send error reports.
+      - run: flutter build linux --release --dart-define=ANTHORUM_REPORTS_LINK="$ANTHORUM_REPORTS_LINK"
+        env:
+          ANTHORUM_REPORTS_LINK: ${{ inputs.release && secrets.ANTHORUM_REPORTS_LINK || '' }}
       - name: Check the bundle runs on glibc 2.35
         run: ./tool/assert_glibc.sh build/linux/x64/release/bundle 2.35
       - name: Check the system's unwinder is loaded before Flutter's (linux/runner/CMakeLists.txt)

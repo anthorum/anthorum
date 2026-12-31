@@ -25,6 +25,27 @@ Text for the store page: "Two Android phones next to each other keep your notes 
 
 Text for the first review, if Google asks what Bluetooth is for: "The user pairs two of their own phones in the app with a code. When there is no internet, the phones find each other over Bluetooth and exchange the user's notes, end-to-end encrypted. It is off by default (Settings > Devices > Bluetooth). The app does not derive location from Bluetooth."
 
+## Error reports: Data safety
+
+A release build can send error reports once the person agreed (`lib/diagnostics/error_reports.dart`, [privacy](../site/content/privacy.md)). Change these answers in Play Console > App content > [Data safety](https://support.google.com/googleplay/android-developer/answer/10787469) before such a build goes to Play.
+
+| Category | Data type | What it is here |
+|---|---|---|
+| App info and performance | Crash logs | crashes and errors |
+| App info and performance | Diagnostics | freezes, failed syncs, start times, memory, free space |
+| App info and performance | Other app performance data | the size of the vault, as numbers |
+| App activity | App interactions | names of the last screens and buttons |
+| Device or other IDs | Device or other IDs | the random tester code |
+
+The same answers for each:
+
+- Collected: yes. Shared: no (it goes to our own server).
+- Processed ephemerally: no (kept up to 90 days).
+- Optional: the person chooses.
+- Purposes: App functionality, Analytics.
+
+For the whole form: data is encrypted in transit, and the person can ask for deletion (with the tester code).
+
 ## Build
 
 `.github/workflows/play.yml` builds and checks the signed bundle. A version tag runs it as a part of `release.yml`: both apps get the same native library, built once, and the GitHub release does not wait for the bundle. It also runs by hand from Actions > Google Play > Run workflow, and on a pull request that changes `android/` or the build steps (not signed, nothing kept). The file is the run's artifact `anthorum-play`; it never goes to the GitHub release, and nothing is sent to Google. `tool/play_bundle.py` fails on a forbidden permission, a wrong app ID, or a library that 16 KB memory pages cannot load.

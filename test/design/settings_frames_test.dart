@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/battery_mode.dart';
 import 'package:anthorum/calendar_link.dart';
+import 'package:anthorum/diagnostics/error_reports.dart';
 import 'package:anthorum/nextcloud_sync.dart' show NextcloudConfig;
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/workspace_controller.dart';
@@ -44,6 +45,20 @@ import '../support/temp_dir.dart';
 import 'support/frame_digest.dart';
 import 'support/frame_spec.dart';
 import 'support/screen_compare.dart';
+
+/// A test version that may send, with one report already gone.
+class _Reports extends ErrorReports {
+  _Reports() : super(link: 'https://example.org/s/abc');
+
+  @override
+  bool get on => true;
+
+  @override
+  String get code => 'K7M-4QD';
+
+  @override
+  DateTime? get lastSent => DateTime(2026, 12, 12, 9, 30);
+}
 
 /// A vault without any setting saved.
 class _NoFiles extends Fake implements VaultStorage {
@@ -448,6 +463,9 @@ void main() {
       // The version is read from pubspec.yaml through the asset bundle, which
       // needs real time; a copy cached by an earlier test never completes here.
       rootBundle.evict('pubspec.yaml');
+      final before = ErrorReports.instance;
+      ErrorReports.instance = _Reports();
+      addTearDown(() => ErrorReports.instance = before);
       await _pump(tester, brightness, AboutPage(settings: _settings()));
       for (var i = 0; i < 20 && find.text('...').evaluate().isNotEmpty; i++) {
         await tester.runAsync(

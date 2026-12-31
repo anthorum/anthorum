@@ -165,4 +165,42 @@ void main() {
       expect(declared, contains(symbol), reason: symbol);
     }
   });
+
+  test('every release build passes the address of error reports', () {
+    var builds = 0;
+    for (final path in [
+      '.github/workflows/play.yml',
+      '.github/workflows/release.yml',
+      '.github/workflows/linux.yml',
+      'tool/mac_build.sh',
+    ]) {
+      // The stock app of linux.yml is not ours.
+      final source = File(path)
+          .readAsStringSync()
+          .split('\n  stock-app:')
+          .first
+          .replaceAll('\\\n', '');
+      for (final build in RegExp(
+        r'flutter build \w+ [^\n]*--release[^\n]*',
+      ).allMatches(source)) {
+        builds++;
+        expect(
+          build.group(0),
+          contains('--dart-define=ANTHORUM_REPORTS_LINK='),
+          reason: path,
+        );
+      }
+    }
+    expect(builds, 6);
+    // A called workflow sees the secret only when the caller hands it over.
+    final release = File('.github/workflows/release.yml').readAsStringSync();
+    for (final called in ['play', 'linux']) {
+      expect(
+        release,
+        contains(
+          '$called.yml\n    with:\n      release: true\n    secrets: inherit',
+        ),
+      );
+    }
+  });
 }

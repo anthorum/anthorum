@@ -73,7 +73,9 @@ jobs:
           key-alias: ${{ secrets.ANDROID_KEY_ALIAS }}
           key-password: ${{ secrets.ANDROID_KEY_PASSWORD }}
           store-password: ${{ secrets.ANDROID_STORE_PASSWORD }}
-      - run: flutter build apk --release --target-platform android-arm64
+      - run: flutter build apk --release --target-platform android-arm64 --dart-define=ANTHORUM_REPORTS_LINK="$ANTHORUM_REPORTS_LINK"
+        env:
+          ANTHORUM_REPORTS_LINK: ${{ secrets.ANTHORUM_REPORTS_LINK }}
       - run: cp build/app/outputs/flutter-apk/app-release.apk anthorum-android.apk
       - run: python3 tool/assert_tutorial_packed.py anthorum-android.apk
       - name: Verify release signing
@@ -100,6 +102,7 @@ jobs:
     uses: ./.github/workflows/linux.yml
     with:
       release: true
+    secrets: inherit
 
   windows:
     runs-on: windows-latest
@@ -140,7 +143,10 @@ jobs:
         run: ./tool/assert_source_built.sh windows
       - run: ./tool/prefetch_pdfium.sh win x64
         shell: bash
-      - run: flutter build windows --release
+      - run: flutter build windows --release --dart-define=ANTHORUM_REPORTS_LINK="$ANTHORUM_REPORTS_LINK"
+        shell: bash
+        env:
+          ANTHORUM_REPORTS_LINK: ${{ secrets.ANTHORUM_REPORTS_LINK }}
       # One file: the Rust launcher (tool/windows_launcher) with the app
       # bundle appended; it unpacks once per version and self-updates.
       - name: Build Windows launcher
@@ -195,6 +201,8 @@ jobs:
           path: packages/typst_flutter/.typst_flutter_prebuilt
           key: prebuilt-macos-${{ hashFiles('packages/typst_flutter/pubspec.yaml', 'packages/typst_flutter/rust/**') }}
       - run: ./tool/mac_build.sh mac-files
+        env:
+          ANTHORUM_REPORTS_LINK: ${{ secrets.ANTHORUM_REPORTS_LINK }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: anthorum-mac
@@ -233,9 +241,10 @@ jobs:
       # Xcode 16.4 on purpose: Xcode 27 cannot deploy to iOS 15, and the owner's
       # iPad mini 4 stops at iPadOS 15.8.8 (docs/ios-legacy.md). The packaging
       # step fails if any binary needs iOS newer than 15.0.
-      - run: flutter build ios --release --no-codesign
+      - run: flutter build ios --release --no-codesign --dart-define=ANTHORUM_REPORTS_LINK="$ANTHORUM_REPORTS_LINK"
         env:
           DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+          ANTHORUM_REPORTS_LINK: ${{ secrets.ANTHORUM_REPORTS_LINK }}
       - run: ditto -c -k --keepParent build/ios/iphoneos/Runner.app Anthorum-ios-unsigned.zip
       - run: python3 tool/package_ios_legacy.py build/ios/iphoneos/Runner.app Anthorum-ios15-unsigned.ipa
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

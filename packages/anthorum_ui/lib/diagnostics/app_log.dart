@@ -33,6 +33,21 @@ class AppLog {
   /// Set by [installAppLog]; null in tests and before startup.
   static AppLog? instance;
 
+  /// Also hears every failure: the error reports of a test version.
+  static void Function(String source, Object error, StackTrace? stack)?
+  listener;
+
+  /// For [listener] only: a failure that would fill the log, such as a sync
+  /// that is tried again every few seconds.
+  static void tell(String source, Object error, StackTrace? stack) {
+    try {
+      listener?.call(source, error, stack);
+    } catch (failure) {
+      // Diagnostics must never break the app.
+      debugPrint('No report: $failure');
+    }
+  }
+
   /// Failures from before [instance] was set, written once it is.
   static final _early = <(String, Object, StackTrace?)>[];
 
@@ -50,6 +65,7 @@ class AppLog {
   Future<void> _tail = Future<void>.value();
 
   Future<void> record(String source, Object error, StackTrace? stack) {
+    tell(source, error, stack);
     final line = jsonEncode({
       'at': DateTime.now().toIso8601String(),
       'source': withoutAddresses(source),
