@@ -26,6 +26,12 @@ class MainActivity : FlutterActivity() {
         var alive = false
 
         const val RECORD_ACTION = "org.anthorum.app.RECORD"
+
+        private const val SHARES = "waiting_shares"
+
+        /// The files of the activities that are there now. A share can open one
+        /// of its own inside the other app, beside the one the launcher started.
+        private val sharesInUse = mutableSetOf<String>()
     }
 
     private external fun initP2p(context: android.content.Context): Boolean
@@ -66,8 +72,13 @@ class MainActivity : FlutterActivity() {
     private lateinit var exitReports: ExitReports
     private lateinit var bluetoothBridge: BluetoothBridge
     private lateinit var appUpdater: AppUpdater
+    private var sharesFile = "$SHARES.json"
     // Not in the cache, which Android may empty.
-    private val shares = WaitingShares { File(noBackupFilesDir, "waiting_shares.json") }
+    private val shares = WaitingShares { File(noBackupFilesDir, sharesFile) }
+
+    private fun sharesFiles() = noBackupFilesDir.listFiles { file ->
+        file.name.startsWith(SHARES) && file.name.endsWith(".json")
+    }.orEmpty().toList()
 
     /// False when the intent that started the app was dealt with before.
     private var newIntent = true
@@ -118,8 +129,10 @@ class MainActivity : FlutterActivity() {
         shareWorker.execute {
             val root = File(cacheDir, "shared")
             val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
+            // Also what another activity waits for: its file names the folder.
+            val kept = sharesFiles().joinToString { runCatching { it.readText() }.getOrDefault("") }
             root.listFiles()?.filter { old ->
-                old.lastModified() < cutoff && waiting.none { it.startsWith(old) }
+                old.lastModified() < cutoff && old.name !in kept && waiting.none { it.startsWith(old) }
             }?.forEach { it.deleteRecursively() }
             var copied = 0
             for ((part, uri) in streams.withIndex()) {
@@ -205,17 +218,23 @@ class MainActivity : FlutterActivity() {
         // apps or after it was closed in the background.
         if (savedInstanceState != null) {
             comesBack = true
+            savedInstanceState.getString(SHARES)?.let { sharesFile = it }
             newIntent = shares.restore(savedInstanceState)
             Log.i("Anthorum", "Shares still waiting: ${shares.size}")
             if (shares.lost) Toast.makeText(this, R.string.share_failed, Toast.LENGTH_LONG).show()
-        } else if (((intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
-            newIntent = false
+        } else {
+            sharesFile = "$SHARES-${UUID.randomUUID()}.json"
+            // The person closed the app before these were saved.
+            shares.takeOver(sharesFiles().filter { it.name !in sharesInUse })
+            if (((intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) newIntent = false
         }
+        sharesInUse.add(sharesFile)
         super.onCreate(savedInstanceState)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putString(SHARES, sharesFile)
         shares.save(outState)
     }
 
@@ -305,6 +324,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         alive = false
+        sharesInUse.remove(sharesFile)
         shareWorker.shutdown()
         if (::safBridge.isInitialized) safBridge.dispose()
         if (::appUpdater.isInitialized) appUpdater.dispose()
