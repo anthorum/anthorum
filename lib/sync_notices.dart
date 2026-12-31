@@ -188,6 +188,7 @@ class SyncNotices {
   final _lastChanges = <String, DateTime>{};
   final _unreported = <String, int>{};
   final _lastError = <String, String>{};
+  final _waiting = <String>{};
 
   static bool get platformSupported => isDesktopPlatform;
 
@@ -205,6 +206,7 @@ class SyncNotices {
     String? source,
     int received = 0,
     int conflicts = 0,
+    bool waits = false,
     String? error,
   }) {
     final id = _firstId + (vaultId.hashCode & _idMask);
@@ -213,6 +215,16 @@ class SyncNotices {
       _lastError[vaultId] = error;
       return (id: id, title: 'Sync failed: $vault', body: error);
     }
+    if (waits) {
+      // Said once: every sync until the answer ends the same way.
+      if (!_waiting.add(vaultId)) return null;
+      return (
+        id: id,
+        title: '$vault: a big sync waits for you',
+        body: 'Open the Sync screen to see what would change.',
+      );
+    }
+    _waiting.remove(vaultId);
     _lastError.remove(vaultId);
     if (conflicts > 0) {
       return (
@@ -246,6 +258,7 @@ class SyncNotices {
     String? source,
     int received = 0,
     int conflicts = 0,
+    bool waits = false,
     String? error,
   }) async {
     final notice = noticeFor(
@@ -254,6 +267,7 @@ class SyncNotices {
       source: source,
       received: received,
       conflicts: conflicts,
+      waits: waits,
       error: error,
     );
     final ready = plugin;

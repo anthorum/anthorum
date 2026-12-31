@@ -42,6 +42,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     cloud = nextCloud;
     lastSync = null;
     syncConflicts = const [];
+    syncReviews = const [];
     lastSyncAt = null;
     lastPollAt = null;
     _lastAutosaveSyncAt = null;
@@ -215,6 +216,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       cloud = next.cloud;
       lastSync = null;
       syncConflicts = const [];
+      syncReviews = const [];
       lastSyncAt = null;
       lastPollAt = null;
       _lastAutosaveSyncAt = null;
@@ -291,6 +293,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       );
       if (_disposed || generation != _vaultGeneration) return;
       syncConflicts = await loadSyncConflicts(opened);
+      syncReviews = await waitingSyncReviews(opened.storage);
       if (_disposed || generation != _vaultGeneration) return;
       await _finishRenamedFiles(opened, generation);
       if (_disposed || generation != _vaultGeneration) return;

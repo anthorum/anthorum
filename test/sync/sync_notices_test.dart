@@ -65,6 +65,15 @@ void main() {
       );
     });
 
+    test('a big sync that waits is said once, and again after an answer', () {
+      ({int id, String title, String body})? waits() =>
+          notices.noticeFor(vaultId: 'a', vault: 'Archive', waits: true);
+      expect(waits()!.title, 'Archive: a big sync waits for you');
+      expect(waits(), isNull);
+      notices.noticeFor(vaultId: 'a', vault: 'Archive');
+      expect(waits(), isNotNull);
+    });
+
     test('conflicts ask for a choice', () {
       expect(
         notices.noticeFor(vaultId: 'a', vault: 'Journal', conflicts: 2)?.title,

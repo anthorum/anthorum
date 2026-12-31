@@ -40,6 +40,7 @@ import 'p2p/sync_history.dart';
 import 'p2p/vault_dav_server.dart' show VaultDavServer;
 import 'server_steps.dart';
 import 'sync_paths.dart';
+import 'sync_review.dart';
 import 'sync_versions.dart' show keepSyncVersion, keptOnDelete;
 import 'vault.dart';
 import 'package:anthorum_ui/vault_storage.dart';
@@ -58,6 +59,7 @@ export 'package:anthorum_core/maintenance.dart'
 export 'sync_paths.dart';
 export 'vault_trace.dart';
 
+part 'nextcloud_sync/big_sync.dart';
 part 'nextcloud_sync/capitals.dart';
 part 'nextcloud_sync/conflicts.dart';
 part 'nextcloud_sync/path_sync.dart';

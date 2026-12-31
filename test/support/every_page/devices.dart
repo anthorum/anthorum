@@ -6,6 +6,7 @@ import 'package:anthorum/p2p/p2p_service.dart';
 import 'package:anthorum/p2p/peer_entry.dart';
 import 'package:anthorum/p2p/sync_history.dart';
 import 'package:anthorum/p2p/sync_overview.dart';
+import 'package:anthorum/sync_review.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_facts.dart';
 import 'package:anthorum/vault_registry.dart';
@@ -14,6 +15,7 @@ import 'package:anthorum/widgets/settings/devices_page.dart';
 import 'package:anthorum/widgets/settings/pair_confirm_sheet.dart';
 import 'package:anthorum/widgets/settings/sync_changes_page.dart';
 import 'package:anthorum/widgets/settings/sync_overview_page.dart';
+import 'package:anthorum/widgets/settings/sync_review_page.dart';
 import 'package:anthorum/widgets/settings/sync_versions_page.dart';
 import 'package:anthorum/widgets/share_sheets.dart';
 import 'package:anthorum/widgets/sync_conflict_dialog.dart';
@@ -81,6 +83,30 @@ final Map<String, OpenPage> devicePages = {
   'SyncSkippedPage': (context) => openPage(
     context,
     const SyncSkippedPage(paths: ['notes/What: a plan?.typ', 'assets/a|b.png']),
+  ),
+  'SyncReviewPage': (context) => openPage(
+    context,
+    SyncReviewPage(
+      review: SyncReview(
+        remote: null,
+        at: DateTime(2026, 12, 10, 9).toUtc(),
+        items: const [
+          SyncReviewItem(
+            path: 'notes/garden.typ',
+            action: SyncReviewAction.delete,
+            here: false,
+          ),
+          SyncReviewItem(
+            path: 'notes/books.typ',
+            action: SyncReviewAction.change,
+            here: true,
+          ),
+        ],
+      ),
+      remoteName: 'Nextcloud',
+      titleOf: (path) => path.split('/').last,
+      onAnswer: (_) async => true,
+    ),
   ),
   // Behind it: the sheet of one version, with Restore.
   'SyncVersionsPage': (context) async {

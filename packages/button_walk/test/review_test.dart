@@ -671,6 +671,31 @@ void main() {
     expect(read.roles.first.checks.single.measured, 'M-CUT');
   });
 
+  test("a shared role asks for this app's own people", () {
+    final shared = Role(
+      'r',
+      who: 'w',
+      personas: ['mama'],
+      checks: [Check('A', 'x')],
+    );
+    String asked(Map<String, Persona> personas) => questionBlock(
+      RoleBook(roles: [shared], personas: personas),
+      [(shared, shared.checks.single)],
+    );
+    expect(
+      asked({'drummer': Persona('drummer', 'Plays drums.')}),
+      allOf(
+        contains('Persona drummer: Plays drums.'),
+        contains('(for drummer)'),
+      ),
+    );
+    expect(
+      asked({'mama': Persona('mama', 'M.'), 'x': Persona('x', 'X.')}),
+      isNot(contains('Persona x')),
+    );
+    expect(asked({}), isNot(contains('(for')));
+  });
+
   test('a look ignores numbers and days; a grid allows a few cells', () {
     expect(
       lookText(shot('a', label: 'Monday 3 May')),

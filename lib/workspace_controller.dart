@@ -114,6 +114,7 @@ import 'index_views.dart';
 import 'package:anthorum_core/models.dart';
 import 'nextcloud_sync/conflict_merge.dart';
 import 'nextcloud_sync.dart';
+import 'sync_review.dart';
 import 'sync_notices.dart';
 import 'sync_versions.dart';
 import 'nextcloud_sync/conflict_choice.dart' show conflictText;
@@ -994,6 +995,10 @@ class WorkspaceController extends ChangeNotifier {
   /// What the latest sync settled without a question, to say it once.
   List<SettledPage> settledPages = const [];
   set syncConflicts(List<SyncConflict> records) => _conflictRecords = records;
+
+  /// Big syncs that wait until the person has seen what they would do.
+  List<SyncReview> syncReviews = const [];
+
   DateTime? lastSyncAt;
 
   /// When the open vault last synced with Nextcloud; null without one.
@@ -2349,9 +2354,21 @@ class WorkspaceController extends ChangeNotifier {
     final generation = _vaultGeneration;
     if (opened == null) return;
     final conflicts = await loadSyncConflicts(opened);
+    final reviews = await waitingSyncReviews(opened.storage);
     if (!_owns(opened, generation)) return;
     syncConflicts = conflicts;
+    syncReviews = reviews;
     notifyListeners();
+  }
+
+  /// Records what the person chose for a big sync; the caller starts the sync.
+  /// False when the list is another one by now.
+  Future<bool> answerBigSync(SyncReview review, SyncReviewAnswer answer) async {
+    final opened = vault;
+    if (opened == null) return false;
+    final taken = await answerSyncReview(opened.storage, review, answer);
+    await refreshSyncConflicts();
+    return taken;
   }
 
   /// Rebuilds [mergedReading] from every `_system/reading/*.json` device

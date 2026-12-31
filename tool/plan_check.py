@@ -164,6 +164,9 @@ def answers(text, tasks):
             continue
         if public_files.faults("answer", left, names) or home in left or len(left) > 300:
             continue
+        # "Partly built", and all of the task is left: that tells nobody anything.
+        if state == "partly" and (its := words_of(roadmap.short(tasks[tid]))) and len(its & words_of(left)) >= 0.8 * len(its):
+            state, left = "open", ""
         near = [p for p in lists[0] if re.fullmatch(r"[\w./+-]+", p) and p not in SHARED][:3]
         out[tid] = {"state": state, "left": left, "pr": row.get("pr"), "near": near}
     return out

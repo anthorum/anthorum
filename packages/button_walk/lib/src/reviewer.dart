@@ -1,7 +1,7 @@
 // Who answers the questions: a local model, the owner's personal Claude, or
 // the helpers of an agent that started the run.
-// The model is asked by tool/persona_audit/model_client.py of this repository,
-// which the persona audit uses too. No Flutter here.
+// The model is asked by tool/model_client.py of this package, which the
+// persona audit of this repository uses too. No Flutter here.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -87,14 +87,12 @@ Future<String> askModel(
       : ProcessException('model_client.py', [url], why, code);
 }
 
-/// The package comes with its whole repository, also as a git dependency.
+/// The script lies in the package, beside lib/.
 Future<File> _client() async {
   final lib = await Isolate.resolvePackageUri(
     Uri.parse('package:button_walk/'),
   );
-  final file = File.fromUri(
-    lib!.resolve('../../../tool/persona_audit/model_client.py'),
-  );
+  final file = File.fromUri(lib!.resolve('../tool/model_client.py'));
   if (!file.existsSync()) throw FileSystemException('Not found', file.path);
   return file;
 }

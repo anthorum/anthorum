@@ -949,6 +949,7 @@ extension _HomePanes on _HomeScreenState {
         conflicts: syncConflicts.length,
         result: lastSync,
         pairedDevices: _p2p.pairedDeviceCount,
+        reviews: workspace.syncReviews.length,
         onPressed: _sync.showSyncDashboard,
       ),
     );

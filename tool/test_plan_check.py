@@ -50,6 +50,8 @@ def test_an_answer_without_a_place_or_with_something_private_is_not_taken():
     assert one()["AB.1"] == {"state": "check", "left": "a try", "pr": None, "near": ["lib/a.dart"]}
     assert not one(proof=["lib/nowhere.dart:1"]) and not one(left="") and not one(state="maybe") and not one(id="ZZ.1")
     assert not one(left="ask " + "someone@" + "real-mail.com") and not one(near="lib/a.dart")
+    row = {"id": "AB.2", "state": "partly", "left": "Sort the whole shelf", "proof": ["tool/plan_check.py:1"]}
+    assert p.answers(json.dumps(row), {"AB.2": "Sort the shelf"})["AB.2"]["state"] == "open"
 
 
 def test_lines_are_ticked_or_say_what_is_left_and_never_say_less():

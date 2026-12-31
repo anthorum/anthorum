@@ -6,6 +6,7 @@ import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
 import 'background_sync_notice.dart';
 import '../nextcloud_sync.dart';
+import '../sync_review.dart';
 import '../nextcloud_sync/conflict_choice.dart';
 import '../nextcloud_sync/vault_hint.dart';
 import '../vault_registry.dart';
@@ -37,7 +38,11 @@ class SyncDashboardData {
     this.cloudHint,
     this.cloudVia,
     this.liveOn,
+    this.reviews = const [],
   });
+
+  /// Big syncs that wait until the person has seen what they would do.
+  final List<SyncReview> reviews;
 
   /// Devices paired with this vault for P2P sync.
   final int pairedDevices;
@@ -84,7 +89,11 @@ class SyncDashboardScreen extends StatefulWidget {
     required this.onCopyDiagnostics,
     this.onDevices,
     this.onLive,
+    this.onBigSync,
   });
+
+  /// Shows what a big sync would do, for the person to choose.
+  final Future<void> Function(SyncReview)? onBigSync;
 
   final Future<SyncDashboardData> Function() load;
 
@@ -466,6 +475,12 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                     lastSyncAt: value.lastSyncAt,
                     error: value.error,
                     conflicts: value.conflicts.length,
+                    reviews: value.reviews.length,
+                    onBigSync: value.reviews.isEmpty || widget.onBigSync == null
+                        ? null
+                        : () => unawaited(
+                            _run(() => widget.onBigSync!(value.reviews.first)),
+                          ),
                     pairedDevices: value.pairedDevices,
                     cloudElsewhere: value.cloud?.isReady ?? false
                         ? null
@@ -766,6 +781,7 @@ class SyncIconButton extends StatefulWidget {
     required this.result,
     required this.onPressed,
     this.pairedDevices = 0,
+    this.reviews = 0,
     this.showLabel = false,
     this.saved,
     this.waitingForServer = false,
@@ -776,6 +792,9 @@ class SyncIconButton extends StatefulWidget {
   final bool waitingForServer;
 
   final int pairedDevices;
+
+  /// Big syncs that wait for the person.
+  final int reviews;
 
   /// Wide windows: the state as words beside the icon, not only a tooltip.
   final bool showLabel;
@@ -846,6 +865,7 @@ class _SyncIconButtonState extends State<SyncIconButton> {
       conflicts: w.conflicts,
       result: w.result,
       pairedDevices: w.pairedDevices,
+      reviews: w.reviews,
     );
     // The name says the state and what a tap does, so a screen reader or a
     // long press tells more than the icon (persona roles 2026-12-16).
@@ -878,7 +898,7 @@ class _SyncIconButtonState extends State<SyncIconButton> {
       SyncStatusKind.devicesOnly => Icons.devices_outlined,
       SyncStatusKind.syncing => AppIcons.syncBusy,
       SyncStatusKind.paused => AppIcons.syncPaused,
-      SyncStatusKind.conflicts => AppIcons.warning,
+      SyncStatusKind.review || SyncStatusKind.conflicts => AppIcons.warning,
       SyncStatusKind.ready => AppIcons.syncReady,
       SyncStatusKind.upToDate || SyncStatusKind.synced => AppIcons.syncOk,
     };
@@ -1012,6 +1032,8 @@ class _SyncStatusCard extends StatelessWidget {
     required this.onSync,
     required this.onReview,
     this.pairedDevices = 0,
+    this.reviews = 0,
+    this.onBigSync,
     this.onDevices,
     this.cloudElsewhere,
     this.stage,
@@ -1021,6 +1043,8 @@ class _SyncStatusCard extends StatelessWidget {
   final String? stage;
 
   final int pairedDevices;
+  final int reviews;
+  final VoidCallback? onBigSync;
 
   /// The device that has Nextcloud for this vault when this one does not.
   final String? cloudElsewhere;
@@ -1068,6 +1092,7 @@ class _SyncStatusCard extends StatelessWidget {
       conflicts: conflicts,
       result: result,
       pairedDevices: pairedDevices,
+      reviews: reviews,
     );
     final icon = switch (kind) {
       SyncStatusKind.vaultClosed => AppIcons.folder,
@@ -1077,7 +1102,7 @@ class _SyncStatusCard extends StatelessWidget {
       SyncStatusKind.devicesOnly => Icons.devices_outlined,
       SyncStatusKind.syncing => AppIcons.syncBusy,
       SyncStatusKind.paused => AppIcons.syncPaused,
-      SyncStatusKind.conflicts => AppIcons.warning,
+      SyncStatusKind.review || SyncStatusKind.conflicts => AppIcons.warning,
       SyncStatusKind.ready => AppIcons.syncReady,
       SyncStatusKind.upToDate || SyncStatusKind.synced => AppIcons.syncOk,
     };
@@ -1096,6 +1121,8 @@ class _SyncStatusCard extends StatelessWidget {
       // Not the error text: it has its own card above, and printing it twice
       // just makes the screen noisier without making it clearer.
       SyncStatusKind.paused => 'The last action did not complete.',
+      SyncStatusKind.review =>
+        'Many files would change. Nothing moves until you choose.',
       SyncStatusKind.conflicts =>
         'Everything else keeps syncing. Your files are safe.',
       SyncStatusKind.ready => 'No sync has completed in this session.',
@@ -1111,6 +1138,7 @@ class _SyncStatusCard extends StatelessWidget {
       SyncStatusKind.devicesOnly => colors.primaryContainer,
       SyncStatusKind.syncing => colors.secondaryContainer,
       SyncStatusKind.paused => colors.errorContainer,
+      SyncStatusKind.review ||
       SyncStatusKind.conflicts => colors.tertiaryContainer,
       SyncStatusKind.ready ||
       SyncStatusKind.upToDate ||
@@ -1118,11 +1146,12 @@ class _SyncStatusCard extends StatelessWidget {
     };
     // A sync waits for the conflicts, so "Retry" could only be grey: offer what
     // there is to do.
-    final reviews = kind == SyncStatusKind.paused && conflicts > 0;
-    final action = syncStatusAction(reviews ? SyncStatusKind.conflicts : kind);
+    final choose = kind == SyncStatusKind.paused && conflicts > 0;
+    final action = syncStatusAction(choose ? SyncStatusKind.conflicts : kind);
     final onAction = switch (kind) {
       SyncStatusKind.devicesOnly => onDevices,
-      SyncStatusKind.paused => reviews ? onReview : onSync,
+      SyncStatusKind.paused => choose ? onReview : onSync,
+      SyncStatusKind.review => onBigSync,
       SyncStatusKind.conflicts => onReview,
       SyncStatusKind.ready ||
       SyncStatusKind.upToDate ||

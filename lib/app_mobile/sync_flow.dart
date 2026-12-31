@@ -13,6 +13,8 @@ import 'package:anthorum_ui/ds/dialogs.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import '../live/live_setting.dart';
 import '../nextcloud_sync.dart';
+import '../p2p/p2p_service.dart';
+import '../sync_review.dart';
 import '../nextcloud_sync/conflict_choice.dart';
 import '../nextcloud_sync/page_check.dart';
 import '../nextcloud_sync/vault_hint.dart';
@@ -24,6 +26,7 @@ import '../vault_registry.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import '../widgets/nextcloud_connect_dialog.dart';
 import '../widgets/save_or_share.dart';
+import '../widgets/settings/sync_review_page.dart';
 import '../widgets/sync_conflict_dialog.dart';
 import '../widgets/sync_dashboard.dart';
 import '../workspace_controller.dart';
@@ -38,6 +41,8 @@ abstract interface class SyncHost implements HomeHost {
   Future<String?> existingBackup(String? location);
 
   Directory? get localVaultDirectory;
+
+  P2pService? get p2pService;
 
   Future<void> setLiveOn(bool on);
 
@@ -60,6 +65,7 @@ class SyncFlow extends HomeFlow<SyncHost> {
   // changed.
   String? _saidError;
   int _saidConflicts = 0;
+  int _saidReviews = 0;
   List<SettledPage> _saidSettled = const [];
 
   /// Says a new sync failure, a new conflict, and what sync settled by itself.
@@ -84,6 +90,11 @@ class SyncFlow extends HomeFlow<SyncHost> {
       );
     }
     _saidConflicts = conflicts;
+    final reviews = workspace.syncReviews.length;
+    if (reviews > _saidReviews) {
+      showSnack(context, 'A big sync waits for you. Tap the sync icon.');
+    }
+    _saidReviews = reviews;
   }
 
   void _saySettled(List<SettledPage> settled) {
@@ -300,6 +311,7 @@ class SyncFlow extends HomeFlow<SyncHost> {
           onSync: () => syncNow(),
           onConfigure: showSyncSettings,
           onResolve: _resolveSyncConflict,
+          onBigSync: _reviewBigSync,
           onResolveAll: _resolveAllSyncConflicts,
           remoteNameOf: _conflictOtherSide,
           onCopyDiagnostics: _copySyncDiagnostics,
@@ -360,6 +372,7 @@ class SyncFlow extends HomeFlow<SyncHost> {
           isNextcloudManagedVault(home.localVaultDirectory!),
       storageHealthy: healthy,
       conflicts: workspace.syncConflicts,
+      reviews: workspace.syncReviews,
       events: await _syncTrace.newestFirst(v),
       pairedDevices: entry.peers.length,
       liveOn: entry.peers.isEmpty ? null : await readLiveOn(v.storage),
@@ -398,6 +411,32 @@ class SyncFlow extends HomeFlow<SyncHost> {
     final hint = await readNextcloudHint(opened.storage);
     _cloudHintCache = (vaultId: entry.id, at: now, hint: hint);
     return hint;
+  }
+
+  /// Shows what a big sync would do, and syncs once the person has chosen.
+  Future<void> _reviewBigSync(SyncReview review) async {
+    final v = vault;
+    if (v == null) return;
+    final chosen = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SyncReviewPage(
+          review: review,
+          remoteName: remoteName(review.remote),
+          titleOf: (path) =>
+              index?.notesByPath[path]?.title ?? conflictPageName(path),
+          onAnswer: (answer) async =>
+              identical(vault, v) &&
+              await workspace.answerBigSync(review, answer),
+        ),
+      ),
+    );
+    if (chosen != true || !identical(vault, v)) return;
+    if (review.remote case final peer?) {
+      await home.p2pService?.syncWith(peer);
+    } else {
+      await syncNow();
+    }
   }
 
   /// Nextcloud, or the paired device a conflict came from.

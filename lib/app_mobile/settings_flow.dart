@@ -211,6 +211,7 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
                           conflicts: workspace.syncConflicts.length,
                           result: workspace.lastSync,
                           pairedDevices: home.pairedDeviceCount,
+                          reviews: workspace.syncReviews.length,
                         ),
                         conflicts: workspace.syncConflicts.length,
                       );

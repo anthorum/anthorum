@@ -3,6 +3,7 @@ import 'sync_overview.dart';
 
 /// What needs the owner, in the order the list shows it.
 enum SyncAttentionKind {
+  bigSync,
   conflicts,
   failed,
   offer,
@@ -48,6 +49,8 @@ String _sentence(String text) =>
 /// What needs the owner on the dashboard, in the order of
 /// [SyncAttentionKind]. [failed] and [conflicts] are keyed by vault id;
 /// [peerConflicts], keyed by vault id and node id, wait on that device;
+/// [bigSyncs] are the vaults in which a big sync waits for a yes, and
+/// [peerReviews], keyed like [peerConflicts], those that wait on that device;
 /// failures with a device come from [data] itself. [skippedNames] and
 /// [storageHealthy] describe the open vault.
 List<SyncAttention> syncAttention(
@@ -55,12 +58,42 @@ List<SyncAttention> syncAttention(
   Map<String, String> failed = const {},
   Map<String, int> conflicts = const {},
   Map<String, Map<String, int>> peerConflicts = const {},
+  Set<String> bigSyncs = const {},
+  Map<String, Map<String, int>> peerReviews = const {},
   List<String> skippedNames = const [],
   bool storageHealthy = true,
   required DateTime now,
 }) {
   final open = data.vaults.where((vault) => vault.active).firstOrNull?.id;
   final items = <SyncAttention>[];
+
+  for (final vault in data.vaults) {
+    if (bigSyncs.contains(vault.id)) {
+      items.add(
+        SyncAttention(
+          kind: SyncAttentionKind.bigSync,
+          title: 'A big sync waits in ${vault.name}',
+          detail: vault.active
+              ? 'Nothing has moved yet. Tap to see what would change.'
+              : 'Nothing has moved yet. Open the vault to see what would '
+                    'change.',
+          vaultId: vault.id,
+        ),
+      );
+    }
+    for (final device in data.devices) {
+      if ((peerReviews[vault.id]?[device.nodeId] ?? 0) <= 0) continue;
+      items.add(
+        SyncAttention(
+          kind: SyncAttentionKind.bigSync,
+          title: 'A big sync waits in ${vault.name}',
+          detail: 'Open Anthorum on ${device.name} to see what would change.',
+          vaultId: vault.id,
+          nodeId: device.nodeId,
+        ),
+      );
+    }
+  }
 
   for (final vault in data.vaults) {
     final count = conflicts[vault.id] ?? 0;

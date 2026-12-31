@@ -71,7 +71,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Features without a command or an MCP tool",
   status: "todo",
   tags: ("idea",),
-  properties: (left: "partly built; left: Choose which features agents need", column: "later"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -373,7 +373,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "DD.17",
   text: "Before a big sync, show what will be added, changed and deleted, and let the person stop it",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "later"),
 )
@@ -3179,7 +3179,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Undo or ask first on the last removals",
   status: "todo",
   tags: ("g8",),
-  properties: (left: "partly built; left: Nextcloud disconnect, short commands, document chapter, group member, graph note", column: "later"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4274,7 +4274,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Agents reach the Library lists, saved views, the family table and pictures with the same filter and sort...",
   status: "todo",
   tags: ("g11",),
-  properties: (left: "partly built; left: Agents reach the Library lists, saved views, the family table and pictures with the same filter and sort as the app", column: "later", 
+  properties: (column: "later", 
     "done-when": "An agent gets the same rows as the Library table for the same filter",
     files: "packages/anthorum_core/bin/mcp.dart",
   ),
@@ -4312,7 +4312,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "One test package for Anthorum and FlowGroove",
   status: "todo",
   tags: ("g11",),
-  properties: (left: "built; left: FlowGroove runs it from the package, in its own project; one run on the P30 when it is connected", column: "later"),
+  properties: (left: "built; left: FlowGroove updates to it, in its own project; one run on the P30 when it is connected", column: "later"),
 )
 
 #tylog.task(
@@ -4348,7 +4348,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "The desk of the role review proves that a helper opened each picture (24 Dec",
   status: "todo",
   tags: ("g11",),
-  properties: (left: "partly built; left: An answer without proof that a helper opened the picture counts as not reviewed", column: "later"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5117,7 +5117,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Agent atlas: new map views (sources, repository, memory timeline)",
   status: "todo",
   tags: ("later",),
-  properties: (left: "partly built; left: Source lens, memory timeline, cross-links view, repo map as an atlas map; gate: macOS verify, no layout shift", column: "later"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5487,7 +5487,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Agent memory in the editor",
   status: "todo",
   tags: ("later",),
-  properties: (left: "partly built; left: Agent memory in the editor", column: "later"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
