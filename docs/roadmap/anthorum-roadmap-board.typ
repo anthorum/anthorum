@@ -4295,7 +4295,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.16",
   text: "Before something new is built, the picky designer asks the owner one hard question at a time and saves the...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
   properties: (column: "later"),
 )
