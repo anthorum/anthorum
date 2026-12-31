@@ -14,6 +14,9 @@ class BookProblem implements Exception {
   String toString() => message;
 }
 
+/// A larger picture is left out of the pages.
+const maxBookPictureBytes = 50 * 1024 * 1024;
+
 /// An element, or a piece of text when [tag] is empty.
 class BookNode {
   BookNode(this.tag, {Map<String, String>? attrs, List<BookNode>? children})
@@ -67,6 +70,7 @@ class BookSource {
     required this.docs,
     this.toc = const [],
     this.pictures = const {},
+    this.tooLarge = const {},
     this.cover,
     this.italic = const {},
     this.bold = const {},
@@ -77,6 +81,9 @@ class BookSource {
   final List<BookDoc> docs;
   final List<BookTocEntry> toc;
   final Map<String, Uint8List> pictures;
+
+  /// Pictures the reader did not take into [pictures] because of their size.
+  final Set<String> tooLarge;
 
   /// A key of [pictures].
   final String? cover;
@@ -91,6 +98,7 @@ class BookSource {
     docs: docs,
     toc: toc,
     pictures: pictures,
+    tooLarge: tooLarge,
     cover: cover,
     italic: italic,
     bold: bold,

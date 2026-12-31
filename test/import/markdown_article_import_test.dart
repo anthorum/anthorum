@@ -190,6 +190,38 @@ Body
     );
   });
 
+  test('tracking parameters and a place on the page are one article', () async {
+    Future<MarkdownDuplicateKind> found(String saved, String incoming) async {
+      final draft = await buildMarkdownArticleDraft(
+        bytes: utf8.encode('---\ntitle: A\nurl: "$incoming"\n---\nBody'),
+        sourceName: 'a.md',
+        converter: fakeConverter,
+      );
+      // The note keeps the address as it came.
+      expect(draft.properties['url'], incoming);
+      return classifyMarkdownDuplicate(draft, [
+        _note(id: 'older', url: saved, hash: 'x'),
+      ]).kind;
+    }
+
+    const page = 'https://example.org/a?id=1';
+    for (final other in [
+      '$page&utm_source=x&utm_medium=y',
+      'https://example.org/a?gclid=1&id=1&fbclid=2',
+      '$page&mc_cid=1&mc_eid=2&igshid=3#part',
+    ]) {
+      expect(await found(page, other), MarkdownDuplicateKind.changed);
+      expect(await found(other, page), MarkdownDuplicateKind.changed);
+    }
+    for (final other in [
+      'https://example.org/a?id=2',
+      '$page#/other',
+      '$page&ref=x',
+    ]) {
+      expect(await found(page, other), MarkdownDuplicateKind.newArticle);
+    }
+  });
+
   test('adds collision suffixes without overwriting files', () async {
     final root = await Directory.systemTemp.createTemp('tylog-md-path-');
     addTearDown(() => deleteTempDir(root));
