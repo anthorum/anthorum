@@ -58,6 +58,8 @@ class WaitingShares(private val file: () -> File) {
         // A recording is an intent of its own.
         if (share["action"] != null) newest.clear() else if (copy === copying) newest.add(share)
         if (copy != null && copy === copying) copied[part] = share
+        // The app can end before Android asks for the state, or without asking.
+        write()
     }
 
     fun next(): Map<String, String>? {

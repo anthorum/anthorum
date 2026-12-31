@@ -131,8 +131,8 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
     if (!context.mounted) return (taken: false, why: null);
     final read = Completer<String?>();
     VoidCallback? release;
-    Future<bool>? keeping;
-    var over = false;
+    Future<void>? keeping;
+    var over = false, failed = false;
     void end() {
       over = true;
       release?.call();
@@ -146,15 +146,19 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
         if (!read.isCompleted) read.complete(problem);
       },
       onKept: end,
-      onKeeping: (work) => keeping = work,
+      onKeeping: (work) => keeping = work.then((kept) {
+        if (kept == false) failed = true;
+      }),
     );
     unawaited(
       navigator.push<void>(route).then((_) async {
         // Closed by the person, perhaps while it was still opening.
         if (!read.isCompleted) read.complete(null);
-        // Or while it was still being kept: when that fails, the phone has it
-        // again at the next start.
-        if (await (keeping ?? Future.value(true))) end();
+        // Or while it was still being kept.
+        await keeping;
+        // Not in a vault though the person wanted it: the phone has it again
+        // at the next start.
+        if (!failed) end();
       }),
     );
     // Until then the phone has the share as one without an answer.
@@ -188,12 +192,12 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
     OutsideFile file, {
     void Function(String? problem)? onRead,
     VoidCallback? onKept,
-    void Function(Future<bool>? keeping)? onKeeping,
+    void Function(Future<bool?> keeping)? onKeeping,
   }) {
-    Future<bool> told(Future<bool> keeping) async {
+    // Null when the person said no after all.
+    Future<bool> told(Future<bool?> keeping) async {
       onKeeping?.call(keeping);
-      final kept = await keeping;
-      onKeeping?.call(null);
+      final kept = await keeping ?? false;
       if (kept) onKept?.call();
       return kept;
     }
@@ -299,7 +303,8 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
     return true;
   }
 
-  Future<bool> _turnIntoPages(
+  /// Whether it is kept; null when the person said no to the pages.
+  Future<bool?> _turnIntoPages(
     OutsideFile file,
     String id,
     VoidCallback closeReader,
@@ -350,7 +355,7 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
     return false;
   }
 
-  Future<bool> _importBook(
+  Future<bool?> _importBook(
     Vault opened,
     OutsideFile file, {
     VoidCallback? beforeOpen,
@@ -374,7 +379,7 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
   }) async {
     if (toldReader(context, workspace)) return false;
     final opened = vault!;
-    return _addBook(
+    final written = await _addBook(
       opened,
       paper.title,
       (progress) async => (
@@ -393,11 +398,12 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
           'Tables and drawings can come out wrong: '
           'compare them with the PDF, which stays as it is.',
     );
+    return written ?? false;
   }
 
   /// Reads a book with [read] behind a progress dialog, asks, and writes its
-  /// pages. Whether they were written.
-  Future<bool> _addBook(
+  /// pages. Whether they were written; null when the person said no.
+  Future<bool?> _addBook(
     Vault opened,
     String name,
     Future<
@@ -490,7 +496,8 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
         confirmLabel: verb,
         confirmKey: const ValueKey('book-import-confirm'),
       );
-      if (!confirmed || !context.mounted || vault != opened) return false;
+      if (!context.mounted || vault != opened) return false;
+      if (!confirmed) return null;
 
       progress.value = 'Writing pages';
       wait();

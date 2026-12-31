@@ -205,6 +205,38 @@ void main() {
     },
   );
 
+  test(
+    'the page of a project in its own vault stays, with what is in it',
+    () async {
+      final vault = Vault(root);
+      await _fill(vault);
+      await vault.saveNote(
+        'notes/shed.typ',
+        _page(
+          'shed',
+          kind: 'project',
+          partOf: _in('trip'),
+        ).replaceFirst('properties: (', 'properties: ("own_vault": "v1", '),
+      );
+      await vault.saveNote(
+        'notes/roof.typ',
+        _page('roof', partOf: _in('shed')),
+      );
+      final index = await scanVaultStorage(vault.storage);
+      expect(ownVaultOf(index.notesByPath['notes/shed.typ']!), 'v1');
+      final plan = await planThingDelete(
+        vault,
+        index.notes,
+        index.notesByPath['notes/trip.typ']!,
+      );
+      expect(plan.pages, isNot(contains('notes/shed.typ')));
+      expect(plan.pages, isNot(contains('notes/roof.typ')));
+      expect(plan.pages, contains('notes/days.typ'));
+      // With the two of the other project.
+      expect(plan.stay, 4);
+    },
+  );
+
   test('a page refused halfway leaves everything as it was', () async {
     final (vault, notes, trip) = await _open(root);
     final before = await _snapshot(vault);

@@ -978,7 +978,7 @@ void main() {
         isA<StateError>().having(
           (e) => e.message,
           'message',
-          contains('Other'),
+          allOf(contains('Other'), contains('back from Recently deleted')),
         ),
       ),
     );

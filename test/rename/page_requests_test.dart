@@ -189,14 +189,31 @@ void main() {
     final request = await ask(
       const PageRequest.rename(id: 'id-a', path: 'notes/a.typ', title: 'Beta'),
     );
-    await open();
-    await answer(request);
-    expect(
-      logged,
-      contains(
-        allOf(contains('notes/a.typ to "Beta"'), contains('already exists')),
-      ),
+    final other = await ask(
+      const PageRequest.rename(id: 'id-x', path: 'notes/a.typ', title: 'New'),
     );
+    final broken = File('${root.path}/$pageRequestsDir/2.json');
+    await broken.writeAsString('{"path": "notes/a.typ", Beta');
+    await open();
+    expect(
+      (await answer(request)).message,
+      allOf(contains('notes/a.typ to "Beta"'), contains('already exists')),
+    );
+    expect((await answer(other)).message, contains('notes/a.typ has another'));
+    await answer(broken);
+    final requests = logged.where((line) => line.startsWith('page-requests'));
+    expect(
+      requests,
+      containsAll([
+        allOf(contains('rename a page'), contains('already exists')),
+        contains('rename a page: The page at … has another id'),
+        contains('read a page request: FormatException'),
+      ]),
+    );
+    // The person may send the log to somebody.
+    for (final name in ['notes/', 'Beta', 'New', 'id-']) {
+      expect(requests, everyElement(isNot(contains(name))));
+    }
     expect(await old.exists(), isTrue);
   });
 

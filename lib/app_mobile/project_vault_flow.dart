@@ -209,7 +209,7 @@ class ProjectVaultFlow extends HomeFlow<ProjectVaultHost> {
         showSnack(
           context,
           'Other people are in the vault ${entry.name}. Leave it or delete it '
-          'for everyone first.',
+          'for everyone, bring it back from Recently deleted, then try again.',
         );
         return;
       }

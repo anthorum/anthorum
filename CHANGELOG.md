@@ -20,6 +20,12 @@ their history is in the commit log and the GitHub release notes.
 ### Fixed
 
 - In a shared vault, a device of a person who may only read can no longer add people, add a device to somebody else, say that somebody else left, or end the vault for everyone. A file of changes from that person can't either. Which devices they have and that they leave still counts; the rest is taken from the owner's or an editor's device.
+- A shared book that could not be kept, because saving failed or you may only read the open vault, stays with the phone also when you then close the reader. Before, it was forgotten.
+- A share that has just arrived is no longer lost when Anthorum ends before it asked you about it (Android).
+- A file you attach while another vault opens is no longer linked from a page there without the file: Anthorum says that it was not attached, and a shared file is kept.
+- Deleting a trip or project leaves the page of a project inside it that has its own vault: only that page can put the project back.
+- The diagnostics you can share no longer name the pages of a rename or a join, asked for from the command line, that Anthorum refused.
+- When other people are in a project's own vault, "Put back" says all it takes: leave the vault or delete it for everyone, then bring it back from Recently deleted.
 - In a shared vault, a device of a person who may only read can no longer change who may edit when this device fetches its list of people, nor delete that list here. When the list is missing or broken here, the last known rights also decide what this device fetches, and the list comes back from the other device.
 - "Delete page…" in the menu of an open page is no longer offered on the short page of a project that has its own vault: only that page can put the project back.
 - A web link between other words of a line such as `contact::` stays a link when you change that line in Details. Changing a detail of a page saved from the web is now always shown.

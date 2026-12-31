@@ -96,6 +96,17 @@ class WaitingSharesTest {
     }
 
     @Test
+    fun aShareThatJustArrivedComesBackAfterTheAppEndedAtOnce() {
+        val before = shares()
+        before.add(one)
+        assertEquals(one, startedAnew().next())
+        val copying = shares()
+        copying.add(two, copying.copyStarted())
+        copying.next()
+        assertEquals(two, shares().also { it.takeOver(listOf(file)) }.next())
+    }
+
+    @Test
     fun aSavedOrAnsweredShareDoesNotComeBackAfterThePersonClosedTheApp() {
         val before = shares()
         before.add(one)

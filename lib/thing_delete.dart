@@ -31,7 +31,8 @@ class ThingPlan {
   /// Pictures and other files that no remaining page names.
   final List<String> files;
 
-  /// Pages that stay because they belong to something else too.
+  /// Pages that stay because they belong to something else too, or are of a
+  /// project in its own vault.
   final int stay;
 
   int get pictures => files.where(_picture).length;
@@ -76,7 +77,8 @@ Future<ThingPlan> planThingDelete(
   final doomed = {thing.id, ...things.members(thing)}
     ..removeWhere((id) => id != thing.id && _kept(things.byId[id]!.path));
   final all = doomed.length;
-  // A page that also belongs to something that stays, stays with all of it.
+  // A page that also belongs to something that stays, stays with all of it. So
+  // does the page of a project in its own vault: only that can put it back.
   final parents = <String, Set<String>>{};
   for (final MapEntry(key: parent, value: children)
       in things.children.entries) {
@@ -88,7 +90,10 @@ Future<ThingPlan> planThingDelete(
   while (before != doomed.length) {
     before = doomed.length;
     doomed.removeWhere(
-      (id) => id != thing.id && !doomed.containsAll(parents[id] ?? const {}),
+      (id) =>
+          id != thing.id &&
+          (ownVaultOf(things.byId[id]!) != null ||
+              !doomed.containsAll(parents[id] ?? const {})),
     );
   }
   final pages = [

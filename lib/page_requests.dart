@@ -10,6 +10,8 @@ import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/error_text.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+import 'vault.dart' show pageStem;
+
 /// What the open vault does for a request.
 typedef PageRequestHost = ({
   /// False once another vault is open: nothing more is started.
@@ -131,13 +133,18 @@ class PageRequests {
       }
       PageAnswer answer;
       PageRequest? request;
+      String? logged;
+      StackTrace? trace;
       try {
         request = PageRequest.parse(await claim.readAsString());
         answer = await _carryOut(request);
       } on StateError catch (refusal) {
         answer = (ok: false, message: refusal.message, path: null);
       } catch (error, stack) {
-        _record(error, stack);
+        // The raw error can hold a page's path: a report takes only its type.
+        AppLog.tell('page-requests', error, stack);
+        logged = '${error.runtimeType}';
+        trace = stack;
         final message = errorText(error, doing: 'change the pages');
         answer = (ok: false, message: message, path: null);
       }
@@ -151,8 +158,17 @@ class PageRequests {
             'join $removePath into $path',
         };
         final message = 'Could not $what: ${answer.message}';
+        // The app log goes into the diagnostics a person sends: no names there.
+        final kind = switch (request) {
+          null => 'read a page request',
+          PageRequest(title: _?) => 'rename a page',
+          _ => 'join two pages',
+        };
+        _record(
+          'Could not $kind: ${logged ?? _nameless(answer.message, request)}',
+          trace,
+        );
         answer = (ok: false, message: message, path: null);
-        _record(message);
       }
       try {
         await writePageAnswer(File('$stem.done'), answer);
@@ -161,6 +177,28 @@ class PageRequests {
         _record(error, stack);
       }
     }
+  }
+
+  /// [said] without what names a page.
+  String _nameless(String said, PageRequest? request) {
+    final names = {
+      ?request?.path,
+      ?request?.removePath,
+      ?request?.id,
+      ?request?.removeId,
+      ?request?.title,
+      for (final note in _host.index()?.notes ?? const <NoteRef>[]) ...[
+        note.path,
+        pageStem(note.path),
+        note.title,
+      ],
+    }.where((name) => name.isNotEmpty && said.contains(name)).toList();
+    names.sort((a, b) => b.length.compareTo(a.length));
+    return names.fold(
+      said,
+      (text, name) =>
+          text.replaceAll(RegExp('(?<!\\w)${RegExp.escape(name)}(?!\\w)'), '…'),
+    );
   }
 
   /// The host works on the vault that is open now, whichever that is.
