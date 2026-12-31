@@ -27,8 +27,12 @@ String? markedFirstPage(
 /// The page a shared vault opens on: the marked one, or the one its maker's app
 /// named ([shareOpen]). Null: the Library, whose list says what is in it. A
 /// trip's own page is not taken by itself: it can be empty.
-String? sharedFirstPage(VaultIndex index, {String? shareOpen}) =>
-    markedFirstPage(index.notes) ??
+String? sharedFirstPage(
+  VaultIndex index, {
+  String? shareOpen,
+  Iterable<String> packs = const [],
+}) =>
+    markedFirstPage(index.notes, packs: packs) ??
     (index.notesByPath.containsKey(shareOpen) ? shareOpen : null);
 
 /// Marks [page] in the vault, or takes its mark off. Only one page has it.
@@ -39,16 +43,35 @@ Future<bool> markFirstPage(
   Future<bool> Function(NoteRef note, String Function(String source)) write,
 ) async {
   final on = !isFirstPage(page);
+  final removed = <NoteRef>[];
   for (final note in index.notes) {
     if (note.path == page.path || !isFirstPage(note)) continue;
-    if (!await write(note, _unmarked)) return false;
+    if (!await write(note, _unmarked)) {
+      for (final old in removed) {
+        await write(
+          old,
+          (source) => replaceNoteProperty(source, firstPageField, true),
+        );
+      }
+      return false;
+    }
+    removed.add(note);
   }
-  return write(
+  final saved = await write(
     page,
     on
         ? (source) => replaceNoteProperty(source, firstPageField, true)
         : _unmarked,
   );
+  if (!saved) {
+    for (final old in removed) {
+      await write(
+        old,
+        (source) => replaceNoteProperty(source, firstPageField, true),
+      );
+    }
+  }
+  return saved;
 }
 
 String _unmarked(String source) => removeNoteProperty(source, firstPageField);
