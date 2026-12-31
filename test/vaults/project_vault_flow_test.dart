@@ -9,7 +9,7 @@ import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/anthorum_core.dart'
-    show GroupMember, GroupSpace, createGroupSpace;
+    show GroupMember, GroupSpace, createGroupSpace, markGroupLeft, writeGroupMe;
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum_core/project_vault.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -321,6 +321,34 @@ void main() {
     await tester.pump();
     expect(find.textContaining('cannot move out of a shared vault'), findsOne);
     expect(registry.entries, hasLength(1));
+    expect(inMain(_roof).existsSync(), isTrue);
+
+    // Ann leaves and keeps the vault: it is her own now.
+    await tester.runAsync(() async {
+      await writeGroupMe(registry.active.storage, 'ann');
+      await markGroupLeft(registry.active.storage, 'ann', now: DateTime.now());
+    });
+    ScaffoldMessenger.of(host.context).removeCurrentSnackBar();
+    await move(tester);
+    expect(inMain(_roof).existsSync(), isFalse);
+    final own = registry.entries.last.storage;
+    Future<void> share() => createGroupSpace(
+      own,
+      const GroupSpace(
+        id: 'g2',
+        name: 'Garden shed',
+        members: [
+          GroupMember(id: 'ann', name: 'Ann'),
+          GroupMember(id: 'ben', name: 'Ben'),
+        ],
+      ),
+    );
+    await tester.runAsync(() async {
+      await share();
+      await writeGroupMe(own, 'ann');
+      await markGroupLeft(own, 'ann', now: DateTime.now());
+    });
+    await putBack(tester);
     expect(inMain(_roof).existsSync(), isTrue);
     await tester.pumpAndSettle();
   });

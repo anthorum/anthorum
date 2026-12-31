@@ -1483,7 +1483,6 @@ extension _HomePanes on _HomeScreenState {
                             projectKind,
                           }.contains(currentNote.kind) &&
                           mayLeaveWithProject(currentNote.path) &&
-                          !workspace.groupShared &&
                           !workspace.noteIsExtension
                       ? () => unawaited(_projectVaults.moveOut(currentNote))
                       : null,

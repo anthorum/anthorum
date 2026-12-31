@@ -435,8 +435,9 @@ Future<ModuleInstallResult> installModule(
   }
   // Built-ins this pack switches on; an upgrade keeps the earlier list, so
   // uninstall turns off only what a pack turned on, never a user's choice.
+  final earlier = {...?(record['turnedOn'] as List?)?.whereType<String>()};
   final turnedOn = <String>{
-    ...?(record['turnedOn'] as List?)?.whereType<String>(),
+    ...earlier,
     for (final builtin in pack.requiresBuiltin)
       if (!await extensionEnabled(storage, builtin)) builtin,
   }.toList();
@@ -444,7 +445,11 @@ Future<ModuleInstallResult> installModule(
   final choices = await readExtensionChoices(storage);
   for (final builtin in turnedOn) {
     if (!priorChoices.containsKey(builtin)) {
-      priorChoices[builtin] = choices[builtin];
+      // Switched on by a version that kept no choice: it is on now because of
+      // the pack.
+      priorChoices[builtin] = earlier.contains(builtin)
+          ? null
+          : choices[builtin];
     }
   }
   // AI settings: an upgrade first takes back what the older version set.
