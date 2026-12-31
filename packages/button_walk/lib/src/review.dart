@@ -56,7 +56,7 @@ List<List<T>> batches<T>(List<T> all, int most) => [
 /// The questions with who asks them.
 String questionBlock(RoleBook book, List<(Role, Check)> batch) {
   final roles = {for (final (role, _) in batch) role};
-  final personas = {for (final role in roles) ...role.personas};
+  final personas = {for (final role in roles) ...book.personasOf(role)};
   return [
     for (final id in personas)
       if (book.personas[id] case final persona?)
@@ -65,7 +65,7 @@ String questionBlock(RoleBook book, List<(Role, Check)> batch) {
     for (final role in roles) ...[
       '',
       'Asked by ${role.title}: ${role.who}'
-          '${role.personas.isEmpty ? '' : ' (for ${role.personas.join(', ')})'}',
+          '${book.personasOf(role).isEmpty ? '' : ' (for ${book.personasOf(role).join(', ')})'}',
       for (final (of, check) in batch)
         if (of == role) '- ${check.id}: is this kept? ${check.text}',
     ],

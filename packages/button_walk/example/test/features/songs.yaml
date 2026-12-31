@@ -1,0 +1,14 @@
+# What a person expects to do with a song, written before looking at the code.
+id: songs
+title: Songs
+flows:
+  - {id: SONG-ADD, verb: add, expect: Add song, on: [SongsScreen, AddSongDialog]}
+  - {id: SONG-VIEW, verb: view, expect: First Song, on: [SongsScreen]}
+  - {id: SONG-REMOVE, verb: remove, expect: Remove First Song, on: [SongsScreen]}
+  - {id: SONG-UNDO, verb: undo, why: a slip of the thumb takes a song away, expect: Undo, on: [SongsScreen]}
+  - {id: SONG-EMPTY, verb: empty, expect: Add your first one, on: [SongsScreen (no songs)]}
+known_gaps:
+  SONG-UNDO: missing
+not_needed:
+  edit: a song is only a name here
+  error: nothing is loaded or saved

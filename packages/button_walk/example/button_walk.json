@@ -1,0 +1,6 @@
+{
+  "test": "test/every_button_test.dart",
+  "pages": "(Screen|Sheet|Dialog)$",
+  "roles": {"team": [], "personas": "test/people", "known": "test/people/known.json", "about": "Song List, an app for a band's songs"},
+  "newcomer": {"test": "test/newcomer_test.dart", "jobs": "test/people/jobs/newcomer.yaml", "app": "Song List"}
+}

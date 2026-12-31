@@ -228,11 +228,7 @@ class RunResult {
           presses++;
           done.add(event['id'] as String);
         case 'error':
-          // Riverpod and Flutter name an object by a hash, new on each run.
-          errors.putIfAbsent(
-            '${event['error']}'.replaceAll(RegExp(r'#[0-9a-f]{5}\b'), ''),
-            () => event,
-          );
+          errors.putIfAbsent(_sameError('${event['error']}'), () => event);
         case 'report':
           ended = event['finished'] == true;
           part = (event['seconds'] as int) * 1000;
@@ -287,6 +283,21 @@ class RunResult {
         if (!pressed.contains(key)) key: value,
     };
   }
+
+  /// An error without what is new on each run: the hash that Riverpod and
+  /// Flutter name an object by, addresses, UUIDs, times and temporary folders.
+  static String _sameError(String error) => error.replaceAll(
+    RegExp(
+      r'#[0-9a-f]{5}\b'
+      r'|\b0x[0-9a-f]+\b'
+      r'|\b[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\b'
+      r'|\b\d{4}-\d\d-\d\d[T ]\d\d:\d\d(:\d\d(\.\d+)?)?Z?'
+      r'|\b\d{10,}\b'
+      r'''|(/private)?(/var/folders|/tmp)/[^\s'",)]*''',
+      caseSensitive: false,
+    ),
+    '',
+  );
 
   static const _notAgain = '; the next start did not come to it';
 
