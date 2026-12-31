@@ -60,7 +60,8 @@ Answer with one JSON object per line and nothing else, one line for every task:
 
 state: "done" = everything the task asks for is in the code, with its done-when, and no person or device has to look;
 "check" = all of it is built, only a try by a person or on a device is left; "partly" = a real part of it is built;
-"open" = not built, or only things that were there before the task.
+"open" = not built, or only things that were there before the task. A task that is itself only a try, a decision or a job for a
+person, with nothing to build, is "open" too until that was done.
 left: what is left, under 25 words, without brackets; "" for done and open. Keep the words of the task's own line when
 they are still right.
 pr: the number of the pull request that built it, or null.

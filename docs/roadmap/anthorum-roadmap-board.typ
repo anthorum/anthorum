@@ -810,7 +810,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Three-day sync test on the Mac and the phone: no crash, no false conflict",
   status: "todo",
   tags: ("g1",),
-  properties: (left: "built; left: run the three-day sync test on the Mac and the phone: no crash, no false conflict", column: "next"),
+  properties: (column: "next"),
 )
 
 #tylog.task(
@@ -2172,7 +2172,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Full test round on the PC with the desktop roles",
   status: "todo",
   tags: ("g4",),
-  properties: (left: "built; left: run the full test round on the PC with the desktop roles", column: "later"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2180,7 +2180,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "iPad mini 4: install the iPadOS 15 version",
   status: "todo",
   tags: ("g4",),
-  properties: (left: "built; left: install the iPadOS 15 version on the iPad mini 4", column: "later"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3307,7 +3307,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Try a shared group space with real people",
   status: "todo",
   tags: ("g8",),
-  properties: (left: "built; left: Try a shared group space with real people", column: "later"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3315,7 +3315,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Try direct sync with a second person on a new vault",
   status: "todo",
   tags: ("g8",),
-  properties: (left: "built; left: try direct sync with a second person on a new vault", column: "later"),
+  properties: (column: "later"),
 )
 
 #tylog.task(

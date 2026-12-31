@@ -4434,7 +4434,7 @@ Owner 2026-12-21: 5 to 7 articles over time from the thesis and the app, a futur
 Owner 2026-12-22: the roadmap was not all that was planned; it "must be one source of truth for planning and working". Everything below was asked for or planned in the project chat, the notes or a plan, and had no tracker item. The vault board is the one list, and `tool/roadmap.py` keeps this tracker and the public copy equal to it (`docs/ROADMAP.md`, One list).
 
 - [x] RC.0 one list: board note with every task, `tool/roadmap.py sync` and `check` (in CI through `tool/test_roadmap.py`), the rule in `AGENTS.md`
-- [ ] `G1` RC.1 Three-day sync test on the Mac and the phone: no crash, no false conflict (exit test of G1; starts with 0.46.1) (2026-12-31: built; left: run the three-day sync test on the Mac and the phone: no crash, no false conflict)
+- [ ] `G1` RC.1 Three-day sync test on the Mac and the phone: no crash, no false conflict (exit test of G1; starts with 0.46.1)
 - [x] `G1` RC.2 Inserting a table never overwrites the table above it (PC editor lost text on 2026-12-18 14:50; failing test first)
 - [x] `G1` RC.3 First sync of an existing vault: no conflicts on files nobody edited (18 on 2026-12-18) (done 2026-12-25: without a base, app files, agent records and logs settle by themselves, and so does a note where only one side has more; a note reworded on both sides still asks, because file times do not prove which one is newer)
 - [x] `G2` RC.4 Set a task to Cancelled from the opened task (owner 2026-12-22, on the board) (closed 2026-12-30 by the check of the plan against the app: Cancelled is a choice under Status in the opened task, `lib/widgets/task_edit_sheet.dart`)
@@ -4448,8 +4448,8 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [ ] `G4` RC.12 PC comes back by itself after a freeze: smart plug and power-on setting
 - [ ] `G4` RC.13 After 4 January: move the Mac's AI jobs back to the PC (delete `_system/settings/ai.local.json` on the Mac)
 - [ ] `G4` RC.14 Which model does which job on the PC: Qwen 4 or Ornith for tags and translation, Gemma for scans (score with the gold labels; the code still names Ornith)
-- [ ] `G4` RC.15 Full test round on the PC with the desktop roles (2026-12-31: built; left: run the full test round on the PC with the desktop roles)
-- [ ] `G4` RC.16 iPad mini 4: install the iPadOS 15 version (2026-12-31: built; left: install the iPadOS 15 version on the iPad mini 4)
+- [ ] `G4` RC.15 Full test round on the PC with the desktop roles
+- [ ] `G4` RC.16 iPad mini 4: install the iPadOS 15 version
 - [ ] `G4` RC.17 Move the loan sync job from the Mac to the lab's Linux node
 - [ ] `G5` RC.18 Nextcloud: pick the server folder from a list instead of typing it (draft PR 248)
 - [ ] `G5` RC.19 Pairing works the first time, and the Mac can show the code for the phone to scan (5 to 6 tries on 2026-12-17) (2026-12-30: built; left: the first try works between two computers and the computer shows the code; a phone's camera has to read it once from the Mac's screen)
@@ -4480,8 +4480,8 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [ ] `G8` RC.36 Trademark search, and register anthorum.com, .app and .dev
 - [ ] `G8` RC.37 Contributor agreement before outside code is accepted (AGPL app, needed for later choices)
 - [ ] `G8` RC.38 Choose the first 5 to 10 testers
-- [ ] `G8` RC.39 Try a shared group space with real people (2026-12-31: built in PR 185; left: Try a shared group space with real people)
-- [ ] `G8` RC.40 Try direct sync with a second person on a new vault (2026-12-31: built in PR 63; left: try direct sync with a second person on a new vault)
+- [ ] `G8` RC.39 Try a shared group space with real people
+- [ ] `G8` RC.40 Try direct sync with a second person on a new vault
 - [x] `G8` RC.41 Phone test of every button: finish the run on real notes (693 of 1,273 pressed on 2026-12-22, resumable) (2026-12-30, checked: 106 of 106 kinds of page and 2,009 presses on the P30 on 26 December without a crash; 113 of 113 page classes on 28 December)
 - [x] `G8` RC.42 Phone test: long press and typing, and screens that need prepared data (about 70 flows) (2026-12-30, checked: the same runs, with long presses and typing)
 - [ ] `G8` RC.43 Go through the planned features that are not built yet, about 125, and keep or drop each (from the feature maps)
