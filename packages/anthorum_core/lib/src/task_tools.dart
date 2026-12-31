@@ -115,6 +115,7 @@ List<Map<String, Object?>> listTasks(
     for (final b in board == null ? boards : [board])
       for (final field in boardFields(b)) field.name: field,
   };
+  final leftIsOwn = fields.containsKey(taskLeftField);
   // A property no board declares is a column too, with the type its values
   // look like.
   final undeclared = <String, List<String>>{};
@@ -184,6 +185,13 @@ List<Map<String, Object?>> listTasks(
     columns: board?.columns.values ?? const BoardColumns().values,
     fields: fields.values.toList(),
   );
+  if (!leftIsOwn) {
+    // As in the answer: nothing is left of a task that ended.
+    final at = data.columns.indexWhere((c) => c.name == taskLeftField);
+    for (final (i, task) in tasks.indexed) {
+      if (_leftOf(task) == null) data.rows[i][at] = '';
+    }
+  }
   return [
     for (final i in queryRows(
       data,
@@ -493,10 +501,8 @@ class TaskChange {
     if (_args['parent'] case final String parent) {
       next = setTaskParent(next, id, parent);
     }
-    final ends = const {'done', 'cancelled'}.contains(_args['status']);
-    if (_args.containsKey(taskLeftField) || ends) {
-      // Nothing remains of a task that ends, or of the round that did.
-      next = setTaskProperty(next, id, taskLeftField, ends ? null : _left);
+    if (_args.containsKey(taskLeftField)) {
+      next = setTaskProperty(next, id, taskLeftField, _left);
     }
     if (_people case final people?) {
       next = setTaskAssignees(next, id, people);

@@ -19,6 +19,9 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Words you type on a page while a slow folder still saves a detail no longer undo that detail, and a detail you were typing is still there when the phone ends Anthorum in the background before the folder answered. When only the save failed, Anthorum no longer says that the vault changed. A web link typed over another link with the same text is written.
+- A file you attach while another page opens is no longer linked from that page: Anthorum says that it was not attached.
+- A task that an agent or the command line finishes keeps its field `left`, which can be your own. A finished task no longer shows it to agents.
 - In a shared vault, a device of a person who may only read can no longer add people, add a device to somebody else, say that somebody else left, or end the vault for everyone. A file of changes from that person can't either. Which devices they have and that they leave still counts; the rest is taken from the owner's or an editor's device.
 - A shared book that could not be kept, because saving failed or you may only read the open vault, stays with the phone also when you then close the reader. Before, it was forgotten.
 - A share that has just arrived is no longer lost when Anthorum ends before it asked you about it (Android).

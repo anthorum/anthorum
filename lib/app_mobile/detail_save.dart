@@ -31,6 +31,11 @@ Future<void> saveDetail(
       }
     }
     if (saved || !context.mounted || toldReader(context, workspace)) return;
+    // Only the save failed: the page has the detail and is saved again later,
+    // and the status line says it.
+    if (identical(workspace.vault, from) && !page.path.startsWith('ext/')) {
+      return;
+    }
     showSnack(context, 'Could not update that page: the vault changed.');
   } on NoteDeletedException {
     if (context.mounted) {

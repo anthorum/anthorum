@@ -300,6 +300,10 @@ extension _WorkspaceNoteIo on WorkspaceController {
       if (noteIsExtension) return false;
       flushEditor?.call();
       edit(transform(source));
+      // Before the wait, which a slow folder makes long: the app can be closed
+      // in it, and an editor with the old text would write over the change.
+      keepUnsaved();
+      notifyListeners();
       final saved = await save(syncAfter: false);
       if (!_owns(opened, generation)) return false;
       if (saved) _queueMutationRefresh();

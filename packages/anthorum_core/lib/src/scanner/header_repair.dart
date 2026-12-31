@@ -577,6 +577,10 @@ String? replaceBodyDetail(
   // One link alone reads as its text or its page.
   String typed(String item) =>
       read(parsePropertyLine('$key:: $item')?.value ?? item);
+  // Two links with one text can lead to different places.
+  bool says(String line, String now, String item) =>
+      typed(item) == now &&
+      (typed(item) == read(item) || line.contains(_detailText(item.trim())));
   final all = [
     for (final (i, parsed) in _detailLines(
       lines,
@@ -603,7 +607,7 @@ String? replaceBodyDetail(
   }
   final changed = <int>[];
   for (final (i, now) in held) {
-    final same = wanted.indexWhere((item) => typed(item) == now);
+    final same = wanted.indexWhere((item) => says(lines[i], now, item));
     same < 0 ? changed.add(i) : wanted.removeAt(same);
   }
   String line(String like, String value) =>

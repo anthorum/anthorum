@@ -356,6 +356,20 @@ void main() {
       }
     });
 
+    test('a link with the same text and another address is written', () {
+      const old = '#link("https://example.org/old")[our site]';
+      const source = '${header}contact:: $old\n\nText\n';
+      const next = '#link("https://example.org/new")[our site]';
+      expect(
+        replaceDetail(source, 'contact', next),
+        '${header}contact:: $next\n\nText\n',
+      );
+      // Details shows only the text of it.
+      for (final same in ['our site', old]) {
+        expect(replaceDetail(source, 'contact', same), source);
+      }
+    });
+
     test('a page saved from the web: only the lines that are read change', () {
       const page =
           '${header}phone:: 1\n\nFirst words.\n\ncity:: Porto\npart of:: Lab\n'
