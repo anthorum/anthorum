@@ -6,6 +6,8 @@ import 'package:anthorum/exit_request.dart';
 import 'package:anthorum/unsaved_text.dart';
 import 'package:anthorum/vault.dart' show Vault;
 import 'package:anthorum/vault_registry.dart' show VaultEntry;
+import 'package:anthorum/widgets/entity_header.dart' show leaveOpenDetail;
+import 'package:anthorum_core/project_vault.dart' show ownVaultField;
 import 'package:anthorum_ui/table/database_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -282,6 +284,113 @@ void main() {
       ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
       ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await settle(tester);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('two details typed while the folder hangs are both kept when the '
+      'app is hidden, and both written', (tester) async {
+    final (home, storage) = await typing(tester, 'two-details');
+    final kept = _Kept();
+    home.workspace
+      ..entry = const VaultEntry(id: 'v', name: 'V', path: '')
+      ..unsavedStore = kept;
+    final gate = Completer<void>();
+    storage.writeGate = gate.future;
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    final Future<bool> second = home.workspace.mutateNote(
+      'notes/two-details.typ',
+      (String source) => source.replaceFirst('Hello', 'Hello\n#second'),
+    );
+    await tester.pump();
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.idle();
+    final both = allOf(contains('"Faro"'), contains('#second'));
+    expect(kept.text, both);
+    gate.complete();
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await settle(tester);
+    expect(await second, isTrue);
+    expect(await storage.readText('notes/two-details.typ'), both);
+    expect(find.textContaining('Could not update'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a change is answered as written when another one follows it '
+      'before the folder answers', (tester) async {
+    final (home, storage) = await typing(tester, 'answers');
+    final gate = Completer<void>();
+    storage.writeGate = gate.future;
+    Future<bool> add(String word) => home.workspace.mutateNote(
+      'notes/answers.typ',
+      (String source) => '$source$word\n',
+    );
+    final first = add('one');
+    await tester.pump();
+    final second = add('two');
+    await tester.pump();
+    gate.complete();
+    await settle(tester);
+    expect([await first, await second], [true, true]);
+    expect(await storage.readText('notes/answers.typ'), endsWith('one\ntwo\n'));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a page renamed while the folder takes two changes has both', (
+    tester,
+  ) async {
+    final (home, storage) = await typing(tester, 'moves');
+    final gate = Completer<void>();
+    storage.writeGate = gate.future;
+    Future<bool> add(String word) => home.workspace.mutateNote(
+      'notes/moves.typ',
+      (String source) => '$source$word\n',
+    );
+    final first = add('one');
+    await tester.pump();
+    final renamed = home.workspace.renameNote('notes/moves.typ', 'Moved');
+    await tester.pump();
+    final second = add('two');
+    await tester.pump();
+    gate.complete();
+    await settle(tester);
+    expect([await first, await second], [true, true]);
+    expect((await renamed).succeeded, isTrue);
+    await home.workspace.save(syncAfter: false);
+    final String now = home.workspace.note;
+    expect(now, isNot('notes/moves.typ'));
+    expect(await storage.exists('notes/moves.typ'), isFalse);
+    expect(await storage.readText(now), endsWith('one\ntwo\n'));
+    expect(home.workspace.syncConflicts, isEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the page of a project in its own vault takes no details, and a '
+      'detail typed before that is not lost in silence', (tester) async {
+    final (home, storage) = await typing(tester, 'own-vault');
+    const path = 'notes/own-vault.typ';
+    final text = page(
+      'own-vault',
+      'person',
+    ).replaceFirst('"city"', '"$ownVaultField": "shed", "city"');
+    await storage.writeText(path, text);
+    home.workspace.index = VaultIndex(
+      notesByPath: {path: scanNote(path, text)},
+      backlinksByTarget: const {},
+    );
+    home.workspace.replaceNote(path, text);
+    // The field that is open saves before the page is drawn again.
+    leaveOpenDetail();
+    await settle(tester);
+    expect(await storage.readText(path), text);
+    expect(find.textContaining('it takes no changes'), findsOneWidget);
+    await tester.tap(find.text('Porto'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('property-edit')), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 

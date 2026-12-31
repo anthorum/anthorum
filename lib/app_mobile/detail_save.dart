@@ -31,10 +31,14 @@ Future<void> saveDetail(
       }
     }
     if (saved || !context.mounted || toldReader(context, workspace)) return;
-    // Only the save failed: the page has the detail and is saved again later,
-    // and the status line says it.
-    if (identical(workspace.vault, from) && !page.path.startsWith('ext/')) {
-      return;
+    if (identical(workspace.vault, from) && workspace.note == page.path) {
+      if (workspace.noteIsExtension) {
+        showSnack(context, 'Could not update that page: it takes no changes.');
+        return;
+      }
+      // Only the save failed: the page has the detail and is saved again
+      // later, and the status line says it.
+      if (workspace.dirty) return;
     }
     showSnack(context, 'Could not update that page: the vault changed.');
   } on NoteDeletedException {

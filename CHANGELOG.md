@@ -19,6 +19,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A second detail, task field or link you set while a slow folder still saves the first is on the page at once, and is still there when the phone ends Anthorum before the folder answered.
+- The details of a page that takes no changes, such as the short page of a project that has its own vault or a page its owner shared with you, can no longer be typed in. Before, what you typed there was dropped without a word.
 - In a shared vault, when a person who may only read leaves or adds a device, an editor's device now hears it also when that person's device already knows other news, such as a new person, that the editor's does not. Before, the whole list was refused. Such a device can also no longer change the names of other people, of their devices or of the vault.
 - Words you type on a page while a slow folder still saves a detail no longer undo that detail, and a detail you were typing is still there when the phone ends Anthorum in the background before the folder answered. When only the save failed, Anthorum no longer says that the vault changed. A web link typed over another link with the same text is written.
 - A file you attach while another page opens is no longer linked from that page: Anthorum says that it was not attached.
