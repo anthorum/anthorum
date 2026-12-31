@@ -7,7 +7,8 @@ import 'package:anthorum_ui/vault_storage.dart';
 /// record does not say every size.
 typedef SyncRecordSize = ({int files, int? bytes});
 
-final _record = RegExp(r'^\.anthorum/sync_state(\.peer-[^./]+)?\.json$');
+/// Where the cursors of one remote are: the server's or a paired device's.
+final syncRecordPath = RegExp(r'^\.anthorum/sync_state(\.peer-[^./]+)?\.json$');
 
 /// The size of the newest sync record; null when there is none to read. A
 /// large one is megabytes of JSON, so it is decoded off the main isolate.
@@ -15,7 +16,7 @@ Future<SyncRecordSize?> readSyncRecordSize(VaultStorage storage) async {
   try {
     final records = [
       for (final entry in await storage.list(path: '.anthorum'))
-        if (!entry.isDirectory && _record.hasMatch(entry.path)) entry,
+        if (!entry.isDirectory && syncRecordPath.hasMatch(entry.path)) entry,
     ];
     if (records.isEmpty) return null;
     final epoch = DateTime.fromMillisecondsSinceEpoch(0);

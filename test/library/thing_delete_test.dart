@@ -17,7 +17,9 @@ import 'package:anthorum/vault.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/dav.dart';
 import '../support/temp_dir.dart';
+import '../sync/support/webdav_server.dart' show nextcloudConfig;
 
 String _page(
   String id, {
@@ -284,6 +286,41 @@ void main() {
       }
     },
   );
+
+  for (final restarted in [false, true]) {
+    test('put back after another device told the server of the deletion, it '
+        'stays${restarted ? ', also after a restart' : ''}', () async {
+      final server = Dav();
+      await server.start();
+      addTearDown(() => server.server.close(force: true));
+      final config = nextcloudConfig(server.server);
+      final folder = await Directory('${root.path}/here').create();
+      final (vault, notes, trip) = await _open(folder);
+      await NextcloudSync(config).sync(vault);
+      await NextcloudSync(config).sync(vault);
+      final before = await _snapshot(vault);
+      final plan = await planThingDelete(vault, notes, trip);
+      final removed = await deleteThingFiles(
+        vault,
+        plan,
+        device: 'here',
+        deletePage: (path, seen) => _delete(vault, path, seen),
+      );
+      server.offline = true;
+      await expectLater(NextcloudSync(config).sync(vault), throwsException);
+      server.offline = false;
+      for (final path in removed.paths) {
+        server.remove(path);
+      }
+
+      expect(await removed.restore(), isEmpty);
+      final later = restarted ? Vault(folder) : vault;
+      await NextcloudSync(config).sync(later);
+      await NextcloudSync(config).sync(later);
+      expect(await _snapshot(later), before);
+      expect(server.files.keys, containsAll(removed.paths));
+    });
+  }
 
   // A list of removed files lets a big deletion pass; it must not let a later
   // loss of the same files pass that nobody asked for.

@@ -43,6 +43,7 @@ import '../widgets/delete_vault_dialog.dart';
 import '../widgets/primary_nav.dart' show kJournalPlace, kLibraryPlace;
 import '../widgets/start_page.dart';
 import '../widgets/vaults_sheet.dart';
+import '../workspace_controller.dart' show WorkspaceSyncWrites;
 import 'back_view.dart';
 import 'home_flow.dart';
 
@@ -113,6 +114,10 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
   VaultLifecycleFlow(super.home);
 
   String? selectedTag;
+
+  /// How long a deletion waits for a running sync to stop.
+  @visibleForTesting
+  Duration stopSyncWithin = const Duration(seconds: 10);
 
   /// Says on the status line that [what] failed, and logs the error.
   void _statusFailed(String what, Object error) {
@@ -1109,19 +1114,27 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
         !await save(syncAfter: false)) {
       return;
     }
+    final wasActive = registry.activeId == entry.id;
+    final storage = entry.storage;
+    NextcloudSync.stopFor(storage);
     try {
-      final wasActive = registry.activeId == entry.id;
       if (wasActive) {
         workspace.cancelPendingWork();
         await home.stopP2p();
-        // A file still arriving would be written into the folder that is gone.
-        final wait = Stopwatch()..start();
-        while (workspace.syncing &&
-            wait.elapsed < const Duration(seconds: 10)) {
-          await Future<void>.delayed(const Duration(milliseconds: 50));
-        }
       } else {
         await home.leaveClosedVault(entry.id);
+      }
+      // A file still arriving would make the folder that is gone again. Also a
+      // closed vault can have a run left from when it was open.
+      final wait = Stopwatch()..start();
+      while (NextcloudSync.isRunning(storage) ||
+          wasActive && workspace.syncWrites) {
+        if (wait.elapsed >= stopSyncWithin) {
+          throw StateError(
+            'A sync of this vault is still running. Try again in a moment.',
+          );
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 50));
       }
       final bin = VaultBin.of(registry);
       final gone = await bin.remove(registry, entry);
@@ -1150,13 +1163,18 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
       if (context.mounted) {
         rebuild(
           () => workspace.status =
-              entry.storageKind == 'android-tree' && e is! TimeoutException
+              entry.storageKind == 'android-tree' &&
+                  e is! TimeoutException &&
+                  e is! StateError
               ? failedLine('Delete ${entry.name} in Android Files instead', e)
               : failedLine('Delete failed; vault kept', e),
         );
         unawaited(home.startP2p());
         unawaited(home.syncClosedP2p());
+        if (wasActive) workspace.startCloudPolling();
       }
+    } finally {
+      NextcloudSync.allowAgain(storage);
     }
   }
 }
