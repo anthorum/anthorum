@@ -22,6 +22,14 @@ Use `app.darwin-x86_64.symbols` on an Intel Mac. The report's
 `usedImages` gives each image's load address; an `App` frame's offset is
 its address minus that base.
 
+## Reading an error report
+
+A test version's error reports (`lib/diagnostics/error_reports.dart`) name the
+app version: take the symbols of that release. Frames of the Mac's Dart code are
+offsets, not names, the last call at the end. Write them as the trace text above, the last call
+first, and feed it to `flutter symbolize`, as for a crash report. What else a
+report holds: [dev/error-reports.md](dev/error-reports.md).
+
 ## Frames in `FlutterMacOS`
 
 Download the engine's symbols for the revision in `BUILD`

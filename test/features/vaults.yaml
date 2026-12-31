@@ -45,6 +45,16 @@ flows:
     why: "a tester decides freely whether the test version may send error reports"
     expect: "Not now"
     on: [start_error_reports]
+  - id: VAULT-REPORTS-SWITCH
+    verb: edit
+    why: "a tester can change their mind about error reports at any time"
+    expect: "Send error reports"
+    on: [settings_about]
+  - id: VAULT-REPORTS-CODE
+    verb: act
+    why: "a tester who writes to us can say which reports are theirs"
+    expect: "Tester code K7M-4QD"
+    on: [settings_about]
   - id: VAULT-SCOPE-FOLDER
     verb: scope
     why: "where a vault lives decides whether it survives a reinstall or works offline"

@@ -1552,7 +1552,14 @@
         "packages/anthorum_core/lib/vault.dart",
         "lib/app_mobile/vault_page_flow.dart",
         "lib/vault_facts.dart",
-        "lib/widgets/vault_page.dart"
+        "lib/widgets/vault_page.dart",
+        "android/app/src/main/kotlin/org/anthorum/app/ExitReports.kt",
+        "lib/diagnostics/error_reports.dart",
+        "lib/diagnostics/exits.dart",
+        "lib/diagnostics/mac_crash.dart",
+        "lib/diagnostics/report_queue.dart",
+        "lib/diagnostics/report_text.dart",
+        "lib/diagnostics/trail.dart"
       ]
     },
     "tutorial": {

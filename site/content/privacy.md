@@ -3,9 +3,9 @@ title: Privacy
 description: "What the Anthorum app does with your notes, and which services it can talk to."
 ---
 
-Last changed: 30 December 2026. This page covers the Anthorum app on every platform. Anthorum is published by **Sounding Doubts, Unipessoal, Lda**. Questions and requests about your data: [info@anthorum.org](mailto:info@anthorum.org).
+Last changed: 31 December 2026. This page covers the Anthorum app on every platform. Anthorum is published by **Sounding Doubts, Unipessoal, Lda**. Questions and requests about your data: [info@anthorum.org](mailto:info@anthorum.org).
 
-**Your notes stay on your own devices.** You need no account, there is no advertising, and we have no server that receives your notes. We can't read them. The app sends us no usage statistics and no crash reports. Numbers the app shows you about your own writing, such as words in a year, are counted on your device.
+**Your notes stay on your own devices.** You need no account, there is no advertising, and we have no server that receives your notes. We can't read them. The app sends us no usage statistics. Only a test version can send us error reports, and only if you agree (see below). Numbers the app shows you about your own writing, such as words in a year, are counted on your device.
 
 ## When data leaves your device
 
@@ -20,6 +20,16 @@ Last changed: 30 December 2026. This page covers the Anthorum app on every platf
 - **Updates:** a version installed from our website or GitHub asks GitHub for updates, about once a day on Android. You can turn the daily check off. The version from Google Play doesn't do this; Google Play updates it.
 
 Apart from the update check and the technical data from ML Kit described below, this happens only after you turn it on or start it.
+
+## Error reports of a test version
+
+A test version asks once whether it may send error reports. It sends none before you tap **Agree**.
+
+- **What is sent:** crashes, errors, freezes and failed syncs; how long the app took to start; how often it synced, failed to sync or froze in a day; the names of the last screens and buttons you used; the app version; the model of your phone or computer and its system version; memory and free space; the size of your vault, as numbers only; and a random tester code.
+- **What is never sent:** your pages, the text you type, file names or sign-ins.
+- **Who stores it:** Sentry (Functional Software, Inc.), in the EU, in Frankfurt. Reports are deleted after 90 days at the latest.
+- **Turning it off:** in Settings > About. This also deletes the reports that still wait on your device.
+- **Deleting what was sent:** write to us and give your tester code.
 
 ## Permissions on a phone
 

@@ -143,6 +143,8 @@
       "Help": "settingsAbout",
       "Licences": "settingsAbout",
       "Privacy policy": "settingsAbout",
+      "Send error reports": "settingsAbout",
+      "Tester code …": "settingsAbout",
       "Update automatically": "settingsAbout"
     },
     "lib/widgets/settings/agent_writes_switch.dart": "settingsAi",

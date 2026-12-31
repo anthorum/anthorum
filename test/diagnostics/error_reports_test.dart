@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:anthorum/diagnostics/error_reports.dart';
 import 'package:anthorum/diagnostics/report_queue.dart';
+import 'package:anthorum/diagnostics/report_text.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -160,6 +161,24 @@ Dear diary (package:anthorum/top-secret-token.dart:1:1)
     }
     expect(all, contains('Page.save'));
     expect(all, contains('system error 28'));
+  });
+
+  test('sentences of Dart that name only code are kept', () {
+    String said(void Function() run) {
+      try {
+        run();
+      } catch (error) {
+        return describeError(error).value;
+      }
+      return '';
+    }
+
+    dynamic nothing;
+    const Object text = 'Dear diary';
+    expect(said(() => nothing.save()), contains('save'));
+    expect(said(() => text as int), contains("type 'String'"));
+    expect(said(() => (nothing as String?)!), contains('Null check'));
+    expect(said(() => [1][4]), 'index out of range');
   });
 
   test('the same trouble goes out three times a day', () async {

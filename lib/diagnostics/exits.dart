@@ -36,34 +36,47 @@ Future<List<Map<String, Object?>>> readExits(DateTime since) async {
 }
 
 /// One end as ExitReports.kt tells it.
-Map<String, Object?> androidEnd(Map<String, Object?> end) => {
-  'type': switch (end['reason']) {
-    'crash' => 'AndroidCrash',
-    'crash_native' => 'NativeCrash',
-    'anr' => 'NotResponding',
-    'low_memory' => 'OutOfMemory',
-    'init' => 'StartFailed',
-    _ => 'EndedByAndroid',
-  },
-  'value': '${end['signal'] ?? ''}',
-  'at': end['at'],
-  'frames': _frames(end['frames']),
-  'extra': {
-    for (final key in const ['foreground', 'pssKb', 'rssKb', 'status'])
-      key: ?end[key],
-  },
-};
+Map<String, Object?> androidEnd(Map<String, Object?> end) {
+  final lines = [...?(end['frames'] as List?)?.cast<String>()];
+  // A native crash begins with its signal.
+  final signal = end['reason'] == 'crash_native' && lines.isNotEmpty
+      ? _signal.stringMatch(lines.first)
+      : null;
+  if (signal != null) lines.removeAt(0);
+  return {
+    'type': switch (end['reason']) {
+      'crash' => 'AndroidCrash',
+      'crash_native' => 'NativeCrash',
+      'anr' => 'NotResponding',
+      'low_memory' => 'OutOfMemory',
+      'init' => 'StartFailed',
+      _ => 'EndedByAndroid',
+    },
+    'value': signal ?? '',
+    'at': end['at'],
+    'frames': _frames(lines),
+    'extra': {
+      for (final key in const ['foreground', 'pssKb', 'rssKb', 'status'])
+        key: ?end[key],
+    },
+  };
+}
+
+final _signal = RegExp(r'^SIG[A-Z0-9]+( [A-Z0-9_?]+)?$');
 
 /// One end as [readMacCrash] tells it.
 Map<String, Object?> macEnd(Map<String, Object?> crash) => {
   'type': 'MacCrash',
-  'value': '${crash['type'] ?? ''} ${crash['signal'] ?? ''}'.trim(),
-  'at': crash['at'],
+  'value': '${crash['exception'] ?? ''} ${crash['signal'] ?? ''}'.trim(),
+  'at': switch (crash['at']) {
+    final String at => DateTime.parse(at).millisecondsSinceEpoch,
+    _ => null,
+  },
   'frames': _frames(crash['frames']),
   if ((crash['version'], crash['build']) case (final version?, final build?))
     'version': '$version+$build',
   'extra': {
-    for (final key in const ['namespace', 'code', 'queue', 'uuids'])
+    for (final key in const ['namespace', 'code', 'queue', 'images'])
       key: ?crash[key],
   },
 };

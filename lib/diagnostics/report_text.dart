@@ -51,8 +51,10 @@ final _typeErrors = [
   RegExp(r'^Null check operator used on a null value'),
 ];
 final _noMethod = [
-  RegExp(r"^NoSuchMethodError: The \w+ '[\w=\[\]+*/<>-]+' was called on null"),
-  RegExp(r"^NoSuchMethodError: Class '[\w<>?, ]+' has no instance \w+ '\w+=?'"),
+  RegExp(r"^NoSuchMethodError\W The \w+ '[\w=\[\]+*/<>-]+' was called on null"),
+  RegExp(
+    r"^NoSuchMethodError\W Class '[\w<>?, ]+' has no instance \w+ '\w+=?'",
+  ),
 ];
 final _flutter = [
   RegExp(r'^A Render\w+ overflowed by [\d.]+ pixels on the \w+'),

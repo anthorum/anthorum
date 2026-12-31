@@ -71,6 +71,20 @@
      "sub": "Download the latest release from GitHub"
     },
     {
+     "t": "switchrow",
+     "name": "Send error reports",
+     "lead": "bug_report_outlined",
+     "title": "Send error reports",
+     "sub": "Last sent 12 Dec, 09:30",
+     "on": true
+    },
+    {
+     "t": "tile",
+     "lead": "badge_outlined",
+     "title": "Tester code K7M-4QD",
+     "sub": "Tell us this code when you write to us"
+    },
+    {
      "t": "tile",
      "lead": "help_outline",
      "title": "Help",
