@@ -51,7 +51,7 @@ Run them by hand, with made-up data or a copy, never on a live vault. Without th
 
 What still fails is listed in the job's `known`, each line with the task that repairs it. A new failure fails the run, and so does a listed one that is gone: the list only gets shorter. A screen that changes its words changes the job in the same pull request. The same folder is not the place for a test of one feature.
 
-The made-up phone (chat, files, "Open with") is `test/support/newcomer_phone.dart` with `newcomer_app.dart`; the second phone and the stand-ins for the network are `newcomer_network.dart`. It is Android as far as the manifest goes; the start page, the camera and the PDF engine are not played. `test/reading/platform_file_types_test.dart` checks that each platform offers the book and PDF types for a tap.
+The made-up phone (chat, files, "Open with") is `package:button_walk/newcomer_phone.dart`, connected in `test/support/newcomer_phone.dart` and `newcomer_app.dart`; the second phone and the stand-ins for the network are `newcomer_network.dart`. It is Android as far as the manifest goes; the start page, the camera and the PDF engine are not played. `test/reading/platform_file_types_test.dart` checks that each platform offers the book and PDF types for a tap.
 
 ## The newcomer round (a real person)
 

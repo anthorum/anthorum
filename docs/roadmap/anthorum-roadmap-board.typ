@@ -4312,7 +4312,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "One test package for Anthorum and FlowGroove",
   status: "todo",
   tags: ("g11",),
-  properties: (left: "built; left: FlowGroove runs it from the package, in its own project; one run on the P30 when it is connected", column: "later"),
+  properties: (left: "built; left: FlowGroove updates to it, in its own project; one run on the P30 when it is connected", column: "later"),
 )
 
 #tylog.task(

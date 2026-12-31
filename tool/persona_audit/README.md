@@ -2,13 +2,11 @@
 
 A fleet of persona test agents plus a designer auditor, kept as data so the
 same framework can serve Anthorum and FlowGroove. The owner chose (2026-12-15):
-build it here, app-agnostic, and move it to its own repo when FlowGroove
-adopts it (PT.7).
+build it here, app-agnostic.
 
-What is generic (moves to the shared repo): this README, `lenses/` except
-`design-system.md`, `dispatch.sh`, `tool/app_audit/merge.py`, the persona
-schema below. What stays per app: persona files, seed data, layer-1 harness,
-Maestro flows, `lenses/design-system.md`.
+What fits any app is in `packages/button_walk` since 31 December 2026: the walk, the
+review by roles, the newcomer, the feature maps. Here stays what needs a device, the
+persona files, the seed data and the lenses.
 
 The daily way since 24 December 2026: the button walk photographs every page once and all lens roles review those pictures, see `docs/dev/every-button.md`. The scripts here remain for what needs a real device or two of them.
 

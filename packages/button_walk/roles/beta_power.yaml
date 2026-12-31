@@ -4,8 +4,8 @@ title: "Beta 3: power user"
 group: beta
 level: years
 who: >-
-  Years of notes (a made-up vault of about 2,000 pages), desktop and phone,
-  extensions on, uses the keyboard and long-press menus.
+  Years of use, about 2,000 things of their own in the app, desktop and phone,
+  uses the keyboard and long-press menus.
 run: lens
 runs_on: [phone, desktop]
 personas: [student_full, professor]

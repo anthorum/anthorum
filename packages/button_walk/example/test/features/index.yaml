@@ -1,0 +1,2 @@
+features:
+  - {id: songs, mapped: true, frames: [SongsScreen, AddSongDialog]}
