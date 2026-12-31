@@ -6,7 +6,8 @@ extension _WorkspaceHeal on WorkspaceController {
     const empty = (cards: <HealCard>[], recent: <HealRecord>[], refused: null);
     final opened = vault;
     final current = index;
-    if (opened == null || current == null) return empty;
+    // Who only reads the shared vault can repair nothing in it.
+    if (opened == null || current == null || groupReadOnly) return empty;
     final clock = now ?? DateTime.now();
     final ledger = await loadHealLedger(opened.storage, now: clock);
     final recent = recentHeals(ledger, clock);
@@ -121,7 +122,10 @@ extension _WorkspaceHeal on WorkspaceController {
         result = outcome;
       }
     }
-    if (changed) await refreshIndex(always: true);
+    // Also for a page that changed since: the next look finds what it needs now.
+    if (changed || result == HealOutcome.outdated) {
+      await refreshIndex(always: true);
+    }
     return result;
   }
 

@@ -11,6 +11,11 @@ import 'package:anthorum_ui/date_format.dart';
 const pageChangedText =
     'The page was changed. Only your decision could not be recorded.';
 
+/// Incoming says this when a repair no longer fits its page.
+const repairOutdatedText =
+    'The page changed since, so this repair no longer fits. Nothing was '
+    'changed there. If something is still broken, Incoming asks again.';
+
 /// Incoming says this while an answer waits to be written.
 const answerWaitsText =
     'Your answer is not saved in the vault yet. Anthorum keeps it and tries '

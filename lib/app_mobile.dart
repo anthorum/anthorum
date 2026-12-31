@@ -982,6 +982,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final _sharesAgain = <(Map<String, String>, String)>[];
   int _shareIds = 0;
 
+  /// Shares kept until a vault is open in which this person may write.
+  final _sharesForOwn = <(Map<String, String>, String)>[];
+
+  /// Keeps the share instead of adding it to a vault that the person only
+  /// reads, where it would be gone with the page.
+  bool _keptForOwn(Map<String, String> share) {
+    if (!workspace.groupReadOnly) return false;
+    _sharesForOwn.add((share, _putShareAside()));
+    showSnack(
+      context,
+      'You can only read this vault. What you shared is kept: open a vault of '
+      'your own to save it',
+      duration: const Duration(seconds: 10),
+    );
+    return true;
+  }
+
   /// Shared files whose copy failed, by the name they get in the vault.
   final _shareCopies = <String, String>{};
 
@@ -1008,6 +1025,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _handlePendingShares() async {
     if (_handlingShare || vault == null || !mounted) return;
     _handlingShare = true;
+    if (!workspace.groupReadOnly) {
+      _sharesAgain.addAll(_sharesForOwn);
+      _sharesForOwn.clear();
+    }
     var failed = false;
     try {
       while (mounted && vault != null) {
@@ -1065,6 +1086,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           }
           if (!mounted || vault == null) break;
         }
+        if (_keptForOwn(data)) continue;
         final mime = data['mime'] ?? '';
         final text = data['text'] ?? '';
         final article = SharedArticle.parse(text, title: data['title']);
@@ -1083,6 +1105,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         );
         // Another vault opened meanwhile: ask again, for that one.
         if (!mounted || !identical(vault, targetVault)) continue;
+        // Who may write can have changed while the question stood there.
+        if (choice != null && _keptForOwn(data)) continue;
         if (choice == ShareIntake.article && article != null) {
           await article.enqueue(targetVault.storage, device: _webSave.webSaver);
           _processingJobWritten(targetVault, article.path);
@@ -1328,6 +1352,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ..onLiveChange = _p2p.showLiveChange
       ..onLiveStopped = _p2p.showLiveStopped
       ..projectVaultFolder = _projectVaults.folderOf;
+    workspace.onGroupChanged = () => unawaited(_group.lookGroupEnded());
     workspace.thisDevice = () =>
         (name: P2pNode.instance.deviceName, nodeId: P2pNode.instance.nodeId);
     workspace.enabledExtensions
@@ -2187,7 +2212,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// others stay.
   Future<String?> _addPersonPicture(NoteRef person) async {
     final v = vault;
-    if (v == null) return null;
+    if (v == null || toldReader(context, workspace)) return null;
     if (noteLockReason(person, _headerPackPaths(person.path) ?? const {}) !=
         null) {
       showSnack(
@@ -2236,7 +2261,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     try {
       final updated = await workspace.mutateNote(note.path, transform);
       if (!updated && mounted) {
-        showSnack(context, 'Could not update that page: the vault changed.');
+        if (!toldReader(context, workspace)) {
+          showSnack(context, 'Could not update that page: the vault changed.');
+        }
       }
       return updated;
     } on NoteDeletedException {

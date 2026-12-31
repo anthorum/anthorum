@@ -12,6 +12,15 @@ class OtherVaultOpen implements Exception {
   const OtherVaultOpen();
 }
 
+/// The person may only read the open vault; [said] tells them so.
+class ReadsOnlyVault implements Exception {
+  const ReadsOnlyVault(this.said);
+  final String said;
+
+  @override
+  String toString() => said;
+}
+
 /// What a person reads when something failed: "Could not save the note. The
 /// disk is full. Free some space, then try again."
 ///
@@ -58,6 +67,7 @@ String? errorCause(Object error) {
       'The recording is kept and belongs to the other vault. '
           'Open that vault, then try again.',
     // Their texts are written for the person.
+    ReadsOnlyVault() ||
     UnreadableSettings() ||
     NewerVaultFormat() ||
     DamagedBackup() ||

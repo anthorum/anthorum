@@ -172,6 +172,10 @@ extension _WorkspaceNoteIo on WorkspaceController {
       } while (existed);
     }
     if (!_owns(opened, generation)) throw StateError('Vault changed');
+    // It would take no typing. The page of a calendar's event is only shown.
+    if (groupReadOnly && !existed && event == null) {
+      throw const ReadsOnlyVault(WorkspaceController.readsOnlyLine);
+    }
     final created = await opened.page(
       title,
       kind: kind,

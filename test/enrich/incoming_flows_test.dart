@@ -545,6 +545,70 @@ void main() {
       expect(host.failures, isEmpty);
     });
 
+    testWidgets('undo keeps what came in while it was linked', (tester) async {
+      final host = await flowHost(tester, workspace);
+      const page = NoteRef(
+        id: 'fg',
+        path: 'notes/fg.typ',
+        title: 'FlowGroove',
+        outgoingLinks: [],
+      );
+      await storage.writeText(
+        page.path,
+        '#show: anthorum.note.with(id: "fg", title: "FlowGroove")\n\n',
+      );
+      workspace.index = VaultIndex(
+        notesByPath: {page.path: page},
+        backlinksByTarget: const {},
+      );
+      const found = ProposedEntity(
+        key: 'flowgrooveapp',
+        name: 'flowgroove.app',
+        type: 'project',
+        typeVotes: {'project': 1},
+        notes: {'daily/a.typ'},
+        sources: {'daily'},
+        days: {},
+        surfaces: ['flowgroove.app'],
+        score: 1,
+      );
+      await storage.writeText('daily/a.typ', 'See flowgroove.app today\n');
+      final data = (
+        proposals: const [found],
+        candidates: const [found],
+        mentions: const {
+          'daily/a.typ': EnrichMentions(
+            note: 'daily/a.typ',
+            contentSha: 'old',
+            mentions: [
+              EnrichMention(surface: 'flowgroove.app', type: 'project', line: 1),
+            ],
+          ),
+        },
+        examples: const <String, String>{},
+      );
+      host.unlinked.add('daily/a.typ');
+      // A sync writes the page before its link is made.
+      host.beforeLink = () => storage.writeText(
+        'daily/a.typ',
+        'See flowgroove.app today\nFrom the other phone\n',
+      );
+      final answer = ProposalsFlow(
+        host,
+      ).addProposalToPage(workspace.vault!, data, found, host.context);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('FlowGroove'));
+      await tester.pumpAndSettle();
+      expect(await answer, isTrue);
+      expect(await storage.readText('daily/a.typ'), contains('ref-note("fg")'));
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(
+        await storage.readText('daily/a.typ'),
+        endsWith('See flowgroove.app today\nFrom the other phone\n'),
+      );
+    });
+
     testWidgets('stays when no page is chosen', (tester) async {
       final host = await flowHost(tester, workspace);
       final answer = ProposalsFlow(

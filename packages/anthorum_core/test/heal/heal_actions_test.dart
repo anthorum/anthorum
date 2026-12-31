@@ -78,7 +78,7 @@ void main() {
     expect(created.files[path], 'page');
   });
 
-  test('a race during write leaves the other text and appends outdated after applied', () async {
+  test('a race during write leaves the other text and leaves the repair open', () async {
     final memory = Memory();
     Future<bool> racingWrite(String path, String Function(String current) transform) async {
       memory.files[path] = 'other writer';
@@ -89,17 +89,39 @@ void main() {
     expect(await applyHealRecord(record(), read: memory.read, write: racingWrite, append: memory.append,
         status: 'applied', device: 'devA', now: now), HealOutcome.outdated);
     expect(memory.files[path], 'other writer');
-    expect(memory.ledger.map((r) => r.status), ['applied', 'outdated']);
-    expect(HealLedger(memory.ledger).statusOf(record().id), 'applied');
+    expect(memory.ledger.map((r) => r.status), ['applied', 'proposed']);
+    expect(HealLedger(memory.ledger).blocks(record().id), isFalse);
   });
 
-  test('a failed write appends reverted after the applied row', () async {
+  test('a repair that was not written can be offered again', () async {
     final memory = Memory();
     Future<bool> failedWrite(String path, String Function(String current) transform) async => false;
     expect(await applyHealRecord(record(), read: memory.read, write: failedWrite, append: memory.append,
         status: 'applied', device: 'devA', now: now), HealOutcome.failed);
-    expect(memory.ledger.map((r) => r.status), ['applied', 'reverted']);
+    expect(memory.ledger.map((r) => r.status), ['applied', 'proposed']);
     expect(memory.ledger.last.evidence['reason'], 'write-failed');
+    final ledger = HealLedger(memory.ledger);
+    expect(ledger.blocks(record().id), isFalse);
+    expect(recentHeals(ledger, now, accepted: true), isEmpty);
+  });
+
+  test('an undo that was not written can be tried again', () async {
+    for (final changed in [false, true]) {
+      final memory = Memory();
+      await memory.apply(record(), status: 'accepted');
+      Future<bool> failed(String path, String Function(String current) transform) async {
+        if (changed) transform('typed meanwhile');
+        return false;
+      }
+      HealRecord listed() => recentHeals(HealLedger(memory.ledger), now, accepted: true).single;
+      Future<HealOutcome> undo(HealWrite write) => undoHealRecord(listed(), read: memory.read,
+          write: write, append: memory.append, device: 'devA', now: now);
+      expect(await undo(failed), changed ? HealOutcome.outdated : HealOutcome.failed);
+      expect(listed().status, 'accepted');
+      expect(await undo(memory.write), HealOutcome.done);
+      expect(memory.files[path], 'old');
+      expect(HealLedger(memory.ledger).statusOf(record().id), 'reverted');
+    }
   });
 
   test('two devices accepting the same card apply it only once', () async {

@@ -133,6 +133,29 @@ void main() {
     expect(await storage.readText('notes/Clip.typ'), contains('openlabtwin'));
   });
 
+  test('a remembered path never leads to a page of another id', () async {
+    final lab = _note('olt:7', id: 'olt-7', kind: 'event');
+    const mine =
+        '#show: tylog.note.with(id: "mine", title: "Mine")\n\nMy words\n';
+    await storage.writeText('notes/Mine.typ', mine);
+    workspace.recentNotePaths['olt-7'] = 'notes/Mine.typ';
+    expect(
+      await writeIncoming(workspace, lab, 'added-to-today', '2026-03-04'),
+      isTrue,
+    );
+    expect(await storage.readText('notes/Mine.typ'), mine);
+    expect(await storage.readText('notes/Clip.typ'), contains('olt-7'));
+
+    // Another vault knows nothing of them.
+    final other = await Directory.systemTemp.createTemp('incoming-other-');
+    addTearDown(() => deleteTempDir(other));
+    await workspace.openVault(
+      VaultEntry(id: 'other', name: 'Other', path: other.path),
+      storage: LocalVaultStorage(other),
+    );
+    expect(workspace.recentNotePaths, isEmpty);
+  });
+
   test(
     'a dated screenshot retries only its decision, including after restart',
     () async {

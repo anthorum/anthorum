@@ -84,7 +84,7 @@ class LibraryAddFlow extends HomeFlow<LibraryAddHost> {
   /// Calendar > New event: an event page of its own, starting on [day].
   Future<void> newEvent(DateTime day) async {
     final v = vault;
-    if (v == null) return;
+    if (v == null || toldReader(context, workspace)) return;
     final event = await askNewEvent(context, day: day);
     if (event == null || !context.mounted || !identical(vault, v)) return;
     try {

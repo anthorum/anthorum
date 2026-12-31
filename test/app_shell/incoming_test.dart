@@ -2,8 +2,10 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:anthorum/enrich_support.dart' show repairOutdatedText;
 import 'package:anthorum/knowledge_screen.dart';
 import 'package:anthorum/widgets/sync_conflict_dialog.dart';
+import 'package:anthorum_core/anthorum_core.dart' show emptyDailyTemplate;
 import 'package:anthorum_core/models.dart';
 import 'package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,6 +48,26 @@ void main() {
       await storage.readText(dayPath(daysAgo(1))),
       contains('[apples], [2 euros],'),
     );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a repair that no longer fits says so and leaves', (
+    tester,
+  ) async {
+    final (_, storage) = await openIncomingVault(tester);
+    await openIncomingFromMore(tester);
+    final day = dayPath(daysAgo(1));
+    final typed = '${emptyDailyTemplate(day)}No table any more.\n';
+    await storage.writeText(day, typed);
+    await tester.tap(find.text('Apply'));
+    await settleUntil(
+      tester,
+      () => find.text('Make it a table').evaluate().isEmpty,
+      pump: const Duration(milliseconds: 50),
+    );
+    expect(find.text(repairOutdatedText), findsOneWidget);
+    expect(find.text('Make it a table'), findsNothing);
+    expect(await storage.readText(day), typed);
     await tester.pumpWidget(const SizedBox());
   });
 
