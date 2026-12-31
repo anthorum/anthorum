@@ -225,10 +225,19 @@ Dear diary (package:anthorum/top-secret-token.dart:1:1)
   test('a freeze and a slow start are reported', () async {
     final reports = await open(answer: true);
     reports.froze(const Duration(seconds: 6));
+    reports.started('open-start', 500);
     reports.started('today-readable', 9000);
     reports.started('sync-done', 9500, {'ok': true});
     await reports.sendNow();
     expect(server.kinds, ['daily', 'freeze', 'slow']);
+  });
+
+  test('a first start that waited for the person is not slow', () async {
+    final reports = await open(answer: true);
+    reports.started('open-start', 80000);
+    reports.started('today-readable', 80500);
+    await reports.sendNow();
+    expect(server.kinds, ['daily']);
   });
 
   test('the address of Sentry, Bugsink and GlitchTip is understood', () {

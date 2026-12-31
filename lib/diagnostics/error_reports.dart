@@ -39,7 +39,7 @@ class ErrorReports extends ChangeNotifier with WidgetsBindingObserver {
   static const freeze = Duration(seconds: 2);
   static const _asleep = Duration(minutes: 2);
 
-  /// A start that takes longer than this is reported.
+  /// Today's page that takes longer than this to open is reported.
   static const slowStart = Duration(seconds: 8);
 
   final String address;
@@ -230,7 +230,9 @@ class ErrorReports extends ChangeNotifier with WidgetsBindingObserver {
     if (mark == 'sync-done') _count(extra['ok'] == true ? 'syncs' : 'no_syncs');
     if (_numbers.containsKey('start_$mark')) return;
     if (_numbers.length < 40) _numbers['start_$mark'] = ms;
-    if (mark == 'today-readable' && ms > slowStart.inMilliseconds) {
+    // From the vault's opening: before it, a first start waits for the person.
+    final waited = ms - (_numbers['start_open-start'] ?? ms);
+    if (mark == 'today-readable' && waited > slowStart.inMilliseconds) {
       _report(kind: 'slow', type: 'SlowStart', value: '', level: 'warning');
     }
   }

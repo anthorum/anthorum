@@ -26,7 +26,7 @@ A tester says yes once, then the app tells us by itself what went wrong. The cod
 | `uncaught` | an error nobody caught |
 | first word of the source, such as `sync` or `read` | an error the app caught and logged |
 | `freeze` | the app did not answer for more than 2 seconds |
-| `slow` | today's page took more than 8 seconds |
+| `slow` | opening the vault up to today's page took more than 8 seconds |
 | `ended` | the last run crashed, was ended by the system, or stopped without closing |
 | `daily` | once a day: that it works, and the counts of the day before |
 

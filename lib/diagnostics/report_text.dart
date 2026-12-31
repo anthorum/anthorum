@@ -27,7 +27,7 @@ String _known(Object error) {
       null => '',
     };
   }
-  if (error is IndexError) return 'index out of range';
+  if (error is RangeError) return 'index out of range';
   if (error is TypeError) return _sentence(error, _typeErrors);
   if (error is NoSuchMethodError) return _sentence(error, _noMethod);
   if (error is FlutterError) return _sentence(error, _flutter);
