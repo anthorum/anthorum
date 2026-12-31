@@ -41,6 +41,7 @@ Only then does each side write to `vaults.json`, for that device: `coversTo` (ch
 
 - **An older app** answers 404, or lists the files without a `begin`. The other side writes `confirms: false`, and the screens say that Anthorum needs an update there. The files sync as before.
 - **A device that is away** keeps its last confirmation. "Synced 3 days ago" is still true while nothing changed here; what changed since is counted as waiting.
+- **What a device was asked to fetch** goes on waiting until the run ends. A page deleted on the serving device stands in `.anthorum/deleted_waiting.json` until then, because after a restart nothing else says that it was there.
 - **Nextcloud** confirms what it has stored, not that another device fetched it. A vault with no paired device says "Saved to Nextcloud".
 - **A person who only reads** a shared vault keeps changes on their own device on purpose; these do not count as left.
 

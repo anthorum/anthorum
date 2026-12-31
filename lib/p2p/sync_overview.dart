@@ -190,32 +190,40 @@ class SyncOverview {
         device,
   ];
 
-  /// Files some device that is not paused has not taken yet, each once
-  /// however many devices wait for it; of [vaultId] or of every vault.
-  int filesWaiting([String? vaultId]) {
-    final links = [
+  /// The links that sync now: neither the device nor the vault is paused. Of
+  /// [vaultId] or of every vault.
+  Iterable<(OverviewDevice, DeviceLink)> _live(String? vaultId) {
+    final resting = {
+      for (final vault in vaults)
+        if (vault.paused) vault.id,
+    };
+    return [
       for (final device in devices)
         if (!device.paused)
           for (final link in device.links)
-            if (vaultId == null || link.vaultId == vaultId) link,
+            if (vaultId == null
+                ? !resting.contains(link.vaultId)
+                : link.vaultId == vaultId)
+              (device, link),
     ];
+  }
+
+  /// Files some device that is not paused has not taken yet, each once
+  /// however many devices wait for it; of [vaultId] or of every vault.
+  int filesWaiting([String? vaultId]) {
+    final links = _live(vaultId);
     final paths = {
-      for (final link in links)
+      for (final (_, link) in links)
         for (final path in link.waiting) (link.vaultId, path),
     };
-    return links.fold(paths.length, (most, link) => max(most, link.left));
+    return links.fold(paths.length, (most, live) => max(most, live.$2.left));
   }
 
   /// The names of the devices that had contact with this one and did not
   /// confirm that they hold the same; of [vaultId] or of every vault.
   List<String> unconfirmed([String? vaultId]) => {
-    for (final device in devices)
-      if (!device.paused)
-        for (final link in device.links)
-          if ((vaultId == null || link.vaultId == vaultId) &&
-              link.lastSyncAt != null &&
-              link.syncedAt == null)
-            device.name,
+    for (final (device, link) in _live(vaultId))
+      if (link.lastSyncAt != null && link.syncedAt == null) device.name,
   }.toList();
 
   /// When [vaultId] was last the same as on another device; for a vault with

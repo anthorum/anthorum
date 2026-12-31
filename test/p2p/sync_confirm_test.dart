@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/p2p/p2p_node.dart';
@@ -267,6 +268,45 @@ void main() {
     expect((a.other.left, b.other.left), (1, 1));
   });
 
+  test('a long run ends well although another pass came meanwhile', () async {
+    a.engine = (config) async {
+      a.engine = (_) async => false;
+      await a.service.syncAll();
+      return true;
+    };
+    await a.service.syncWith('b');
+    expect(a.line, 'Synced just now');
+  });
+
+  test('a page deleted where nobody leads waits until the run ends', () async {
+    await b.vault.saveNote('notes/b.typ', 'from b');
+    await a.service.syncWith('b');
+    expect(await b.waiting(), isEmpty);
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((r) => unawaited(a.service.davServer!.handle(r)));
+    b.node.port = server.port;
+    a.engine = (_) async => false;
+    await b.vault.deleteNote('notes/b.typ');
+    await b.service.syncAll();
+    expect(await b.waiting(), {'notes/b.typ'}, reason: 'asked is not taken');
+    await b.service.stop();
+    b.restart();
+    b.node.port = server.port;
+    await b.service.start();
+    expect(await b.waiting(), {'notes/b.typ'}, reason: 'after a restart');
+    a.engine = null;
+    await a.service.syncWith('b');
+    expect(await b.waiting(), isEmpty);
+    expect(await a.vault.storage.exists('notes/b.typ'), isFalse);
+  });
+
+  test('a damaged id is made again', () async {
+    await a.vault.storage.writeText(vaultIdPath, '{');
+    await ensureVaultId(a.vault.storage);
+    expect(await readVaultId(a.vault.storage), hasLength(32));
+  });
+
   test('another vault in its place is not confirmed', () async {
     await a.service.syncWith('b');
     final before = b.other.confirmedAt;
@@ -288,5 +328,76 @@ void main() {
     await b.service.syncAll();
     await Future<void>.delayed(const Duration(milliseconds: 3300));
     expect(a.other.lastSyncAt, isNull);
+  });
+
+  // SEED=<n> tries another order.
+  test('random edits: Synced with nothing waiting is always true', () async {
+    final seed = int.parse(Platform.environment['SEED'] ?? '7');
+    final random = Random(seed);
+    final names = [for (var i = 0; i < 6; i++) 'notes/n$i.typ'];
+
+    Future<Map<String, String>> notes(_Device device) async => {
+      for (final file in (await listSyncFiles(device.vault.storage))!)
+        if (file.path.startsWith('notes/'))
+          file.path: await device.vault.storage.readText(file.path),
+    };
+
+    Future<void> edit(_Device device, int step) async {
+      // Rarely the other one's page, or open conflicts would end the test.
+      final own = device == a ? 0 : 3;
+      final name =
+          names[random.nextInt(60) == 0
+              ? random.nextInt(names.length)
+              : own + random.nextInt(3)];
+      final file = File('${device.folder.path}/$name');
+      switch (random.nextInt(4)) {
+        case 0:
+          await device.vault.saveNote(name, 'app $step ${device.id}');
+        case 1:
+          await file.parent.create(recursive: true);
+          await file.writeAsString('disk $step ${device.id}');
+        case 2 when await file.exists():
+          await device.vault.deleteNote(name);
+        case _:
+      }
+    }
+
+    var proven = 0;
+    for (var step = 0; step < 25; step++) {
+      await edit(a, step);
+      await edit(b, step);
+      a.engine = (config) async {
+        await NextcloudSync(config).sync(a.vault, trigger: 'peer');
+        if (random.nextInt(3) == 0) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+          await edit(random.nextBool() ? a : b, step + 1000);
+        }
+        return random.nextInt(4) > 0;
+      };
+      final ok = await a.service.syncWith('b');
+      if (random.nextInt(6) == 0) {
+        await Future.wait([a.service.stop(), b.service.stop()]);
+        a.restart();
+        b.restart();
+        await connect();
+      }
+      if (!ok || a.other.left > 0 || b.other.left > 0) continue;
+      if ((await a.waiting()).isNotEmpty) continue;
+      if ((await b.waiting()).isNotEmpty) continue;
+      proven++;
+      expect(await notes(a), await notes(b), reason: 'seed $seed, $step');
+    }
+    if (a.other.left == 0) {
+      expect(proven, greaterThan(0), reason: 'seed $seed');
+    }
+    // And once it is quiet nothing goes on waiting, but for a question.
+    a.engine = null;
+    for (var i = 0; i < 3; i++) {
+      await a.service.syncWith('b');
+    }
+    final open = {for (final c in await loadSyncConflicts(a.vault)) c.path};
+    expect(await a.waiting(), everyElement(isIn(open)), reason: 'seed $seed');
+    expect(await b.waiting(), everyElement(isIn(open)), reason: 'seed $seed');
+    expect((a.other.left, b.other.left), (open.length, open.length));
   });
 }

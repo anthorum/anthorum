@@ -23,9 +23,9 @@ Future<String?> readVaultId(VaultStorage storage) async {
   }
 }
 
-/// Gives the vault an id unless it has the file already.
+/// Gives the vault an id unless it has one.
 Future<void> ensureVaultId(VaultStorage storage) async {
-  if (await storage.exists(vaultIdPath)) return;
+  if (await readVaultId(storage) != null) return;
   final random = Random.secure();
   final id = [
     for (var i = 0; i < 16; i++)

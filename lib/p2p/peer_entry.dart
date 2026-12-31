@@ -38,6 +38,10 @@ class PeerEntry {
   /// wait for a faster line.
   final int left;
 
+  /// [confirmedAt] while it still holds: nothing was left since, and its app
+  /// has not gone back to a version that can't say so.
+  DateTime? get sameSince => confirms == false || left > 0 ? null : confirmedAt;
+
   /// Whether its app can confirm at all; null until it has shown.
   final bool? confirms;
 

@@ -44,8 +44,8 @@ Future<List<SyncFile>?> listSyncFiles(VaultStorage storage) async {
 /// copy here: a file outside it waits even when its date is old, as with a
 /// photo copied in from elsewhere, and one that still has that time does not.
 ///
-/// A file deleted outside the app is not in it: nothing on the disk says when
-/// that happened.
+/// A file deleted outside the app is in it only with [known]: nothing on the
+/// disk says that it was there.
 Set<String> filesWaiting(
   List<SyncFile>? files, {
   required DateTime? lastSync,
@@ -58,10 +58,10 @@ Set<String> filesWaiting(
   if (files == null) {
     return {
       for (final path in pending)
-        if (owners(path) && !exchanged.containsKey(path)) path,
+        if (owners(path)) path,
     };
   }
-  final modified = {for (final file in files) file.path: file.modified};
+  final here = {for (final file in files) nfcPath(file.path)};
   return {
     for (final file in files)
       if (owners(file.path) &&
@@ -72,11 +72,10 @@ Set<String> filesWaiting(
               (known.isNotEmpty && !known.containsKey(nfcPath(file.path)))) &&
           !(exchanged[file.path]?.isBefore(file.modified) == false))
         file.path,
-    // Deleted here in this run.
+    // Deleted here.
     for (final path in pending)
-      if (owners(path) &&
-          !modified.containsKey(path) &&
-          !exchanged.containsKey(path))
-        path,
+      if (owners(path) && !here.contains(nfcPath(path))) path,
+    for (final path in known.keys)
+      if (owners(path) && !here.contains(path)) path,
   };
 }

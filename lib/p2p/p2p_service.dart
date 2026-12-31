@@ -215,9 +215,64 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   /// The conflicts and reviews last told to each device this one leads.
   final _toldConflicts = <String, (int, int)>{};
 
-  /// The run each device that leads has begun here: its mark, when, and
-  /// whether it moved a file.
-  final _runs = <String, ({String mark, DateTime at, bool moved})>{};
+  /// The run each device that leads has begun here.
+  final _runs = <String, _ServedRun>{};
+
+  /// What a device that leads was asked to fetch and has not yet: the call
+  /// takes it out of the vault's own pending writes.
+  final _asked = <String, Set<String>>{};
+
+  Set<String> _pendingFor(String peerId) => {
+    ...vault.pendingSyncWritesFor(peerId),
+    ...?_asked[peerId],
+  };
+
+  static const _deletedPath = '.anthorum/deleted_waiting.json';
+  String _deletedKept = '{}';
+
+  /// Keeps which pages deleted here a device that leads has not heard of yet:
+  /// after a restart nothing else says that they were there. A page that was
+  /// written shows by its date.
+  Future<void> _keepDeleted() async {
+    try {
+      final deleted = <String, List<String>>{};
+      for (final peer in peers()) {
+        if (_leads(peer.nodeId)) continue;
+        final gone = [
+          for (final path in _pendingFor(peer.nodeId))
+            if (_ofPerson(path) && !await vault.storage.exists(path)) path,
+        ]..sort();
+        if (gone.isNotEmpty) deleted[peer.nodeId] = gone;
+      }
+      final text = jsonEncode(deleted);
+      if (text == _deletedKept) return;
+      await vault.storage.writeText(_deletedPath, text);
+      _deletedKept = text;
+    } catch (error, stack) {
+      unawaited(AppLog.instance?.record('keep deletions', error, stack));
+    }
+  }
+
+  Future<void> _readDeleted() async {
+    try {
+      if (!await vault.storage.exists(_deletedPath)) return;
+      final text = await vault.storage.readText(_deletedPath);
+      for (final MapEntry(:key, :value)
+          in (jsonDecode(text) as Map<String, Object?>).entries) {
+        (_asked[key] ??= {}).addAll((value! as List).cast<String>());
+      }
+      _deletedKept = text;
+    } catch (error, stack) {
+      unawaited(AppLog.instance?.record('read deletions', error, stack));
+    }
+  }
+
+  /// Devices whose sync takes no change made here, as this person only reads
+  /// the vault. What they write stays with them and waits for nobody.
+  final _readsOnly = <String>{};
+
+  /// Devices a run of this one is under way with.
+  final _syncing = <String>{};
 
   /// Why P2P is off on this device (a build without the native feature), or
   /// null while it runs.
@@ -268,6 +323,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
       _syncedBefore[peer.nodeId] ??= peer.lastSyncAt;
     }
     await _readSecrets();
+    await _readDeleted();
     final server = VaultDavServer(
       storage: vault.storage,
       generation: vault.writeGeneration,
@@ -405,6 +461,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     liveDisconnect();
     unawaited(_linked?.cancel());
     _linked = null;
+    if (running) await _keepDeleted();
     _nodeId = null;
     _server = null;
     await node.detach(this);
@@ -419,10 +476,19 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     required bool fetched,
   }) {
     final known = _exchanged[user] ??= {};
-    final before = known[path] ?? _syncedBefore[user];
-    known[path] = modified ?? DateTime.now().toUtc();
-    if (_runs[user] case final run?) {
-      _runs[user] = (mark: run.mark, at: run.at, moved: true);
+    final run = _runs[user];
+    final before = run?.fetched[path] ?? known[path] ?? _syncedBefore[user];
+    run?.moved = true;
+    if (fetched && run != null) {
+      // It has the file for certain only when it ends the run.
+      run.fetched[path] = modified ?? DateTime.now().toUtc();
+    } else {
+      known[path] = modified ?? DateTime.now().toUtc();
+    }
+    if (!fetched) {
+      // Its own change is nothing to send back to it.
+      vault.clearPendingSyncWrites([path], remote: user);
+      _asked[user]?.remove(path);
     }
     // A file fetched again without a change (its sync record was lost, or
     // this app restarted) was not sent.
@@ -435,13 +501,20 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
 
   /// The files each device this one leads has had, for [waitingFor]. A device
   /// that leads keeps that record itself.
-  Future<Map<String, Map<String, int?>>> knownFiles() async => {
-    for (final peer in peers())
-      if (_leads(peer.nodeId))
-        peer.nodeId: await NextcloudSync(
-          _peerConfig(peer.nodeId),
-        ).syncedTimes(vault),
-  };
+  Future<Map<String, Map<String, int?>>> knownFiles() async {
+    final known = <String, Map<String, int?>>{};
+    for (final peer in peers()) {
+      final id = peer.nodeId;
+      final side = await groupSideOf(vault.storage, id);
+      side == GroupSide.mineReads || side == GroupSide.neither
+          ? _readsOnly.add(id)
+          : _readsOnly.remove(id);
+      if (_leads(id)) {
+        known[id] = await NextcloudSync(_peerConfig(id)).syncedTimes(vault);
+      }
+    }
+    return known;
+  }
 
   /// What [peerId] has not taken yet; [files] is [listSyncFiles] of the vault
   /// and [known] what [knownFiles] says of that device.
@@ -449,17 +522,21 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     String peerId,
     List<SyncFile>? files, {
     Map<String, int?> known = const {},
-  }) => filesWaiting(
-    files,
-    known: known,
-    lastSync: switch (peers().where((p) => p.nodeId == peerId).firstOrNull) {
-      null => null,
-      PeerEntry(confirms: true, :final coversTo?) => coversTo,
-      final peer => peer.lastSyncAt,
-    },
-    pending: vault.pendingSyncWritesFor(peerId),
-    exchanged: _exchanged[peerId] ?? const {},
-  );
+  }) => _readsOnly.contains(peerId)
+      ? const {}
+      : filesWaiting(
+          files,
+          known: known,
+          lastSync: switch (peers()
+              .where((p) => p.nodeId == peerId)
+              .firstOrNull) {
+            null => null,
+            PeerEntry(confirms: true, :final coversTo?) => coversTo,
+            final peer => peer.lastSyncAt,
+          },
+          pending: _pendingFor(peerId),
+          exchanged: _exchanged[peerId] ?? const {},
+        );
 
   void _recordServed(
     String user,
@@ -802,6 +879,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     _peerConflicts.remove(id);
     _peerReviews.remove(id);
     _runs.remove(id);
+    _asked.remove(id);
     _confirmed.remove(id);
     await PairSecrets.write(_secretKey(id), secret);
     _secrets[id] = secret;
@@ -988,8 +1066,10 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
         await syncWith(peerId);
       } else if (vault.pendingSyncWritesFor(peerId).isNotEmpty) {
         final pending = vault.pendingSyncWritesFor(peerId);
+        await _keepDeleted();
         if (await _notify(peerId)) {
           vault.clearPendingSyncWrites(pending, remote: peerId);
+          (_asked[peerId] ??= {}).addAll(pending);
         }
       }
     } on native.PeerError {
@@ -1082,6 +1162,17 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     }
     // A refusal right after pairing is waited out before it shows as an error.
     if (_justPaired(peerId)) await _letIn(peerId);
+    // The next pass comes every 20 seconds, also while a long run goes on. It
+    // must not begin a second one, which would void the mark of the first.
+    if (!_syncing.add(peerId)) return syncPeer(config);
+    try {
+      return await _run(peerId, config);
+    } finally {
+      _syncing.remove(peerId);
+    }
+  }
+
+  Future<bool> _run(String peerId, NextcloudConfig config) async {
     await _nameVault(peerId);
     final began = DateTime.now().toUtc();
     final begin = await sendConfirm(config, {'step': 'begin'});
@@ -1154,10 +1245,11 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   ) async {
     if (!peers().any((peer) => peer.nodeId == from)) return null;
     if (message['step'] == 'begin') {
-      final mark = newSecret().substring(0, 16);
-      _runs[from] = (mark: mark, at: DateTime.now().toUtc(), moved: false);
+      final run = _runs[from] = _ServedRun({
+        for (final path in _pendingFor(from)) path: vault.writeGeneration(path),
+      });
       _confirmed.add(from);
-      return {'run': mark};
+      return {'run': run.mark};
     }
     final run = _runs[from];
     final left = message['left'];
@@ -1172,6 +1264,14 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     // Another vault was put in this one's place on one of the two.
     final mine = await readVaultId(vault.storage), theirs = message['vault'];
     if (mine != null && theirs != null && mine != theirs) return null;
+    (_exchanged[from] ??= {}).addAll(run.fetched);
+    final covered = [
+      for (final MapEntry(:key, :value) in run.pending.entries)
+        if (vault.writeGeneration(key) == value) key,
+    ];
+    vault.clearPendingSyncWrites(covered, remote: from);
+    _asked[from]?.removeAll(covered);
+    await _keepDeleted();
     final coversTo = run.moved ? await _coveredTo(from, run.at) : run.at;
     _runs.remove(from);
     await _update(from, (peer) => _ended(peer, coversTo, left));
@@ -1186,7 +1286,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     final changed = filesWaiting(
       await listSyncFiles(vault.storage),
       lastSync: began,
-      pending: vault.pendingSyncWritesFor(peerId),
+      pending: _pendingFor(peerId),
       exchanged: _exchanged[peerId] ?? const {},
     );
     return changed.isEmpty ? now : began;
@@ -1280,6 +1380,8 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
       // A device this one leads only asks for a sync here, it runs none.
       // Not while a big file is under way: its end says so.
       if (running && !_leads(peerId) && !movesBigFile(peerId)) {
+        // An older version never says that it has what it was asked to fetch.
+        if (!_confirmed.contains(peerId)) _asked.remove(peerId);
         unawaited(_markSynced(peerId));
       }
     });
@@ -1424,6 +1526,21 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     unawaited(stop().then((_) => live.close()));
     super.dispose();
   }
+}
+
+/// A run that a device which leads has begun with this one.
+class _ServedRun {
+  _ServedRun(this.pending);
+
+  final mark = P2pService.newSecret().substring(0, 16);
+  final at = DateTime.now().toUtc();
+
+  /// What waited for the device when it began, with the count of writes.
+  final Map<String, int> pending;
+
+  /// What it has fetched since, and whether any file moved.
+  final fetched = <String, DateTime>{};
+  bool moved = false;
 }
 
 /// A vault one paired device offers another: its name and the new pair's
