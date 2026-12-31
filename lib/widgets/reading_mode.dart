@@ -105,8 +105,10 @@ class _ReadingModeState extends State<ReadingMode> {
   void _keepPlace() {
     final path = widget.path;
     if (path == null || progress.value == _kept) return;
-    _kept = progress.value;
-    unawaited(widget.onProgress(path, progress.value).catchError((_) {}));
+    final value = progress.value;
+    unawaited(widget.onProgress(path, value).then((_) {
+      _kept = value;
+    }).catchError((_) {}));
   }
 
   @override

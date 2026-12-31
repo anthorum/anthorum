@@ -29,7 +29,7 @@ void showPageText(
   field.value = samePage
       ? movedValue(field.value, source)
       : TextEditingValue(text: source);
-  if (!changed) return;
+  if (samePage && !changed) return;
   rich.foldScope = foldScope;
   if (!samePage) return rich.loadSource(source);
   rich.takeSource(source);

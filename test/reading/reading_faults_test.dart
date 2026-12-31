@@ -4,6 +4,7 @@ import 'package:anthorum/review/review_store.dart';
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum/widgets/linked_references.dart';
 import 'package:anthorum/widgets/reading_mode.dart';
+import 'package:anthorum/widgets/show_page_text.dart';
 import 'package:anthorum/widgets/virtual_plain_editor.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter/services.dart';
@@ -17,6 +18,41 @@ VaultStorage _vault() {
 }
 
 void main() {
+  test('a new page with the same text gets its own fold scope', () {
+    final field = TextEditingController();
+    final rich = AnthorumEditingController(
+      source: 'Same text',
+      onSourceChanged: (_) {},
+      onError: (_) {},
+      onProtectedTap: (_) {},
+    );
+    addTearDown(field.dispose);
+    addTearDown(rich.dispose);
+    rich.foldScope = 'old.typ';
+    showPageText('Same text', samePage: false, foldScope: 'new.typ',
+        field: field, rich: rich, plain: null);
+    expect(rich.foldScope, 'new.typ');
+  });
+
+  testWidgets('a failed progress save is retried on dispose', (tester) async {
+    var attempts = 0;
+    await tester.pumpWidget(MaterialApp(home: ReadingMode(
+      source: 'A page', path: 'a.typ', fontScale: 1, nightMode: false,
+      onExit: () {}, onPreferencesChanged: (_, _) async {},
+      onProgress: (_, _) async {
+        attempts++;
+        if (attempts == 1) throw StateError('failed');
+      },
+    )));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.pump();
+    expect(attempts, 1);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpWidget(const SizedBox());
+    expect(attempts, 2);
+  });
+
   testWidgets('the next article starts at its own place', (tester) async {
     final saved = <String, double>{};
     Widget page(String path, double at) => MaterialApp(
