@@ -52,7 +52,7 @@ Measured on 24 December 2026: 43 minutes for the walk and 3 for the review; 1,05
 
 - **A finding is wrong or known:** write its id with a verdict into `test/personas/known.json`. A false one is not listed again. Take a line out when its fault is fixed.
 - **A question is worded differently:** run the trial again (`dart run button_walk trial <out-dir>`), because its trust belongs to the wording.
-- **The reviewer:** the owner's personal Claude (`claude:sonnet`) passes 30 of 38 questions of the trial, an agent's own helpers (`agents:sonnet`) 33, Gemma 4 12B on the Mac only 4. A question that a reviewer fails is not asked. Changing the reviewer reviews every page once again. Only made-up data: a folder marked `PRIVATE` is refused.
+- **The reviewer:** the owner's personal Claude (`claude:sonnet`) passes 29 of 38 questions of the trial, an agent's own helpers (`agents:sonnet`) 33, Gemma 4 12B on the Mac only 4. A question that a reviewer fails is not asked. Changing the reviewer reviews every page once again. Only made-up data: a folder marked `PRIVATE` is refused.
 - **Not covered by one picture:** Back, Undo, offline, two devices, speed: see `tool/persona_audit/README.md`.
 
 ## The newcomer

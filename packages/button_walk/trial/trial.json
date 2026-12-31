@@ -413,11 +413,11 @@
           "planted": 2,
           "found": 2,
           "good": 2,
-          "falseAlarms": 0,
+          "falseAlarms": 1,
           "notReviewed": 0,
           "elsewhere": 0,
           "elsewhereAsked": 74,
-          "trusted": true
+          "trusted": false
         },
         "B2-NOISE": {
           "planted": 2,

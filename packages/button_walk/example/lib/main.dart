@@ -86,7 +86,11 @@ class _AddSongDialogState extends State<AddSongDialog> {
         child: const Text('Cancel'),
       ),
       FilledButton(
-        onPressed: () => Navigator.pop(context, _name.text),
+        onPressed: () {
+          final name = _name.text.trim();
+          // A song without a name would be a row with only a bin.
+          if (name.isNotEmpty) Navigator.pop(context, name);
+        },
         child: const Text('Add'),
       ),
     ],
