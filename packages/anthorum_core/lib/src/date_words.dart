@@ -143,6 +143,7 @@ DateTime? detailDate(Object? value) {
   final match = _detailDate.firstMatch(value.trim());
   if (match == null) return null;
   final year = int.parse(match[1] ?? match[7]!);
+  if (year < 1) return null;
   final month = int.parse(match[2] ?? match[6]!);
   final day = int.parse(match[3] ?? match[4]!);
   final date = DateTime(year, month, day);

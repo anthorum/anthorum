@@ -8,10 +8,21 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/controlled_editor.dart';
 import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/rich_editor/mention_text.dart';
+import 'package:anthorum/rich_editor/email_address.dart';
 import '../support/read_link.dart';
 
 void main() {
-    test('custom Typst after the standard import still shows a chip', () {
+  test('slash-only long URL has a host label', () {
+    expect(shortenUrlLabel('https://example.org/${'/' * 50}'), 'example.org');
+  });
+  test('email percent sign is encoded in mailto', () {
+    expect(
+      mailtoLinkSource('a%2Bb@example.org'),
+      contains('mailto:a%252Bb@example.org'),
+    );
+  });
+  test('custom Typst after the standard import still shows a chip', () {
     const source =
         '#import "/_system/tylog.typ" as tylog\n\n'
         '#let custom = 1\n\nDaily text';
