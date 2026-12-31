@@ -438,7 +438,7 @@ class P2pFlow extends HomeFlow<P2pHost> {
     return (
       load: () async {
         await lists.refresh(_p2pServices);
-        return SyncOverview.build(
+        final overview = SyncOverview.build(
           registry.entries,
           activeId: registry.activeId,
           tags: registry.deviceTags,
@@ -452,6 +452,7 @@ class P2pFlow extends HomeFlow<P2pHost> {
           pausedVaults: registry.pausedVaults,
           cloudSyncAt: workspace.cloudSyncedAt,
         );
+        return withKeptCloudTimes(overview, registry.entries);
       },
       actions: SyncActions(
         openSync: home.showSyncDashboard,

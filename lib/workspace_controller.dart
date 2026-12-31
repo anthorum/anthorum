@@ -1022,6 +1022,9 @@ class WorkspaceController extends ChangeNotifier {
 
   DateTime? lastSyncAt;
 
+  /// Keeps [lastSyncAt] in the list of vaults.
+  void Function(String vaultId, DateTime at)? onCloudSynced;
+
   /// When the open vault last synced with Nextcloud; null without one.
   DateTime? get cloudSyncedAt => cloud?.isReady ?? false ? lastSyncAt : null;
 

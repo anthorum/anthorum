@@ -150,6 +150,8 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
           actions: _actions,
           route: _online[device.nodeId],
           knownTags: _knownTags,
+          latest: _latest,
+          onChanged: _reload,
         ),
       ),
     );

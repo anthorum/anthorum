@@ -75,6 +75,66 @@ class ErrorReports extends ChangeNotifier with WidgetsBindingObserver {
   /// This build can send reports at all.
   bool get available => _to != null;
 
+  static const _background = 'background.jsonl';
+
+  /// Android's background sync runs without the app: what may be reported of
+  /// its [error] is kept for the next start. Only when the person agreed; no
+  /// text of the error, only its kind and its place in our code.
+  static Future<void> keepForNextStart(
+    Directory support,
+    Object error,
+    StackTrace stack,
+  ) async {
+    // No network is normal.
+    if (error is SocketException || error is TimeoutException) return;
+    try {
+      final folder = '${support.path}/error_reports';
+      final state = File('$folder/state.json');
+      if (!await state.exists() ||
+          (jsonDecode(await state.readAsString()) as Map)['agreed'] != true) {
+        return;
+      }
+      final file = File('$folder/$_background');
+      if (await file.exists() && await file.length() > 16 * 1024) return;
+      final said = describeError(error);
+      final clean = cleanStack(stack);
+      final line = jsonEncode({
+        'at': DateTime.now().millisecondsSinceEpoch,
+        'type': said.type,
+        'value': said.value,
+        'frames': clean.frames,
+        'build_id': ?clean.buildId,
+      });
+      await file.writeAsString('$line\n', mode: FileMode.append, flush: true);
+    } catch (failure, stack) {
+      unawaited(AppLog.instance?.record(_own, failure, stack));
+    }
+  }
+
+  Future<void> _reportBackground() async {
+    final file = File('${_folder!.path}/$_background');
+    try {
+      if (!await file.exists()) return;
+      final lines = await file.readAsLines();
+      await file.delete();
+      for (final line in lines) {
+        final kept = jsonDecode(line) as Map;
+        _report(
+          kind: doing('background sync'),
+          type: kept['type'] as String,
+          value: kept['value'] as String,
+          level: 'error',
+          at: kept['at'] as int,
+          frames: (kept['frames'] as List).cast(),
+          extra: {'build_id': ?kept['build_id']},
+          trail: const [],
+        );
+      }
+    } catch (failure, stack) {
+      _failed(failure, stack);
+    }
+  }
+
   /// The one question was not answered yet.
   bool get shouldAsk =>
       _queue != null && _loaded.isCompleted && _agreed == null;
@@ -142,6 +202,8 @@ class ErrorReports extends ChangeNotifier with WidgetsBindingObserver {
         try {
           await _queue?.clear();
           if (await _running.exists()) await _running.delete();
+          final kept = File('${_folder!.path}/$_background');
+          if (await kept.exists()) await kept.delete();
         } catch (failure, stack) {
           _failed(failure, stack);
         }
@@ -171,6 +233,7 @@ class ErrorReports extends ChangeNotifier with WidgetsBindingObserver {
       _failed(failure, stack);
     }
     await _lookBack();
+    await _reportBackground();
     for (final (source, thrown, stack) in _early) {
       error(source, thrown, stack);
     }

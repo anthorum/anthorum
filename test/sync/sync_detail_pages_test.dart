@@ -119,6 +119,48 @@ Widget _vaultPage(SyncActions actions) {
 }
 
 void main() {
+  testWidgets('an open device page follows newer data after Resume', (
+    tester,
+  ) async {
+    SyncOverview data(String route) => SyncOverview.build([
+      VaultEntry(
+        id: 'v1',
+        name: 'Allotment',
+        path: '/v/allotment',
+        peers: [
+          PeerEntry(
+            nodeId: _nodeId,
+            name: 'Studio PC',
+            pairedAt: DateTime.utc(2026),
+            lastSyncAt: DateTime.utc(2026, 2),
+            lastRoute: route,
+          ),
+        ],
+      ),
+    ], activeId: 'v1');
+    final first = data('relay');
+    final latest = ValueNotifier<SyncOverview?>(first);
+    await _pump(
+      tester,
+      SyncDevicePage(
+        device: first.devices.single,
+        data: first,
+        actions: SyncActions(
+          setTags: (_, _) async {},
+          pauseDevice: (_, _) async {},
+        ),
+        knownTags: const [],
+        latest: latest,
+        onChanged: () async => latest.value = data('direct'),
+      ),
+    );
+    expect(find.text('Via relay'), findsOneWidget);
+
+    await _tap(tester, 'Pause syncing');
+    expect(find.text('Direct'), findsOneWidget);
+    expect(find.text('Via relay'), findsNothing);
+  });
+
   testWidgets('a device page shows what waits, its history and details', (
     tester,
   ) async {

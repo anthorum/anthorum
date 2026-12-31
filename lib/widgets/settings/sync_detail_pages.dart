@@ -65,12 +65,21 @@ class SyncDevicePage extends StatefulWidget {
     required this.actions,
     required this.knownTags,
     this.route,
+    this.latest,
+    this.onChanged,
+    this.activity,
   });
 
   final OverviewDevice device;
   final SyncOverview data;
   final SyncActions actions;
   final List<String> knownTags;
+
+  /// Newer data than [data], how to load it, and the syncs that run: after
+  /// one it is loaded again.
+  final ValueListenable<SyncOverview?>? latest;
+  final Future<void> Function()? onChanged;
+  final ValueListenable<SyncActivityState>? activity;
 
   /// How the device is reachable now, when the dashboard checked.
   final String? route;
@@ -90,11 +99,42 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
   }.toList()..sort();
   bool _busy = false;
 
-  OverviewDevice get device => widget.device;
+  SyncOverview get data => widget.latest?.value ?? widget.data;
+  OverviewDevice get device =>
+      data.devices
+          .where((device) => device.nodeId == widget.device.nodeId)
+          .firstOrNull ??
+      widget.device;
   SyncActions get actions => widget.actions;
+  var _running = <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _running = {...?widget.activity?.value.running.keys};
+    widget.activity?.addListener(_synced);
+    widget.latest?.addListener(_refresh);
+  }
+
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
+
+  void _synced() {
+    final running = {...?widget.activity?.value.running.keys};
+    final finished = _running.difference(running).isNotEmpty;
+    _running = running;
+    if (finished) unawaited(_reload());
+  }
+
+  Future<void> _reload() async {
+    if (mounted) await widget.onChanged?.call();
+  }
 
   @override
   void dispose() {
+    widget.activity?.removeListener(_synced);
+    widget.latest?.removeListener(_refresh);
     _newTag.dispose();
     super.dispose();
   }
@@ -138,6 +178,7 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
       return true;
     });
     if (mounted) setState(() => _busy = false);
+    await _reload();
   }
 
   Future<void> _copyId() async {
@@ -166,6 +207,7 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
     if (!done || !mounted) return;
     setState(() => _paused = paused);
     showSnack(context, paused ? 'Paused $_name' : 'Resumed $_name');
+    await _reload();
   }
 
   Future<void> _remove() async {
@@ -187,7 +229,7 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
 
   Future<void> _give() => giveVaultTo(
     context,
-    data: widget.data,
+    data: data,
     targets: [device],
     title: 'Give a vault to $_name',
     everyone: '$_name has it',
@@ -310,7 +352,7 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
                     subtitle: 'Shows the files',
                     chevron: true,
                     onTap: () =>
-                        unawaited(_openWaiting(context, widget.data, waiting)),
+                        unawaited(_openWaiting(context, data, waiting)),
                   ),
                 if (actions.openActivity != null)
                   AppTile(
@@ -578,6 +620,9 @@ class _SyncVaultPageState extends State<SyncVaultPage> {
           actions: widget.actions,
           route: widget.online[device.nodeId],
           knownTags: widget.knownTags,
+          latest: widget.latest,
+          onChanged: widget.onChanged,
+          activity: widget.activity,
         ),
       ),
     );

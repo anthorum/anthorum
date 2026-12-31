@@ -54,8 +54,44 @@ String? _withCanonicalHeader(String path, String text) {
   return '$canonical$rest';
 }
 
-const _saveKeptFirst =
-    'Open the page you keep and save its details once, then merge again.';
+/// The line at the top of [text] that keeps [_withCanonicalHeader] from
+/// reading it, with its number; null when no single line can be named.
+String? _lineInTheWay(String path, String text) {
+  final lines = text.split('\n');
+  final start = lines.indexWhere((line) => line.startsWith('#show: '));
+  if (start < 0) return null;
+  String named(int at) =>
+      'Line ${at + 1} of ${pageStem(path)}, “${lines[at].trim()}”';
+  var imported = false;
+  for (var i = 0; i < start; i++) {
+    if (lines[i].trim().isEmpty) continue;
+    if (imported || !lines[i].startsWith('#import ')) return named(i);
+    imported = true;
+  }
+  for (var i = start + 1; i < lines.length; i++) {
+    final line = lines[i].trim();
+    if (line.startsWith(')')) return line == ')' ? null : named(i);
+    final key = RegExp(r'^([a-z_]+)\s*:').firstMatch(line)?[1];
+    if (key == null) continue;
+    final empty = switch (key) {
+      'id' || 'title' || 'kind' => true,
+      'tags' => RegExp(r'^tags:\s*\(\s*\),?$').hasMatch(line),
+      'properties' => RegExp(
+        r'^properties:\s*\(\s*:?\s*\),?$',
+      ).hasMatch(line),
+      _ => false,
+    };
+    if (!empty) return named(i);
+  }
+  return null;
+}
+
+String _saveKeptFirst(String path, String text) {
+  final line = _lineInTheWay(path, text);
+  return line == null
+      ? 'Open the page you keep and save its details once, then merge again.'
+      : '$line, is in the way. Change or remove it, then merge again.';
+}
 
 String _unmovedLink(String path) =>
     'A link in ${pageStem(path)} to the page being removed is written in a '
@@ -110,9 +146,12 @@ extension _DuplicateMerge on WorkspaceController {
         survivor.substring(0, survivor.lastIndexOf('/')) !=
         loser.substring(0, loser.lastIndexOf('/'));
     if (body == null && loserText.trim() != canonical.trim()) {
+      final line = _lineInTheWay(loser, loserText);
       throw StateError(
-        'The details at the top of the page being removed could not be read. '
-        'Open it and save its details once, then merge again.',
+        line == null
+            ? 'The details at the top of the page being removed could not be '
+                  'read. Open it and save its details once, then merge again.'
+            : '$line, is in the way. Change or remove it, then merge again.',
       );
     }
     if (crossFolder && body != null && body.trim().isNotEmpty) {
@@ -255,7 +294,7 @@ extension _DuplicateMerge on WorkspaceController {
           }
           if (custom.isNotEmpty) {
             if (!canonicalSurvivor) {
-              throw StateError(_saveKeptFirst);
+              throw StateError(_saveKeptFirst(survivor, text));
             }
             for (final entry in custom.entries) {
               if (metadata.properties.containsKey(entry.key)) {
@@ -282,7 +321,7 @@ extension _DuplicateMerge on WorkspaceController {
             ...remove.aliases,
           }..remove(metadata.title);
           if (draft.tags.isNotEmpty && !canonicalSurvivor) {
-            throw StateError(_saveKeptFirst);
+            throw StateError(_saveKeptFirst(survivor, text));
           }
           updated = replaceNoteFields(updated, {
             if (draft.date != null && metadata.date == null)

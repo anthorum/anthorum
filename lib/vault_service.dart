@@ -1,10 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 
 import 'package:anthorum_core/maintenance.dart';
 import 'package:anthorum_core/storage.dart' show readVaultFormat, vaultFormat;
+import 'package:anthorum_ui/anthorum_home.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+
+import 'diagnostics/error_reports.dart';
 
 import 'nextcloud_sync.dart';
 import 'sync_review.dart';
@@ -44,8 +49,13 @@ Future<void> vaultServiceMain([List<String> args = const []]) async {
         : DateTime.fromMillisecondsSinceEpoch(int.parse(args.single));
     if (DateTime.now().isBefore(deadline)) await _runOnce(deadline);
     success = true;
-  } catch (error) {
+  } catch (error, stack) {
     debugPrint('vaultServiceMain failed: $error');
+    try {
+      await recordBackgroundFailure(await appSupportDirectory(), error, stack);
+    } catch (failure) {
+      debugPrint('No log of it: $failure');
+    }
   } finally {
     // Always tell the host we are done — a swallowed error must not leave the
     // worker waiting out its timeout.
@@ -197,6 +207,18 @@ Future<void> _runOnce(DateTime deadline) async {
     await handoverCheck;
     await VaultLock.release(storage, 'service');
   }
+}
+
+/// Into the app log, and kept for the error reports of the app's next start.
+Future<void> recordBackgroundFailure(
+  Directory support,
+  Object error,
+  StackTrace stack,
+) async {
+  await AppLog(
+    File('${support.path}/app_log.jsonl'),
+  ).record('background sync', error, stack);
+  await ErrorReports.keepForNextStart(support, error, stack);
 }
 
 /// Check successful runs, not sync_state.json's mtime: failures checkpoint it too.
