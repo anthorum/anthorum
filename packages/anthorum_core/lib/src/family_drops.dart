@@ -265,12 +265,16 @@ final _helperImport = RegExp(
 /// The lines that show the file a note was made from, or nothing.
 Future<String> _sentFile(VaultStorage space, String stem, String note) async {
   final helper = _helperImport.firstMatch(note)?[1];
-  if (helper == null) return '';
+  if (helper == null || !await space.exists(dropResultsDir)) return '';
+  // Names as listed: a Mac's disk answers yes to any case of a name.
+  final kept = {
+    for (final entry in await space.list(path: dropResultsDir))
+      entry.path.split('/').last,
+  };
   for (final extension in [...dropImageExtensions, ...dropAudioExtensions]) {
     for (final spelled in {extension, extension.toUpperCase()}) {
-      final path = '$dropResultsDir/$stem$spelled';
-      if (!await space.exists(path)) continue;
-      final file = typstString('/$path');
+      if (!kept.contains('$stem$spelled')) continue;
+      final file = typstString('/$dropResultsDir/$stem$spelled');
       return dropAudioExtensions.contains(extension)
           ? '\n#$helper.attachment($file, kind: "audio")[Recording]\n'
           // Typst cannot draw HEIC.

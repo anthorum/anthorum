@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:test/test.dart';
 
@@ -43,6 +45,40 @@ void main() {
     expect(s.extra, {'later': 1});
     expect(read.cards.single.locked, isTrue);
     expect(encodeBoard(read), text);
+  });
+
+  test('the points of a stroke are on one line, in a small file', () {
+    final drawn = Board(
+      id: 'b',
+      title: 'B',
+      layout: 'free',
+      cards: [
+        for (var i = 0; i < 300; i++)
+          BoardCard(id: 'c$i', type: 'text', text: 'card $i', x: i * 8, y: 40),
+      ],
+      strokes: [
+        for (var i = 0; i < 200; i++)
+          BoardStroke(
+            id: 's$i',
+            points: [
+              for (var p = 0; p < 60; p++)
+                // Whole numbers: with the pen's two decimals this board is
+                // about 342 KB.
+                InkPoint(1000 + p, 2000 + i, 0.5),
+            ],
+          ),
+      ],
+    );
+    final text = encodeBoard(drawn);
+    expect(text.length, lessThan(300 * 1024));
+    expect(
+      RegExp(r'^ +"points": \[\[.*\]\],?$', multiLine: true).allMatches(text),
+      hasLength(200),
+    );
+    expect(parseBoard(text).toJson(), drawn.toJson());
+    // A file written before, a line for each number, still reads.
+    final old = const JsonEncoder.withIndent('  ').convert(drawn.toJson());
+    expect(parseBoard(old).toJson(), drawn.toJson());
   });
 
   test('a board without strokes writes byte-equal', () {
