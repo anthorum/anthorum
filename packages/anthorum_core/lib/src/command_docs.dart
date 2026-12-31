@@ -114,7 +114,9 @@ const cliCommandGroups = <String, List<CliCommand>>{
             'the page keeps its id and its links follow. `<page>` is an id, a '
             'vault path or a title.',
         'Without an open app nothing changes; with `--later` the app does it '
-            'when it next opens the vault.',
+            'when it next opens the vault. When it can\'t, the next '
+            '`rename-page` or `join-pages` on that vault says why. Exit code '
+            '75: the app is still working on it.',
       ],
     ),
     CliCommand(

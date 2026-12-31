@@ -6,6 +6,29 @@ import 'dart:io';
 
 import 'package:anthorum_core/anthorum_core.dart';
 
+/// The app has a request in hand, but gave no answer in time.
+const pageStillWorking = 75;
+
+/// Prints the refusals below the vault at [root] that no command waited for
+/// (`--later`), and removes every answer that is left.
+Future<void> tellRefusals(Directory root) async {
+  final folder = Directory('${root.path}/$pageRequestsDir');
+  if (!await folder.exists()) return;
+  // A command that runs beside this one reads its answer within a moment.
+  final before = DateTime.now().subtract(const Duration(minutes: 1));
+  await for (final file in folder.list()) {
+    if (file is! File || !file.path.endsWith('.done')) continue;
+    try {
+      if (!(await file.lastModified()).isBefore(before)) continue;
+      final said = parsePageAnswer(await file.readAsString());
+      if (!said.ok) stderr.writeln('An earlier request: ${said.message}');
+      await file.delete();
+    } on Exception {
+      // Read by another command, or no answer: the app removes it.
+    }
+  }
+}
+
 /// The exit code, or null when [arguments] are not those of [command].
 /// [environment] can shorten the two waits. [say] and [complain] get the lines;
 /// for the MCP server, whose stdout is the protocol.
@@ -120,7 +143,7 @@ Future<int?> runPageCommand(
     if (later) {
       tell(
         'Anthorum is not open on this vault. It does this when it next opens '
-        'the vault.',
+        'the vault. If it can\'t, the next rename-page or join-pages says so.',
       );
       return 0;
     }
@@ -137,7 +160,7 @@ Future<int?> runPageCommand(
     answer.exists,
   )) {
     fail('$command: Anthorum is still working on it');
-    return 1;
+    return pageStillWorking;
   }
   final said = parsePageAnswer(await answer.readAsString());
   await answer.delete();

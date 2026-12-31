@@ -1103,7 +1103,8 @@ String _dayText(String source) => source
 ///
 /// A journal page of [from] is added below the one of the same day. Throws
 /// [ProjectClash], before anything is written, for a file changed in both, and
-/// [ProjectNotAllHere] when [from] has not received all of it yet.
+/// [ProjectNotAllHere] when [from] has not received all of it yet. A [from]
+/// that other people are in is refused: they would go on writing there.
 Future<void> putProjectBack({
   required VaultStorage main,
   required VaultStorage from,
@@ -1115,6 +1116,12 @@ Future<void> putProjectBack({
   if (record == null) throw StateError('No project $id was moved from here');
   if (await projectVaultId(from) != id) {
     throw StateError('That vault is not the one of ${record['title']}');
+  }
+  if (await othersInVault(from)) {
+    throw StateError(
+      'Other people are in the vault of ${record['title']}. Leave it or '
+      'delete it for everyone first',
+    );
   }
   final page = record['page'] as String;
   final shared = (record['shared'] as Map).cast<String, String>();

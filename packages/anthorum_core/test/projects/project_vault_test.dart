@@ -954,6 +954,24 @@ void main() {
     expect(await othersInVault(main), isFalse, reason: 'sharing has ended');
     await move();
     expect(await main.exists('notes/plan.typ'), isFalse);
+
+    // Nor does it leave a vault of its own that others are in by now.
+    await share(own);
+    final left = await _all(main);
+    await expectLater(
+      back(),
+      throwsA(
+        isA<StateError>().having(
+          (e) => e.message,
+          'message',
+          contains('Other'),
+        ),
+      ),
+    );
+    expect(await _all(main), left);
+    await endGroupSpace(own, now: now);
+    await back();
+    expect(await main.exists('notes/plan.typ'), isTrue);
   });
 
   test('a project page that was deleted there takes the short one', () async {

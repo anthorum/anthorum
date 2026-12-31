@@ -109,6 +109,23 @@ void main() {
     expect(Directory(own).existsSync(), isFalse);
     final page = File('$vault/notes/garden.typ');
     final before = page.readAsStringSync();
+    if (!Platform.isWindows) {
+      // A `pgrep` that finds the app.
+      final bin = await Directory('${temp.path}/bin').create();
+      final pgrep = File('${bin.path}/pgrep');
+      await pgrep.writeAsString('#!/bin/sh\necho 999999999\n');
+      await Process.run('chmod', ['755', pgrep.path]);
+      final run = await cli.call(
+        ['project-move', vault, 'garden', own, '--write'],
+        environment: {
+          'ANTHORUM_HEAL_SKIP_APP_CHECK': '',
+          'PATH': '${bin.path}:${Platform.environment['PATH']}',
+        },
+      );
+      expect(run.exitCode, 1);
+      expect(run.stderr, contains('quit Anthorum first'));
+      expect(Directory(own).existsSync(), isFalse);
+    }
     await ok(['project-move', vault, 'garden', own, '--write']);
     expect(page.readAsStringSync(), isNot(contains('Beds and paths')));
     expect(File('$own/notes/garden.typ').readAsStringSync(), before);
