@@ -82,6 +82,20 @@ def test_both_programs_read_and_the_other_one_reads_a_finished_task_again(monkey
     assert by["AB.1"] == "claude" and asked == ["codex"]
 
 
+def test_what_one_program_leaves_out_the_other_one_reads(monkeypatch, tmp_path):
+    def ask(text, first, folder):
+        return first, json.dumps({"id": "AB.2", "state": "open"}) if first == "codex" else "I could not run a tool."
+    monkeypatch.setattr(p, "ask", ask)
+    assert p.read("", {"AB.2": ""}, {}, tmp_path, 1)[1] == {"AB.2": "codex"}
+    assert p.read("", {"AB.9": ""}, {}, tmp_path, 1) == ({}, {})  # nobody: it stays due
+
+
+def test_other_words_for_what_is_left_change_a_line_only_after_new_work():
+    found = {"AB.3": {"state": "partly", "left": "margins and colours", "pr": None, "near": []}}
+    assert p.written(TRACKER, found, "2026-12-31", set())[0] == TRACKER
+    assert "left: margins and colours)" in p.written(TRACKER, found, "2026-12-31", set(), {"AB.3"})[0]
+
+
 def test_a_release_waits_for_a_round_since_the_last_version(monkeypatch, tmp_path):
     git = release_check.git
     old, new = git("rev-parse", "HEAD").strip(), "0" * 40

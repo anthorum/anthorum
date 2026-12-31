@@ -43,6 +43,7 @@ ROOT = Path(__file__).resolve().parents[1]
 STATE = "docs/roadmap/plan-check.json"
 BATCH = 20  # tasks for one reader
 JOBS = 6  # readers at once: the Mac has 24 GB
+NO_NEWS = ("never read", "its line changed", "asked for")  # reasons to read without new work
 RANK = {"open": 0, "partly": 1, "check": 2, "done": 3}
 # Files that nearly every change touches say nothing about one task.
 SHARED = {"CHANGELOG.md", "pubspec.yaml", "pubspec.lock", "design/features.json", "docs/plans/activity-plan.md",
@@ -51,7 +52,8 @@ SHARED = {"CHANGELOG.md", "pubspec.yaml", "pubspec.lock", "design/features.json"
 READ = """Which of these planned tasks are already built? The plan is often behind: work was merged and nobody said so.
 For each task look at the code itself, and at its merged work: `git show --stat HASH`, `git log --oneline -i --grep=WORD`,
 `git log --oneline -S'some code'`. A commit title proves nothing alone: open the file. Search under other names too before
-you say "open". The repository is public: write no names of people.
+you say "open". Everything the plan says is below: do not run tool/brief.py or tool/roadmap.py, they need to write files. When one
+command is refused, go on with another way to read. Every task gets an answer. The repository is public: write no names of people.
 
 Answer with one JSON object per line and nothing else, one line for every task:
 {"id": "AB.1", "state": "partly", "left": "the button on phones", "pr": 123, "near": ["lib/a.dart"], "proof": ["lib/a.dart:40"]}
@@ -179,7 +181,7 @@ def ask(text, first, folder):
     return None, ""
 
 
-def read(intro, tasks, work, folder, jobs, readers=None):
+def read(intro, tasks, work, folder, jobs, readers=None, last=False):
     """Every task read by somebody: (id -> answer, id -> who read it). readers: id -> who must not read it again."""
     parts = []
     for who in ("claude", "codex"):
@@ -189,7 +191,7 @@ def read(intro, tasks, work, folder, jobs, readers=None):
     if not readers:
         ids = list(tasks)
         parts = [(("claude", "codex")[n % 2], ids[i:i + BATCH]) for n, i in enumerate(range(0, len(ids), BATCH))]
-    found, by = {}, {}
+    found, by, asked = {}, {}, {}
 
     def one(n):
         who, ids = parts[n]
@@ -202,6 +204,12 @@ def read(intro, tasks, work, folder, jobs, readers=None):
             print(f"  {n:02}/{len(parts):02} {name}: {len(got)} of {len(parts[n - 1][1])} answered", flush=True)
             found.update(got)
             by.update(dict.fromkeys(got, name))
+            asked.update(dict.fromkeys(parts[n - 1][1], name))
+    missed = {t: tasks[t] for t in tasks if t not in found}
+    if missed and not readers and not last:  # what one program left out, the other one reads
+        more, who = read(intro, missed, work, folder / "again", jobs, asked, last=True)
+        found.update(more)
+        by.update(who)
     return found, by
 
 
@@ -211,8 +219,9 @@ def stands(words):
     return RANK["open" if not m else "partly" if m[1] else "check"]
 
 
-def written(tracker, found, today, prs):
-    """The tracker with the answers in it, and a table row for each line that changed or that a reader doubts."""
+def written(tracker, found, today, prs, news=()):
+    """The tracker with the answers in it, what changed, and where a reader says less than the line.
+    news: the tasks with new work since their last reading."""
     lines, rows, doubts = tracker.split("\n"), [], []
     for n, (tid, _, closed, words) in roadmap.tracker_items(tracker).items():
         got = found.get(tid)
@@ -222,7 +231,8 @@ def written(tracker, found, today, prs):
         if new < old:
             doubts.append(f"{tid}: the line says {'built' if old == 2 else 'partly built'}, the reader says "
                           f"{got['state']}{': ' + got['left'] if got['left'] else ''}")
-        if new <= old and not (new == old == 1 and roadmap.BUILT.search(words)[2] != got["left"]):
+        # Other words for the same thing help nobody: only new work changes what is left.
+        if new <= old and not (new == old == 1 and tid in news and roadmap.BUILT.search(words)[2] != got["left"]):
             continue
         by = f" in PR {got['pr']}" if got["pr"] in prs else ""
         end = {"done": f"({today}, two readers of the code: built{by})", "check": f"({today}: built{by}; left: {got['left']})",
@@ -292,7 +302,8 @@ def main(argv):
                 del found[tid]
 
     prs = {int(n) for _, _, message, _ in commits for n in re.findall(r"#(\d+)", message.split("\n", 1)[0])}
-    new, rows, doubts = written(tracker, found, datetime.date.today().isoformat(), prs)
+    new, rows, doubts = written(tracker, found, datetime.date.today().isoformat(), prs,
+                                 {t for t, why in late.items() if why not in NO_NEWS})
     roadmap.TRACKER.write_text(new, encoding="utf-8", newline="\n")
     left = open_tasks(new)
     for tid, got in found.items():
