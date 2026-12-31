@@ -8,6 +8,7 @@
 import 'dart:convert';
 
 import 'package:anthorum_core/models.dart';
+import 'package:anthorum_core/project_vault.dart' show ownVaultOf;
 import 'package:anthorum_core/unnamed_files.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 
@@ -49,8 +50,10 @@ bool _kept(String path) =>
     path.startsWith('ext/') ||
     path.startsWith('projects/thesis/');
 
-/// Whether [thing] may be deleted whole.
-bool canDeleteThing(NoteRef thing) => !_kept(thing.path);
+/// Whether [thing] may be deleted whole. Not the page of a project that has its
+/// own vault: that vault would stay, and only this page can put it back.
+bool canDeleteThing(NoteRef thing) =>
+    !_kept(thing.path) && ownVaultOf(thing) == null;
 
 /// The assets a page names, as vault paths.
 Set<String> _named(NoteRef note, String source) => {

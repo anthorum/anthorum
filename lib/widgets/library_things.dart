@@ -296,6 +296,16 @@ Future<void> newThingPage(
     }
     await workspace.refreshIndex(updateStatus: false, always: true);
     open(result.path);
+    if (result.existed) {
+      final page = workspace.index?.notesByPath[result.path];
+      final added =
+          within == null || (page?.partOf.contains(within.id) ?? false);
+      showSnackOn(
+        messenger,
+        'Opened existing page ${page?.title ?? asked.title}'
+        '${added ? '' : '. It was not added to ${within.title}.'}',
+      );
+    }
   } catch (error, stack) {
     showError(messenger, 'make ${asked.title}', error, stack: stack);
   }

@@ -20,6 +20,8 @@ On a computer the new vault is a folder beside the folder of the vault you left.
 
 The project's page stays as a short page that says where the project is, with **Open vault** above it. To change the project, open its vault: it opens on the project's page. Your main vault only reads it: search and links find the pages, but you cannot type in them there.
 
+The project stays one row in the Library of the main vault. It is not in the trip and project filter there, and it has no **Delete project**: add pages in its own vault, and put it back before you delete it.
+
 Sharing works as in any vault ([sharing](sharing.md)): invite people to the project's vault and they see nothing of your main vault.
 
 ## Your other devices
