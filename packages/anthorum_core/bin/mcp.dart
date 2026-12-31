@@ -44,7 +44,7 @@ const _taskArgs = {
     'type': 'string',
     'description':
         'What remains when the rest is built, for example "built; left: a try '
-        'on a phone"; empty clears it, done too',
+        'on a phone"; empty clears it',
   },
   'parent': {'type': 'string', 'description': 'Task ID; empty for none'},
   'people': {

@@ -3,10 +3,10 @@ part of '../nextcloud_sync.dart';
 
 /// The list of people of a shared vault, with a device whose person only reads.
 extension _ReadersPeople on NextcloudSync {
-  /// Takes what the reader's list may say ([mayPutPeople], as when that device
-  /// leads and sends it), and never its deletion. A list that says more is left
-  /// there and still gets the news of this one, as a device that leads joins
-  /// the two itself.
+  /// Takes what the reader's list may say ([joinPeople], as when that device
+  /// leads and sends it), and never its deletion. Of a list that says more only
+  /// the news of that person is taken; it still gets the news of this one, as a
+  /// device that leads joins the two itself.
   Future<_PathResult> _syncReadersPeople(
     Vault vault, {
     required _RemoteFile? remoteFile,
@@ -53,21 +53,16 @@ extension _ReadersPeople on NextcloudSync {
       etag = captured.etag;
     }
     List<int>? joined;
+    var ownNews = false;
     // In one turn: a role given meanwhile must not be written over.
     final ours = await inWriteTurn(storage, path, () async {
       final now = lost ? null : await storage.readBytes(path);
-      if (theirs == null) return now;
+      final sent = theirs;
+      if (sent == null) return now;
       final unchanged =
           now != null &&
           sha256.convert(now).toString() == previous?.localSha256;
-      final merged = now == null ? null : mergeGroupRecords(now, theirs);
-      joined = merged;
-      for (final next in [
-        if (unchanged || lost) theirs,
-        // An older list than ours, or news on both sides.
-        ?merged,
-      ]) {
-        if (!await mayPutPeople(storage, config.peerId!, next)) continue;
+      Future<List<int>> keep(List<int> next) async {
         if (!listEquals(next, now)) {
           _requireLocalReplacementAllowed(path);
           await storage.writeBytes(path, next);
@@ -75,6 +70,18 @@ extension _ReadersPeople on NextcloudSync {
         }
         return next;
       }
+
+      if ((unchanged || lost) &&
+          await peopleListFits(storage, config.peerId!, sent)) {
+        return keep(sent);
+      }
+      // An older list than ours, news on both sides, or more than it may say.
+      final join = await joinPeople(storage, config.peerId!, sent);
+      if (join == null) return null;
+      joined = join.joined;
+      final kept = await keep(join.kept);
+      if (join.all) return kept;
+      ownNews = join.news;
       return null;
     });
     if (ours == null) {
@@ -92,7 +99,10 @@ extension _ReadersPeople on NextcloudSync {
           // The next run joins the newer one.
         }
       }
-      return result(SyncAction.skip, 'reads-only');
+      return result(
+        ownNews ? SyncAction.download : SyncAction.skip,
+        'reads-only',
+      );
     }
     if (unresolvedConflict != null) {
       await _dropSettled(vault, path, unresolvedConflict);

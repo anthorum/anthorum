@@ -2,8 +2,16 @@
 import 'dart:convert';
 
 import 'package:anthorum_core/anthorum_core.dart'
-    show GroupSpace, groupDeviceId, lastGroupSpace, readGroupMe;
+    show
+        GroupSpace,
+        groupDeviceId,
+        groupSpacePath,
+        lastGroupSpace,
+        mergeGroupRecords,
+        readGroupMe,
+        readGroupSpace;
 import 'package:anthorum_ui/vault_storage.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 
 GroupSpace? _parse(List<int> bytes) {
   try {
@@ -28,12 +36,56 @@ Future<bool> peerOnlyReads(VaultStorage storage, String nodeId) async {
 }
 
 /// Whether the device [nodeId] may put [sent] in the place of the list of
-/// people (`_system/group.json`). One that only reads may say which devices its
-/// own person has and whether they left ([GroupSpace.takesFromReader]).
+/// people (`_system/group.json`), asked in the write turn of that file.
 ///
-/// It is refused, not merged here: the sender takes an answer with other
-/// contents than it sent for a broken upload.
+/// A list that says too much is refused, not merged: the sender takes an answer
+/// with other contents than it sent for a broken upload. But the same device
+/// leads every sync of a pair, so what the list says of the reader's own person
+/// is taken here before the refusal; it would not come another way.
 Future<bool> mayPutPeople(
+  VaultStorage storage,
+  String nodeId,
+  List<int> sent,
+) async {
+  if (await peopleListFits(storage, nodeId, sent)) return true;
+  if (await joinPeople(storage, nodeId, sent) case final join? when join.news) {
+    await storage.writeBytes(groupSpacePath, join.kept);
+  }
+  return false;
+}
+
+/// The list here with that of device [nodeId], or null when one of them can't
+/// be read: what may be [kept] here (with [news] when that is not what is here),
+/// and everything of both as [joined] ([GroupSpace.joinReader]).
+Future<({List<int> kept, List<int> joined, bool news, bool all})?> joinPeople(
+  VaultStorage storage,
+  String nodeId,
+  List<int> sent,
+) async {
+  final ours = await readGroupSpace(storage), other = _parse(sent);
+  if (ours == null || other == null || ours.id != other.id) return null;
+  final now = await storage.readBytes(groupSpacePath);
+  if (!_onlyReads(ours, await readGroupMe(storage), nodeId)) {
+    final both = mergeGroupRecords(now, sent)!;
+    return (kept: both, joined: both, news: !listEquals(both, now), all: true);
+  }
+  final (:kept, :joined) = ours.joinReader(
+    other,
+    ours.personOf(groupDeviceId(nodeId))!.id,
+  );
+  final news = jsonEncode(kept.toJson()) != jsonEncode(ours.toJson());
+  return (
+    kept: news ? kept.toBytes() : now,
+    joined: joined.toBytes(),
+    news: news,
+    all: identical(kept, joined),
+  );
+}
+
+/// Whether [sent] from device [nodeId] can stand as it is for the list of
+/// people here. One that only reads may say which devices its own person has
+/// and whether they left ([GroupSpace.takesFromReader]).
+Future<bool> peopleListFits(
   VaultStorage storage,
   String nodeId,
   List<int> sent,

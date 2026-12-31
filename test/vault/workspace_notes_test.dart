@@ -114,7 +114,9 @@ void main() {
       await storage.gateReached.future;
       controller.edit('${controller.source}\nnewer');
       storage.releaseWrite();
-      expect(await mutation, isFalse);
+      // The change is in the file; only the newer words still wait.
+      expect(await mutation, isTrue);
+      expect(await storage.readText(path), endsWith('mutated'));
       expect(controller.dirty, isTrue);
       expect(controller.source, endsWith('newer'));
       await controller.save(syncAfter: false);

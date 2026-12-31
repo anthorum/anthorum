@@ -1274,7 +1274,8 @@ extension _HomePanes on _HomeScreenState {
         ? WorkspaceController.readsOnlyLine
         : headerPacks == null
         ? 'checking'
-        : noteLockReason(currentNote, headerPacks);
+        : noteLockReason(currentNote, headerPacks) ??
+              (workspace.noteIsExtension ? 'read-only' : null);
     final headerPicker = relationPickerFor(
       notes: () => index?.notes ?? const [],
       external: () => _lives.outsideNotes,
@@ -1415,10 +1416,15 @@ extension _HomePanes on _HomeScreenState {
                             ),
                           ),
                         ),
-                  onGithubChanged: (value) => save(
-                    (source) =>
-                        replaceNoteProperty(source, 'github', value.trim()),
-                  ),
+                  onGithubChanged: workspace.noteIsExtension
+                      ? null
+                      : (value) => save(
+                          (source) => replaceNoteProperty(
+                            source,
+                            'github',
+                            value.trim(),
+                          ),
+                        ),
                   onEditDetails: _editCurrentMetadata,
                   onFillInfo: !workspace.shows(Surface.entityFillInfo)
                       ? null
