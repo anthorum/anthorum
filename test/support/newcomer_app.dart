@@ -2,6 +2,7 @@
 // newcomer jobs of test/newcomer.
 // ignore_for_file: depend_on_referenced_packages
 import 'dart:io';
+
 import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/month_calendar.dart';
 import 'package:anthorum/vault_registry.dart';
@@ -20,6 +21,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+
 import 'newcomer_data.dart';
 import 'newcomer_phone.dart';
 
@@ -129,12 +131,20 @@ class PhoneApp extends NewcomerApp {
     final book = File('${files.path}/The Lighthouse Cat.epub')
       ..writeAsBytesSync(lighthouseCat());
     phone = NewcomerPhone(
-      manifest: File(
-        'android/app/src/main/AndroidManifest.xml',
-      ).readAsStringSync(),
+      manifest: File('android/app/src/main/AndroidManifest.xml')
+          .readAsStringSync(),
       sent: PhoneFile(manual, 'application/pdf'),
       downloads: [PhoneFile(book, 'application/epub+zip')],
       give: _give,
+      appName: 'Anthorum',
+      appIcon: Icons.edit_note,
+      sender: 'Rosa',
+      senderLast: 'Here is the manual',
+      friend: 'Oskar',
+      friendLast: 'See you on Tuesday!',
+      sentNote: 'Hi! I found the manual of your boiler.',
+      sentSize: 'PDF, 2 MB',
+      viewerText: 'Boiler manual\n\nPage 1 of 12',
     )..place = placeFor(job);
     FilePickerPlatform.instance = PhoneFilePicker(phone, files);
     PhoneShare.phone = phone;
@@ -231,9 +241,8 @@ class PhoneApp extends NewcomerApp {
               f.readAsStringSync().toLowerCase().contains('tomato'),
         );
       case 'task':
-        return [
-          ...?(homeState?.workspace.index?.tasks as List?),
-        ].any((task) => '${task.text}'.toLowerCase().contains('dentist'));
+        return [...?(homeState?.workspace.index?.tasks as List?)]
+            .any((task) => '${task.text}'.toLowerCase().contains('dentist'));
       case 'calendar':
         return _shown(MonthCalendar);
       case 'help':
