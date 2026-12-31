@@ -53,6 +53,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
         debugPrint('Nothing typed in $path, and its folder: $error');
       }
       if (!_owns(opened, generation)) return false;
+      if (dirty || editRevision != revision) return false;
       if (!dirty && (there || isPristineStarterNote(path, value))) {
         if (there && syncAfter) queueCloudSync();
         return true;
