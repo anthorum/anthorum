@@ -266,7 +266,8 @@
         "packages/anthorum_core/lib/src/entity_links.dart",
         "packages/anthorum_core/lib/src/ontology.dart",
         "packages/anthorum_core/lib/src/ontology_edit.dart",
-        "packages/anthorum_core/lib/src/part_of.dart"
+        "packages/anthorum_core/lib/src/part_of.dart",
+        "lib/app_mobile/detail_save.dart"
       ]
     },
     "reading_links": {
@@ -749,7 +750,8 @@
         "lib/widgets/settings/bluetooth_tiles.dart",
         "tool/bluetooth_two_phones.py",
         "tool/two_emulators.sh",
-        "lib/vault_id.dart"
+        "lib/vault_id.dart",
+        "lib/nextcloud_sync/readers_people.dart"
       ]
     },
     "sync_dash": {

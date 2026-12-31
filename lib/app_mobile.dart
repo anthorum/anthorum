@@ -165,6 +165,7 @@ import 'package:anthorum_ui/anthorum_home.dart';
 import 'sample_vault.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/date_format.dart';
+import 'app_mobile/detail_save.dart';
 import 'widgets/entity_header.dart';
 import 'package:anthorum_ui/table/board_filter.dart' show boardViewPref;
 import 'widgets/unified_board.dart';
@@ -1452,6 +1453,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   late final _exitRequest = ExitRequest(
     save: () async {
+      leaveOpenDetail();
       // Before anything is awaited: the vault may be slower than the app's end.
       _keepUnsaved();
       await saveBeforeExit();
@@ -2265,10 +2267,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (vault == null) return false;
     try {
       final updated = await workspace.mutateNote(note.path, transform);
-      if (!updated && mounted) {
-        if (!toldReader(context, workspace)) {
-          showSnack(context, 'Could not update that page: the vault changed.');
-        }
+      if (!updated && mounted && !toldReader(context, workspace)) {
+        showSnack(context, 'Could not update that page: the vault changed.');
       }
       return updated;
     } on NoteDeletedException {
@@ -2279,7 +2279,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // call sites are `unawaited(...)` dropdowns, so without this the control
       // moved, nothing was written, and the user was told nothing.
     } catch (error, stack) {
-      if (!mounted) return false;
       _failed('update that page', error, stack);
       return false;
     }
@@ -2452,6 +2451,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
+      leaveOpenDetail();
       unawaited(UsageCounter.instance.flush());
       _semantic?.cancel();
       _batteryMode?.pause();

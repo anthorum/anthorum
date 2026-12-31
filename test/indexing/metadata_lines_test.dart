@@ -309,6 +309,33 @@ void main() {
       );
     });
 
+    test('a link to a title with markup in it does not break the page', () {
+      const source = '${header}team:: x\n\nText\n';
+      for (final (item, line) in [
+        ('see [[C#]] now', r'see \[\[C\#\]\] now'),
+        (r'[[Costs $5]], [[a_b]]', r'\[\[Costs \$5\]\], [[a_b]]'),
+        ('see [[c-sharp|C#]] now', r'see [[c-sharp|C\#]] now'),
+        ('[[c-sharp|C#]]', r'[[c-sharp|C\#]]'),
+        (
+          'see #anthorum.ref-note("cs")[C#] now',
+          r'see #anthorum.ref-note("cs")[C\#] now',
+        ),
+        (
+          r'see #link("https://example.org")[a $5 b] now',
+          r'see #link("https://example.org")[a \$5 b] now',
+        ),
+      ]) {
+        final out = replaceDetail(source, 'team', item);
+        expect(out, '${header}team:: $line\n\nText\n');
+        // Written once more, as Details shows it, it stays the same.
+        expect(replaceDetail(out, 'team', item), out);
+      }
+      final out = replaceDetail(source, 'team', 'see [[c-sharp|C#]] now');
+      final note = scanNote('notes/ana.typ', out);
+      expect(note.outgoingLinks, contains('c-sharp'));
+      expect(note.properties['team'], 'see [[c-sharp|C#]] now');
+    });
+
     test('a web link between words of a line stays a link', () {
       const link = r'#link("https://example.org/a_b")[the \[old\] site]';
       const source = '${header}contact:: see $link or #1\n\nText\n';
