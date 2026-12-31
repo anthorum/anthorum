@@ -24,6 +24,7 @@ import 'package:anthorum_ui/ds/dialogs.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/error_text.dart';
 import 'package:anthorum_ui/folder_secrets.dart';
+import '../diagnostics/error_reports.dart';
 import '../first_page.dart';
 import '../group_spaces.dart' show settledGroupSpace;
 import '../module_pack_io.dart';
@@ -190,6 +191,16 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
         start = await _askStart();
         if (start == null) return;
       }
+      // Once, and only in a test version that can send reports.
+      final reports = ErrorReports.instance;
+      await reports.ready;
+      if (reports.shouldAsk && context.mounted) {
+        await reports.answer(await askErrorReports(context));
+      }
+      reports.vaultNumbers = () => {
+        'pages': ?workspace.index?.notes.length,
+        'conflicts': workspace.syncConflicts.length,
+      };
       var active = registry.active;
       try {
         final storage = active.storage;

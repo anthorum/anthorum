@@ -6,13 +6,17 @@ import '../vault_trace.dart';
 
 final startupClock = Stopwatch();
 final _entries = <Map<String, Object?>>[];
+
+/// Also hears each mark and its time: the error reports of a test version.
+void Function(String mark, int ms, Map<String, Object?> extra)? startupListener;
 bool _flushing = false;
 bool _flushed = false;
 Timer? _flushTimer;
 
 void startupMark(String event, [Map<String, Object?> extra = const {}]) {
-  if (_entries.length >= 200) return;
   final ms = startupClock.elapsedMilliseconds;
+  startupListener?.call(event, ms, extra);
+  if (_entries.length >= 200) return;
   _entries.add({'event': 'startup', 'mark': event, 'ms': ms, ...extra});
   // print is intentional: startup diagnostics must reach release logcat.
   // ignore: avoid_print

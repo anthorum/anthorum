@@ -547,6 +547,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "ID.78",
+  text: "One place for errors of Android's background sync: they reach no error report, only the app log (found...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
 == Goals
 
 #tylog.task(
@@ -3394,7 +3402,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   scheduled: "2026-12-23",
   due: "2026-12-23",
   tags: ("g8",),
-  properties: (left: "partly built; left: all sending, the tester code and the wiring; only the question page is drawn, nothing opens it", column: "later", 
+  properties: (left: "built; left: the server's address as a build secret, and a report from a real phone", column: "later", 
     parent: "GP.1",
     "done-when": "After one yes on first launch, a crash, an error, a freeze, a failed sync and a slow start on a tester's phone each arrive by themselves with the last screens and buttons and the tester code, and hold no notes, typed text, file names or secrets",
   ),

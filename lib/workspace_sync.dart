@@ -729,6 +729,7 @@ extension _WorkspaceSync on WorkspaceController {
         label: 'Nextcloud sync failed: $error',
         stackTrace: stack,
       );
+      AppLog.tell('sync', error, stack);
       // A failed sync and a pending conflict are different facts. Nulling the
       // error whenever any conflict existed meant that on a vault with one
       // stale record — which is where sync problems are most likely — every

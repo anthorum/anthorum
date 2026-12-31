@@ -1,5 +1,18 @@
 // Feature: vaults
-import 'package:flutter/foundation.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:anthorum_core/storage.dart' show writeFileAtomic;
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/widgets.dart';
+
+import '../play_build.dart';
+import 'report_queue.dart';
+import 'report_text.dart';
+import 'trail.dart';
 
 /// Where reports go, `https://<key>@<host>/<project>`. Only our own builds have
 /// it (a build secret), so a build from the source never asks and never sends.
@@ -7,31 +20,531 @@ const _address = String.fromEnvironment('ANTHORUM_REPORTS_DSN');
 
 /// Error reports of a test version. Nothing is kept or sent before the person
 /// agreed, and "off" deletes what still waits.
-class ErrorReports extends ChangeNotifier {
-  ErrorReports({this.address = _address});
+///
+/// A report is put together from known parts (docs/dev/error-reports.md): the
+/// kind of an error and its place in our code, the last screens and buttons as
+/// names from the code, versions and numbers. No text of an error, a page, a
+/// file or a button is ever part of it.
+class ErrorReports extends ChangeNotifier with WidgetsBindingObserver {
+  ErrorReports({this.address = _address, this._client});
 
   static ErrorReports instance = ErrorReports();
 
+  /// The same trouble goes out this often a day; the rest is only counted.
+  static const samePerDay = 3;
+  static const mostPerDay = 60;
+
+  /// The app did not answer for this long: a freeze. Longer than [_asleep] the
+  /// computer slept.
+  static const freeze = Duration(seconds: 2);
+  static const _asleep = Duration(minutes: 2);
+
+  /// A start that takes longer than this is reported.
+  static const slowStart = Duration(seconds: 8);
+
   final String address;
+  final HttpClient Function()? _client;
+  final trail = Trail();
+
+  /// Counts of the open vault, such as `{'pages': 300}`: numbers only.
+  Map<String, int> Function()? vaultNumbers;
+
+  /// What the system knows about the device and the ends of the app. The
+  /// platform's own code sits behind them (lib/diagnostics/exits.dart).
+  Future<Map<String, Object?>> Function()? device;
+  Future<List<Map<String, Object?>>> Function(DateTime since)? exits;
+
+  late final _to = ReportAddress.parse(address);
+  final _loaded = Completer<void>();
+  final _early = <(String, Object, StackTrace?)>[];
+  final _numbers = <String, int>{};
+  Map<String, Object?> _device = const {};
+  ReportQueue? _queue;
+  Directory? _folder;
+  String _version = '';
+  bool? _agreed;
+  String _code = '';
+  DateTime? _lastSent;
+  String _day = '';
+  Map<String, int> _today = {}, _before = {};
+  Timer? _watch, _soon, _marking;
+  Future<void> _tail = Future<void>.value();
+  bool _front = true, _watching = false;
 
   /// This build can send reports at all.
-  bool get available => address.isNotEmpty;
+  bool get available => _to != null;
 
   /// The one question was not answered yet.
-  bool get shouldAsk => available && _agreed == null;
-  bool? _agreed;
+  bool get shouldAsk =>
+      _queue != null && _loaded.isCompleted && _agreed == null;
 
   /// The person agreed.
   bool get on => available && _agreed == true;
 
-  /// Tells whose report it is, such as `K7M-4QD`; empty until the first answer.
-  String get code => '';
+  /// Tells whose report it is, such as `K7M-4QD`; empty until "Agree".
+  String get code => _code;
 
   /// When the last report reached us; null when none did.
-  DateTime? get lastSent => null;
+  DateTime? get lastSent => _lastSent;
 
-  Future<void> answer(bool agreed) async {
-    _agreed = agreed;
+  /// Done once the answer of an earlier start is read.
+  Future<void> get ready => available ? _loaded.future : Future<void>.value();
+
+  File get _state => File('${_folder!.path}/state.json');
+  File get _running => File('${_folder!.path}/running.json');
+
+  /// Reads the answer from [support] and, when it was yes, begins.
+  Future<void> start(Future<Directory> support, Future<String> version) async {
+    if (!available) return;
+    AppLog.listener = error;
+    try {
+      _folder = Directory('${(await support).path}/error_reports');
+      _queue = ReportQueue(
+        Directory('${_folder!.path}/waiting'),
+        _to!,
+        client: _client,
+      );
+      _version = await version;
+      if (await _state.exists()) {
+        final state = jsonDecode(await _state.readAsString()) as Map;
+        _agreed = state['agreed'] as bool?;
+        _code = state['code'] as String? ?? '';
+        _lastSent = DateTime.tryParse(state['lastSent'] as String? ?? '');
+        _day = state['day'] as String? ?? '';
+        _today = (state['today'] as Map? ?? {}).cast();
+      }
+    } catch (failure, stack) {
+      // Not readable: it asks again, which is better than sending unasked.
+      _failed(failure, stack);
+    }
+    _loaded.complete();
+    if (_queue == null) return;
+    if (on) await _begin();
+    _early.clear();
     notifyListeners();
   }
+
+  Future<void> answer(bool agreed) async {
+    if (_queue == null) return;
+    _agreed = agreed;
+    if (agreed && _code.isEmpty) _code = newCode();
+    notifyListeners();
+    if (agreed) {
+      await _saveState();
+      await _begin();
+    } else {
+      _stop();
+      _today = {};
+      _before = {};
+      // After a write that was under way, or its file would stay.
+      await (_tail = _tail.then((_) async {
+        try {
+          await _queue?.clear();
+          if (await _running.exists()) await _running.delete();
+        } catch (failure, stack) {
+          _failed(failure, stack);
+        }
+      }));
+      await _saveState();
+    }
+  }
+
+  /// Six signs that can't be mistaken for each other on the phone.
+  @visibleForTesting
+  static String newCode([Random? random]) {
+    const signs = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
+    final from = random ?? Random.secure();
+    final all = [for (var i = 0; i < 6; i++) signs[from.nextInt(signs.length)]];
+    return '${all.take(3).join()}-${all.skip(3).join()}';
+  }
+
+  Future<void> _begin() async {
+    if (_watching) return;
+    _watching = true;
+    WidgetsBinding.instance.addObserver(this);
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_pointer);
+    _watchFreezes();
+    try {
+      _device = await device?.call() ?? const {};
+    } catch (failure, stack) {
+      _failed(failure, stack);
+    }
+    await _lookBack();
+    for (final (source, thrown, stack) in _early) {
+      error(source, thrown, stack);
+    }
+    _mark();
+    _daily();
+    _sendSoon();
+  }
+
+  void _stop() {
+    if (!_watching) return;
+    _watching = false;
+    WidgetsBinding.instance.removeObserver(this);
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_pointer);
+    _watch?.cancel();
+    _soon?.cancel();
+    _marking?.cancel();
+    trail.clear();
+    _numbers.clear();
+  }
+
+  static const _own = 'error reports';
+
+  /// Trouble in here goes to the log on the device only: a report about it
+  /// would make the next one.
+  void _failed(Object failure, StackTrace stack) =>
+      unawaited(AppLog.instance?.record(_own, failure, stack));
+
+  // What is collected -------------------------------------------------------
+
+  /// Every error that the app log gets.
+  void error(String source, Object thrown, StackTrace? stack) {
+    if (!available || source == _own) return;
+    if (!_loaded.isCompleted) {
+      if (_early.length < 20) _early.add((source, thrown, stack));
+      return;
+    }
+    if (!on) return;
+    // No network is normal: a number of the day, not a report.
+    if (thrown is SocketException || thrown is TimeoutException) {
+      _count('offline');
+      return;
+    }
+    final said = describeError(thrown);
+    final clean = cleanStack(stack);
+    final uncaught = const {'flutter', 'platform'}.contains(source);
+    _report(
+      kind: uncaught ? 'uncaught' : doing(source),
+      type: said.type,
+      value: said.value,
+      level: uncaught ? 'fatal' : 'error',
+      frames: clean.frames,
+      extra: {'build_id': ?clean.buildId},
+    );
+  }
+
+  /// One of the marks of the start (diagnostics/startup_trace.dart).
+  void started(String mark, int ms, [Map<String, Object?> extra = const {}]) {
+    if (mark == 'sync-done') _count(extra['ok'] == true ? 'syncs' : 'no_syncs');
+    if (_numbers.containsKey('start_$mark')) return;
+    if (_numbers.length < 40) _numbers['start_$mark'] = ms;
+    if (mark == 'today-readable' && ms > slowStart.inMilliseconds) {
+      _report(kind: 'slow', type: 'SlowStart', value: '', level: 'warning');
+    }
+  }
+
+  /// The app was asked to quit and does.
+  Future<void> closed() async {
+    _front = false;
+    _marking?.cancel();
+    if (_folder == null) return;
+    // After a write that is under way, or its file would stay.
+    await (_tail = _tail.then((_) async {
+      try {
+        if (await _running.exists()) await _running.delete();
+      } catch (failure, stack) {
+        _failed(failure, stack);
+      }
+    }));
+  }
+
+  void _count(String what) {
+    if (on) _today['n_$what'] = (_today['n_$what'] ?? 0) + 1;
+  }
+
+  void _pointer(PointerEvent event) {
+    if (event is PointerDownEvent) {
+      try {
+        if (trail.pressed(event.position, event.viewId)) _markSoon();
+      } catch (failure, stack) {
+        // A trail must never stop a touch.
+        _failed(failure, stack);
+      }
+    }
+  }
+
+  void _watchFreezes() {
+    _watch?.cancel();
+    final since = Stopwatch()..start();
+    _watch = Timer.periodic(const Duration(seconds: 1), (_) {
+      final gap = since.elapsed - const Duration(seconds: 1);
+      since.reset();
+      if (_front && gap > freeze && gap < _asleep) froze(gap);
+    });
+  }
+
+  @visibleForTesting
+  void froze(Duration gap) {
+    _count('freezes');
+    // In steps, so that the same freeze is not another one each time.
+    final about = gap.inSeconds < 5
+        ? '2 to 5 s'
+        : gap.inSeconds < 15
+        ? '5 to 15 s'
+        : 'over 15 s';
+    _report(
+      kind: 'freeze',
+      type: 'Freeze',
+      value: about,
+      level: 'warning',
+      extra: {'frozen_ms': gap.inMilliseconds},
+    );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final front =
+        state == AppLifecycleState.resumed ||
+        // A computer's window without the focus still works.
+        state == AppLifecycleState.inactive;
+    if (front == _front) return;
+    _front = front;
+    trail.add('app', front ? 'to the front' : 'to the back');
+    if (front) {
+      _watchFreezes();
+      _mark();
+      _daily();
+      _sendSoon();
+    } else {
+      _watch?.cancel();
+      // A phone ends an app in the back whenever it likes.
+      if (Platform.isAndroid || Platform.isIOS) unawaited(closed());
+      unawaited(_saveState());
+    }
+  }
+
+  // The end of the last start -----------------------------------------------
+
+  void _markSoon() {
+    if (_marking?.isActive ?? false) return;
+    _marking = Timer(const Duration(seconds: 2), _mark);
+  }
+
+  /// Leaves the trail on the disk: an app that crashes can't do it any more.
+  void _mark() {
+    if (!on || !_front) return;
+    final text = jsonEncode({
+      'at': DateTime.now().millisecondsSinceEpoch,
+      'version': _version,
+      'trail': trail.steps,
+    });
+    _tail = _tail.then((_) async {
+      if (!on || !_front) return;
+      try {
+        await writeFileAtomic(_running, utf8.encode(text));
+      } catch (failure, stack) {
+        _failed(failure, stack);
+      }
+    });
+  }
+
+  Future<void> _lookBack() async {
+    Map? last;
+    try {
+      if (await _running.exists()) {
+        last = jsonDecode(await _running.readAsString()) as Map;
+        await _running.delete();
+      }
+    } catch (failure, stack) {
+      _failed(failure, stack);
+    }
+    final since = _lookedAt;
+    _lookedAt = DateTime.now();
+    var ends = const <Map<String, Object?>>[];
+    try {
+      ends = await exits?.call(since) ?? const [];
+    } catch (failure, stack) {
+      _failed(failure, stack);
+    }
+    final steps = (last?['trail'] as List? ?? const [])
+        .cast<Map>()
+        .map((step) => step.cast<String, Object?>())
+        .toList();
+    for (final end in ends) {
+      _report(
+        kind: 'ended',
+        type: '${end['type'] ?? 'Ended'}',
+        value: '${end['value'] ?? ''}',
+        level: 'fatal',
+        at: end['at'] as int?,
+        frames: (end['frames'] as List? ?? const []).cast(),
+        extra: (end['extra'] as Map? ?? const {}).cast(),
+        trail: end == ends.last ? steps : const [],
+        version: end['version'] as String? ?? last?['version'] as String?,
+      );
+    }
+    // Android says itself why an app ended; elsewhere only the mark is left.
+    if (ends.isEmpty && last != null && !Platform.isAndroid) {
+      _report(
+        kind: 'ended',
+        type: 'EndedWithoutClosing',
+        value: '',
+        level: 'fatal',
+        at: last['at'] as int?,
+        trail: steps,
+        version: last['version'] as String?,
+      );
+    }
+    await _saveState();
+  }
+
+  DateTime get _lookedAt =>
+      DateTime.fromMillisecondsSinceEpoch(_today['looked_at'] ?? _firstLook);
+  set _lookedAt(DateTime at) => _today['looked_at'] = at.millisecondsSinceEpoch;
+  // Ends from before the person agreed are not ours to report.
+  final _firstLook = DateTime.now().millisecondsSinceEpoch;
+
+  // The report --------------------------------------------------------------
+
+  void _newDay() {
+    final day = DateTime.now().toIso8601String().substring(0, 10);
+    if (day == _day) return;
+    _day = day;
+    _before = {
+      for (final MapEntry(:key, :value) in _today.entries)
+        if (key.startsWith('n_')) key.substring(2): value,
+    };
+    _today = {
+      for (final kept in const ['looked_at']) kept: ?_today[kept],
+    };
+  }
+
+  /// Once a day: that it works, and yesterday's numbers.
+  void _daily() {
+    _newDay();
+    if (_today.containsKey('daily')) return;
+    _today['daily'] = 1;
+    _report(
+      kind: 'daily',
+      type: 'Daily',
+      value: '',
+      level: 'info',
+      extra: _before,
+    );
+  }
+
+  void _report({
+    required String kind,
+    required String type,
+    required String value,
+    required String level,
+    List<Map<String, Object?>> frames = const [],
+    Map<String, Object?> extra = const {},
+    List<Map<String, Object?>>? trail,
+    int? at,
+    String? version,
+  }) {
+    if (!on) return;
+    _newDay();
+    final place = frames.lastOrNull;
+    final same = 's_$kind/$type/${place?['function']}/${place?['lineno']}';
+    final times = _today[same] = (_today[same] ?? 0) + 1;
+    if (times > samePerDay) return;
+    if ((_today['sent'] ?? 0) >= mostPerDay) return;
+    _today['sent'] = (_today['sent'] ?? 0) + 1;
+    Map<String, int> vault;
+    try {
+      vault = vaultNumbers?.call() ?? const {};
+    } catch (failure, stack) {
+      _failed(failure, stack);
+      vault = const {};
+    }
+    final random = Random.secure();
+    final event = <String, Object?>{
+      'event_id': [
+        for (var i = 0; i < 32; i++) random.nextInt(16).toRadixString(16),
+      ].join(),
+      'timestamp': (at ?? DateTime.now().millisecondsSinceEpoch) / 1000,
+      'platform': 'dart',
+      'level': level,
+      'release': 'anthorum@${version ?? _version}',
+      'environment': playBuild ? 'play' : 'direct',
+      // The server must not work out an address from the connection.
+      'user': {'id': _code, 'ip_address': null},
+      'tags': {
+        'kind': kind,
+        'tester': _code,
+        'system': Platform.operatingSystem,
+      },
+      'contexts': {
+        'os': {
+          'name': Platform.operatingSystem,
+          'version': '${_device['sdk'] ?? Platform.operatingSystemVersion}',
+        },
+        'device': {
+          for (final key in const ['maker', 'model', 'lowRam'])
+            key: ?_device[key],
+          'processors': Platform.numberOfProcessors,
+        },
+        'numbers': {
+          'memory_mb': ProcessInfo.currentRss >> 20,
+          'most_memory_mb': ProcessInfo.maxRss >> 20,
+          for (final key in const ['free', 'total'])
+            if (_device[key] case final int bytes) '${key}_mb': bytes >> 20,
+          ..._numbers,
+          for (final MapEntry(:key, :value) in vault.entries)
+            'vault_$key': value,
+        },
+      },
+      'extra': extra,
+      'exception': {
+        'values': [
+          {
+            'type': type,
+            'value': value,
+            if (frames.isNotEmpty) 'stacktrace': {'frames': frames},
+          },
+        ],
+      },
+      'breadcrumbs': {'values': trail ?? this.trail.steps},
+    };
+    _tail = _tail.then((_) async {
+      if (!on) return;
+      try {
+        await _queue!.add(event);
+      } catch (failure, stack) {
+        _failed(failure, stack);
+      }
+    });
+    _sendSoon();
+  }
+
+  void _sendSoon() {
+    if (_soon?.isActive ?? false) return;
+    _soon = Timer(const Duration(seconds: 5), () => unawaited(sendNow()));
+  }
+
+  /// Sends what waits, without the short pause that gathers several.
+  @visibleForTesting
+  Future<void> sendNow() async {
+    await _tail;
+    if (!on) return;
+    final sent = await _queue!.send(allowed: () => on);
+    if (sent == 0) return;
+    _lastSent = DateTime.now();
+    await _saveState();
+    notifyListeners();
+  }
+
+  Future<void> _saveState() => _tail = _tail.then((_) async {
+    try {
+      await _folder!.create(recursive: true);
+      await writeFileAtomic(
+        _state,
+        utf8.encode(
+          jsonEncode({
+            'agreed': _agreed,
+            'code': _code,
+            'lastSent': _lastSent?.toIso8601String(),
+            'day': _day,
+            'today': _today,
+          }),
+        ),
+      );
+    } catch (failure, stack) {
+      _failed(failure, stack);
+    }
+  });
 }

@@ -7,6 +7,8 @@ import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 
 import 'app_mobile.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'diagnostics/error_reports.dart';
+import 'diagnostics/exits.dart';
 import 'diagnostics/jank_monitor.dart';
 import 'diagnostics/startup_trace.dart';
 // Not used by the UI: pulls vaultServiceMain into the compiled program so the
@@ -48,6 +50,12 @@ void main([List<String> arguments = const []]) {
     );
   }
   startJankMonitor();
+  final reports = ErrorReports.instance;
+  startupListener = reports.started;
+  reports
+    ..device = readDevice
+    ..exits = readExits;
+  unawaited(reports.start(appSupportDirectory(), appVersion()));
   // Errors before the folder resolves keep only the default reporting.
   unawaited(
     appSupportDirectory().then(

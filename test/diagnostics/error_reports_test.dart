@@ -1,0 +1,250 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:anthorum/diagnostics/error_reports.dart';
+import 'package:anthorum/diagnostics/report_queue.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Takes reports like the real server does.
+class _Server {
+  late final HttpServer _http;
+  final bodies = <String>[];
+  int status = 200;
+
+  Future<void> open() async {
+    _http = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    _http.listen((request) async {
+      final body = await utf8.decodeStream(request);
+      if (status == 200) bodies.add(body);
+      request.response.statusCode = status;
+      await request.response.close();
+    });
+  }
+
+  String get address => 'http://key@127.0.0.1:${_http.port}/7';
+  Future<void> close() => _http.close(force: true);
+
+  List<Map<String, Object?>> get events => [
+    for (final body in bodies)
+      (jsonDecode(body.split('\n')[2]) as Map).cast<String, Object?>(),
+  ];
+
+  Iterable<Object?> get kinds => events.map((e) => (e['tags'] as Map)['kind']);
+}
+
+// Made up; each stands for something that may never leave the device.
+const _private = [
+  'Dear diary',
+  'Ana Example',
+  'hidden-page',
+  'top-secret-token',
+  'example.org',
+];
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late Directory support;
+  late _Server server;
+
+  setUp(() async {
+    // The test binding answers every request with 400 otherwise.
+    HttpOverrides.global = null;
+    support = await Directory.systemTemp.createTemp('reports');
+    server = _Server();
+    await server.open();
+  });
+  tearDown(() async {
+    AppLog.listener = null;
+    await server.close();
+    await support.delete(recursive: true);
+  });
+
+  Future<ErrorReports> open({bool? answer}) async {
+    final reports = ErrorReports(address: server.address);
+    addTearDown(reports.dispose);
+    await reports.start(Future.value(support), Future.value('1.2.3+4'));
+    if (answer != null) await reports.answer(answer);
+    return reports;
+  }
+
+  Future<String> onDisk() async => [
+    await for (final file in support.list(recursive: true))
+      if (file is File) await file.readAsString(),
+  ].join('\n');
+
+  test('a build without an address never asks and never sends', () async {
+    final reports = ErrorReports(address: '');
+    await reports.start(Future.value(support), Future.value('1'));
+    await reports.answer(true);
+    reports.error('save', StateError('x'), StackTrace.current);
+    expect(
+      (reports.available, reports.shouldAsk, reports.on),
+      (false, false, false),
+    );
+    expect(support.listSync(), isEmpty);
+  });
+
+  test('nothing is kept or sent before the answer, nor after no', () async {
+    final reports = await open();
+    expect(reports.shouldAsk, isTrue);
+    AppLog.tell('save', StateError('x'), StackTrace.current);
+    await reports.sendNow();
+    expect(support.listSync(), isEmpty);
+    await reports.answer(false);
+    AppLog.tell('save', StateError('x'), StackTrace.current);
+    await reports.sendNow();
+    expect(server.bodies, isEmpty);
+    expect((await open()).shouldAsk, isFalse, reason: 'it asks once');
+  });
+
+  test('after yes a report arrives and says who, what and where', () async {
+    final reports = await open(answer: true);
+    expect(reports.code, matches(r'^[2-9A-Z]{3}-[2-9A-Z]{3}$'));
+    reports.vaultNumbers = () => {'pages': 300};
+    try {
+      jsonDecode('{');
+    } catch (error, stack) {
+      AppLog.tell('read the settings', error, stack);
+    }
+    await reports.sendNow();
+    expect(server.kinds, ['daily', 'read']);
+    final event = server.events.last;
+    expect(event['release'], 'anthorum@1.2.3+4');
+    expect((event['user'] as Map)['id'], reports.code);
+    expect(((event['contexts'] as Map)['numbers'] as Map)['vault_pages'], 300);
+    final thrown =
+        ((event['exception'] as Map)['values'] as List).single as Map;
+    expect(thrown['type'], 'FormatException');
+    expect('${thrown['stacktrace']}', contains('dart:convert'));
+    expect(reports.lastSent, isNotNull);
+    expect((await open()).code, reports.code, reason: 'one code per device');
+  });
+
+  test('no words of an error, a page, a file or an address go out', () async {
+    final reports = await open(answer: true);
+    final secret = _private.join(' ');
+    final errors = <Object>[
+      StateError(secret),
+      FormatException(secret, secret, 3),
+      ArgumentError.value(secret, secret, secret),
+      Exception(secret),
+      secret,
+      FileSystemException(secret, '/home/$secret.typ', OSError(secret, 28)),
+      PathNotFoundException('/home/$secret.typ', OSError(secret, 2)),
+      HttpException(secret, uri: Uri.parse('https://example.org/hidden-page')),
+      HandshakeException(secret, OSError(secret, 1)),
+      SocketException(secret, address: InternetAddress('127.0.0.1')),
+      RangeError(secret),
+      AssertionError(secret),
+      TestFailure(secret),
+      FlutterErrorLike(secret),
+    ];
+    for (final error in errors) {
+      // Callers put the page or the vault behind the verb.
+      AppLog.tell(
+        'read $secret',
+        error,
+        StackTrace.fromString('''
+#0      Page.save (package:anthorum/vault.dart:12:3)
+#1      main (file:///home/Ana Example/hidden-page.dart:1:1)
+Dear diary (package:anthorum/top-secret-token.dart:1:1)
+'''),
+      );
+    }
+    await reports.sendNow();
+    expect(server.bodies.length, greaterThan(errors.length - 2));
+    final all = '${server.bodies.join('\n')}\n${await onDisk()}';
+    for (final word in _private) {
+      expect(all, isNot(contains(word)), reason: word);
+    }
+    expect(all, contains('Page.save'));
+    expect(all, contains('system error 28'));
+  });
+
+  test('the same trouble goes out three times a day', () async {
+    final reports = await open(answer: true);
+    for (var i = 0; i < 20; i++) {
+      reports.error('save', StateError('$i'), StackTrace.empty);
+    }
+    await reports.sendNow();
+    expect(server.kinds.where((k) => k == 'save').length, 3);
+  });
+
+  test('no network: it waits and goes out later; off deletes it', () async {
+    final reports = await open(answer: true);
+    server.status = 503;
+    reports.error('save', StateError('x'), StackTrace.empty);
+    await reports.sendNow();
+    expect(server.bodies, isEmpty);
+    expect(await onDisk(), contains('StateError'));
+    server.status = 200;
+    // The next start asks the server again.
+    final next = await open();
+    await next.sendNow();
+    expect(server.kinds, contains('save'));
+    server.status = 503;
+    next.error('open', StateError('x'), StackTrace.empty);
+    await next.sendNow();
+    await next.answer(false);
+    expect(await onDisk(), isNot(contains('StateError')));
+  });
+
+  test('an app that ended without closing tells at the next start', () async {
+    final first = await open(answer: true);
+    await first.sendNow();
+    final second = await open();
+    await second.sendNow();
+    expect(server.kinds, contains('ended'));
+    server.bodies.clear();
+    await second.closed();
+    final third = await open();
+    await third.sendNow();
+    expect(server.kinds, isNot(contains('ended')));
+  });
+
+  test('a freeze and a slow start are reported', () async {
+    final reports = await open(answer: true);
+    reports.froze(const Duration(seconds: 6));
+    reports.started('today-readable', 9000);
+    reports.started('sync-done', 9500, {'ok': true});
+    await reports.sendNow();
+    expect(server.kinds, ['daily', 'freeze', 'slow']);
+  });
+
+  test('the address of Sentry, Bugsink and GlitchTip is understood', () {
+    expect(
+      ReportAddress.parse('https://abc@example.org/42')!.uri,
+      Uri.parse('https://example.org/api/42/envelope/'),
+    );
+    for (final wrong in const ['', 'x', 'https://o1.example.org/42']) {
+      expect(ReportAddress.parse(wrong), isNull);
+    }
+    expect(ReportAddress.parse('http://abc@example.org/42'), isNull);
+  });
+
+  test('no caller of the app log puts a value first', () {
+    // "read $path" is cut to "read"; "$path" alone would go out.
+    final value = RegExp(
+      r'''(\.record|recordEarly|AppLog\.tell|failedLine)\(\s*['"]\$''',
+    );
+    final found = [
+      for (final root in const ['lib', 'packages'])
+        for (final file in Directory(root).listSync(recursive: true))
+          if (file is File &&
+              file.path.endsWith('.dart') &&
+              !file.path.contains('/test/') &&
+              value.hasMatch(file.readAsStringSync()))
+            file.path,
+    ];
+    // Its first value is the constant kSaveFailed.
+    expect(found, ['lib/workspace_note_io.dart']);
+  });
+}
+
+class FlutterErrorLike implements Exception {
+  FlutterErrorLike(this.words);
+  final String words;
+  @override
+  String toString() => words;
+}

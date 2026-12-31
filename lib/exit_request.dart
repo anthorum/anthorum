@@ -4,6 +4,7 @@ import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/foundation.dart';
 
+import 'diagnostics/error_reports.dart';
 import 'exit_limit.dart';
 
 /// The order of steps when a computer asks the app to quit (Cmd+Q, the last
@@ -60,6 +61,7 @@ class ExitRequest {
   }
 
   AppExitResponse _exit() {
+    unawaited(ErrorReports.instance.closed());
     endWithin(_engineLimit);
     return AppExitResponse.exit;
   }
