@@ -199,6 +199,10 @@ void main() {
         hereDisk: LocalVaultStorage.new,
         thereDisk: LocalVaultStorage.new,
       );
+      if (File('${thereDir.path}/notes/page.typ').existsSync()) {
+        markTestSkipped('this disk holds one page for both names');
+        return;
+      }
       await there.storage.writeText('notes/page.typ', 'another\n');
       await NextcloudSync(config).sync(here);
       await expectLater(

@@ -176,7 +176,7 @@ class AnthorumLanguageServer {
         _open.remove(path);
         _checks.remove(path)?.cancel();
         _typst.remove(path);
-        await _engineRequest({'op': 'close', 'path': _absolute(path)});
+        await _engineRequest({'op': 'close', 'path': _forEngine(path)});
         await _reread(path);
         notify('textDocument/publishDiagnostics', {
           'uri': _uriOf(path),
@@ -213,12 +213,9 @@ class AnthorumLanguageServer {
     final start = uri != null
         ? Directory.fromUri(Uri.parse(uri))
         : Directory(params['rootPath'] as String? ?? Directory.current.path);
-    var found = _vaultRootOf(start).path;
-    try {
-      found = Directory(found).resolveSymbolicLinksSync();
-    } on FileSystemException {
-      // Keep the path as given.
-    }
+    // As the editor names it, also through a linked folder: it sends and
+    // expects its own spelling of every path.
+    final found = _vaultRootOf(start).path;
     _root = Directory(
       found.length > 1 ? found.replaceFirst(RegExp(r'[\\/]+$'), '') : found,
     );
@@ -231,7 +228,12 @@ class AnthorumLanguageServer {
       _ => false,
     };
     await _readFiles();
-    _engine = await _startEngine(_root!.path);
+    try {
+      _realRoot = _root!.resolveSymbolicLinksSync();
+    } on FileSystemException {
+      _realRoot = _root!.path;
+    }
+    _engine = await _startEngine(_realRoot);
   }
 
   /// Reads every note of the vault that is not open in the editor, and
@@ -306,6 +308,16 @@ class AnthorumLanguageServer {
 
   String _absolute(String path) => '${_root!.path}/$path';
 
+  /// The vault without links in its path, as the engine names files.
+  String _realRoot = '';
+  String _forEngine(String path) => '$_realRoot/$path';
+
+  /// The editor's name of a file the engine speaks of.
+  String _uriFromEngine(String file) => switch (_relative(file)) {
+    final path? => _uriOf(path),
+    null => Uri.file(file).toString(),
+  };
+
   Future<Object?> _engineRequest(Map<String, Object?> request) async {
     final engine = _engine;
     if (engine == null) return null;
@@ -320,7 +332,7 @@ class AnthorumLanguageServer {
     if (_engine == null) return;
     await _engineRequest({
       'op': 'open',
-      'path': _absolute(path),
+      'path': _forEngine(path),
       'text': _sources[path],
     });
     _checks.remove(path)?.cancel();
@@ -331,7 +343,7 @@ class AnthorumLanguageServer {
     _checks.remove(path);
     final result = await _engineRequest({
       'op': 'check',
-      'path': _absolute(path),
+      'path': _forEngine(path),
     });
     if (result is! Map || !_open.contains(path)) return;
     _typst[path] = [
@@ -382,7 +394,7 @@ class AnthorumLanguageServer {
     final out = '${_absolute(path).replaceFirst(RegExp(r'\.typ$'), '')}.pdf';
     final result = await _engineRequest({
       'op': 'export',
-      'path': _absolute(path),
+      'path': _forEngine(path),
       'out': out,
     });
     if (_engine == null) {
@@ -475,13 +487,13 @@ class AnthorumLanguageServer {
     if (path == null) throw StateError('Open a Typst file to preview');
     final preview = _previews[path] ??= await PreviewServer.start(
       engine,
-      _absolute(path),
+      _forEngine(path),
       onJump: (jump) {
         final file = jump['path'];
         if (file is! String) return;
         final at = {'line': jump['line'], 'character': jump['character']};
         requestClient?.call('window/showDocument', {
-          'uri': Uri.file(file).toString(),
+          'uri': _uriFromEngine(file),
           'takeFocus': true,
           'selection': {'start': at, 'end': at},
         });
@@ -501,7 +513,7 @@ class AnthorumLanguageServer {
     final context = params['context'] as Map?;
     final result = await _engineRequest({
       'op': 'complete',
-      'path': _absolute(path),
+      'path': _forEngine(path),
       'line': position['line'],
       'character': position['character'],
       'explicit': context?['triggerKind'] == 1,
@@ -539,7 +551,7 @@ class AnthorumLanguageServer {
     final position = params['position'] as Map;
     final result = await _engineRequest({
       'op': 'hover',
-      'path': _absolute(path),
+      'path': _forEngine(path),
       'line': position['line'],
       'character': position['character'],
     });
@@ -559,13 +571,13 @@ class AnthorumLanguageServer {
     final position = params['position'] as Map;
     final result = await _engineRequest({
       'op': 'definition',
-      'path': _absolute(path),
+      'path': _forEngine(path),
       'line': position['line'],
       'character': position['character'],
     });
     if (result is! Map || result['path'] == null) return null;
     return {
-      'uri': Uri.file(result['path'] as String).toString(),
+      'uri': _uriFromEngine(result['path'] as String),
       'range': result['range'],
     };
   }
@@ -1005,12 +1017,16 @@ class AnthorumLanguageServer {
   }
 
   String? _relative(String absolute) {
-    final root = _root!.absolute.path;
-    final prefix = root.endsWith(Platform.pathSeparator)
-        ? root
-        : '$root${Platform.pathSeparator}';
-    if (!absolute.startsWith(prefix)) return null;
-    return absolute.substring(prefix.length).replaceAll(r'\', '/');
+    for (final root in {_root!.absolute.path, _realRoot}) {
+      if (root.isEmpty) continue;
+      final prefix = root.endsWith(Platform.pathSeparator)
+          ? root
+          : '$root${Platform.pathSeparator}';
+      if (absolute.startsWith(prefix)) {
+        return absolute.substring(prefix.length).replaceAll(r'\', '/');
+      }
+    }
+    return null;
   }
 
   String _uriOf(String path) =>

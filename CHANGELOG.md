@@ -20,6 +20,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- In VS Code and Zed, links, repairs, completion and errors also work in a vault that is opened through a linked folder. Before, the editor showed nothing there.
 - A page that Typst can't compile becomes a card in Incoming also while Anthorum stays open, on the computer that repairs pages. Before, that look ran only with the app closed.
 - A task time without a time zone counts in the zone of the task, also when it repeats. A date that does not exist, such as 30 February, no longer counts as a date and is not moved.
 - A Markdown table that an agent writes becomes a table, and an agent can remove one field of a record without touching the others.

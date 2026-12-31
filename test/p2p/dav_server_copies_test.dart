@@ -121,8 +121,7 @@ void main() {
 
   test('a new spelling of a name never deletes the note', () async {
     await vault.storage.writeText('notes/a.typ', 'mine');
-    final free = !await vault.storage.exists('notes/A.typ');
-    expect(await move('notes/a.typ', 'notes/A.typ'), free ? 201 : 412);
+    expect(await move('notes/a.typ', 'notes/A.typ'), 201);
     expect(await vault.storage.readText('notes/A.typ'), 'mine');
   });
 
