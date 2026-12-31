@@ -57,6 +57,7 @@ import 'rich_editor/list_lines.dart';
 import 'rich_editor/math_syntax.dart';
 import 'rich_editor/math_view.dart';
 import 'rich_editor/mention_text.dart';
+import 'rich_editor/outline_lines.dart';
 import 'rich_editor/mermaid_link.dart';
 import 'rich_editor/popup_lists.dart';
 import 'rich_editor/steady_span.dart';
@@ -73,6 +74,7 @@ import 'short_command_registry.dart';
 import 'package:anthorum_ui/desktop.dart';
 import 'typst_brackets.dart';
 export 'rich_editor/editor_choices.dart' hide highlightColor;
+export 'rich_editor/outline_lines.dart';
 export 'widgets/task_fields.dart' show autocompletePopupRect;
 
 export 'editor_autocomplete.dart'

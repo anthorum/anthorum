@@ -250,8 +250,9 @@ class ProjectVaultFlow extends HomeFlow<ProjectVaultHost> {
             : '${stub.title} is back. The vault ${entry.name} could not be '
                   'deleted and is still in your list of vaults.',
       );
-    } on ProjectNotAllHere catch (error) {
-      if (context.mounted) showSnack(context, '$error');
+    } on ProjectNotAllHere catch (notHere) {
+      // Its text is written for the person.
+      if (context.mounted) showSnack(context, notHere.toString());
     } catch (error, stack) {
       showError(messenger, 'put ${stub.title} back', error, stack: stack);
     }
