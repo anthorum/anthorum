@@ -699,6 +699,7 @@ extension _WorkspaceSync on WorkspaceController {
         _pollNextAt = null;
         _pollFailures = 0;
         lastSyncAt = _now();
+        if (entry case final here?) onCloudSynced?.call(here.id, lastSyncAt!);
         _transientFailures = 0;
         _firstTransientFailureAt = null;
       }

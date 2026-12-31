@@ -61,11 +61,17 @@ BookSource readEpub(Uint8List bytes) {
 
   final docs = <BookDoc>[];
   final pictures = <String, Uint8List>{};
+  final tooLarge = <String>{};
   final italic = <String>{}, bold = <String>{}, hidden = <String>{};
   final styles = <String>{};
   void style(String css) => readBookStyle(css, italic, bold, hidden);
   void picture(String path) {
     if (pictures.containsKey(path)) return;
+    // Its size is known without unpacking it.
+    if (zip.size(path) > maxBookPictureBytes) {
+      tooLarge.add(path);
+      return;
+    }
     if (zip.bytes(path) case final data?) pictures[path] = data;
   }
 
@@ -121,6 +127,7 @@ BookSource readEpub(Uint8List bytes) {
     docs: docs,
     toc: _toc(zip, items.values, nav),
     pictures: pictures,
+    tooLarge: tooLarge,
     cover: cover != null && pictures.containsKey(cover.path)
         ? cover.path
         : null,
@@ -293,8 +300,12 @@ class _Zip {
 
   Iterable<String> get names => _files.keys;
 
-  Uint8List? bytes(String path) =>
-      (_files[path] ?? _files[_lower[path.toLowerCase()]])?.readBytes();
+  ArchiveFile? _file(String path) =>
+      _files[path] ?? _files[_lower[path.toLowerCase()]];
+
+  int size(String path) => _file(path)?.size ?? 0;
+
+  Uint8List? bytes(String path) => _file(path)?.readBytes();
 
   String? text(String path) => switch (bytes(path)) {
     final data? => decodeBookText(data),

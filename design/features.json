@@ -1389,7 +1389,8 @@
         "packages/anthorum_core/lib/src/page_format.dart",
         "packages/anthorum_core/lib/src/heal_page_cards.dart",
         "packages/anthorum_core/lib/src/heal_report.dart",
-        "lib/widgets/heal_look.dart"
+        "lib/widgets/heal_look.dart",
+        "packages/anthorum_core/lib/heal_pages.dart"
       ]
     },
     "learning": {

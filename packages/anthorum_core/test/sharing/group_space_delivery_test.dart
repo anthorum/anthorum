@@ -284,7 +284,11 @@ void main() {
           await applyGroupBundle(fresh, zip, now: now);
         }
         if (!path.contains('outside')) {
-          expect(await fresh.exists(path), isFalse);
+          // Where capitals don't count, _SYSTEM/group.json is the own one.
+          final text = await fresh.exists(path)
+              ? await fresh.readText(path)
+              : '';
+          expect(text, isNot('from outside'));
         }
       }
     },

@@ -31,6 +31,7 @@ pub fn convert_markdown(markdown: &str, title: &str, base_url: Option<&str>) -> 
     let mut renderer = TypstRenderer {
         base_url: base_url.and_then(|value| Url::parse(value).ok()),
         diagnostics: Vec::new(),
+        depth: 0,
     };
     if base_url.is_some() && renderer.base_url.is_none() {
         renderer.diagnostics.push(ImportDiagnostic {
@@ -57,7 +58,13 @@ pub fn convert_markdown(markdown: &str, title: &str, base_url: Option<&str>) -> 
     }
 }
 
+/// Quotes and lists inside one another that are still shown as such (books
+/// keep the same number). Typst gives up on a page nested some sixty deep.
+const MAX_NESTING: usize = 8;
+
 struct TypstRenderer {
+    /// Quotes and lists around the block being written.
+    depth: usize,
     base_url: Option<Url>,
     diagnostics: Vec<ImportDiagnostic>,
 }
@@ -76,14 +83,22 @@ impl TypstRenderer {
                 self.render_inline_children(node, out);
                 out.push_str("\n\n");
             }
-            NodeValue::BlockQuote => {
+            // Deeper than that, a quote is its paragraphs (the last arm).
+            NodeValue::BlockQuote if self.depth < MAX_NESTING => {
                 out.push_str("#quote(block: true)[\n");
+                self.depth += 1;
                 for child in node.children() {
                     self.render_block(child, indent + 1, out);
                 }
+                self.depth -= 1;
                 out.push_str("]\n\n");
             }
-            NodeValue::List(list) => self.render_list(node, list, indent, out),
+            NodeValue::List(list) if self.depth < MAX_NESTING => {
+                self.depth += 1;
+                self.render_list(node, list, indent, out);
+                self.depth -= 1;
+            }
+            // And a list inside quotes that deep is its items' paragraphs.
             NodeValue::CodeBlock(code) => {
                 write_raw_block(out, &code.literal, &code.info);
                 out.push_str("\n\n");
@@ -177,7 +192,14 @@ impl TypstRenderer {
                             out.push('\n');
                             wrote = true;
                         }
-                        self.render_list(child, nested, indent + 1, out);
+                        if self.depth < MAX_NESTING {
+                            self.depth += 1;
+                            self.render_list(child, nested, indent + 1, out);
+                            self.depth -= 1;
+                        } else {
+                            // Too deep: its items go on beside this one.
+                            self.render_list(child, nested, indent, out);
+                        }
                     }
                     // Code, quotes, tables and other blocks inside a Logseq bullet
                     // render as blocks continued at the item's indent; inline
@@ -733,6 +755,28 @@ mod tests {
         );
         let codes: Vec<_> = converted.diagnostics.iter().map(|d| &d.code).collect();
         assert_eq!(codes, ["html-inline"]);
+    }
+
+    #[test]
+    fn deep_nesting_is_flattened_and_keeps_the_text() {
+        let quotes = convert_markdown(&format!("{}deep", "> ".repeat(60)), "T", None).typst;
+        assert_eq!(quotes.matches("#quote(").count(), MAX_NESTING);
+        assert!(quotes.contains("deep"), "{quotes}");
+
+        let list: String = (0..60)
+            .map(|level| format!("{}- item{level}\n", "  ".repeat(level)))
+            .collect();
+        let typst = convert_markdown(&list, "T", None).typst;
+        let deepest = typst
+            .lines()
+            .map(|line| line.len() - line.trim_start().len())
+            .max();
+        assert_eq!(deepest, Some(2 * (MAX_NESTING - 1)), "{typst}");
+        assert!((0..60).all(|level| typst.contains(&format!("- item{level}\n"))));
+
+        let mixed = convert_markdown(&format!("{}deep", "> - ".repeat(30)), "T", None).typst;
+        assert!(mixed.matches("#quote(").count() <= MAX_NESTING, "{mixed}");
+        assert!(mixed.contains("deep"), "{mixed}");
     }
 
     #[test]

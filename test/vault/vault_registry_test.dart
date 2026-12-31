@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/p2p/peer_entry.dart';
+import 'package:anthorum/p2p/sync_overview.dart';
+import 'package:anthorum/vault_p2p.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum_ui/vault_storage.dart';
@@ -43,6 +45,36 @@ void main() {
           },
         );
   });
+  test('a closed vault still says when Nextcloud last synced', () {
+    final at = DateTime.utc(2026, 12, 30, 12);
+    final kept = VaultEntry.fromJson(
+      (jsonDecode(
+                jsonEncode(
+                  VaultEntry(
+                    id: 'closed',
+                    name: 'Shed',
+                    path: '/vault',
+                    cloud: const NextcloudConfig(
+                      serverUrl: 'https://cloud.example.org',
+                      username: 'ana',
+                      password: 'x',
+                      remoteFolder: 'Notes',
+                    ),
+                    cloudSyncedAt: at,
+                  ).toJson(),
+                ),
+              )
+              as Map)
+          .cast<String, Object?>(),
+    );
+    final entry = kept.copyWith(cloud: kept.cloud!.withPassword('x'));
+    final overview = withKeptCloudTimes(
+      SyncOverview.build([entry], activeId: 'open'),
+      [entry],
+    );
+    expect(overview.lastSyncOf('closed'), at);
+  });
+
   test('seenArticles round trips while preserving null and empty', () {
     const entry = VaultEntry(
       id: 'vault',
@@ -1078,5 +1110,29 @@ void main() {
     final registry = await VaultRegistry.load();
     expect(registry.loadWarning, contains('could not be read'));
     expect(await file.readAsString(), contains(registry.activeId));
+  });
+
+  test('the time of a sync goes to the disk every five minutes', () async {
+    final root = await Directory.systemTemp.createTemp('cloud-time-');
+    addTearDown(() => root.delete(recursive: true));
+    final file = File('${root.path}/vaults.json');
+    final registry = VaultRegistry(file, [
+      VaultEntry(id: 'v', name: 'V', path: root.path),
+    ], 'v');
+    final at = DateTime.utc(2026, 12, 31, 10);
+    Future<String?> kept() async =>
+        ((jsonDecode(await file.readAsString()) as Map)['vaults'] as List)
+                .cast<Map<String, Object?>>()
+                .single['cloudSyncedAt']
+            as String?;
+    await registry.setCloudSynced('v', at);
+    expect(await kept(), at.toIso8601String());
+    final soon = at.add(const Duration(seconds: 20));
+    await registry.setCloudSynced('v', soon);
+    expect(registry.entries.single.cloudSyncedAt, soon);
+    expect(await kept(), at.toIso8601String());
+    final later = at.add(const Duration(minutes: 6));
+    await registry.setCloudSynced('v', later);
+    expect(await kept(), later.toIso8601String());
   });
 }

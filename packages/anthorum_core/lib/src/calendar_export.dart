@@ -74,7 +74,7 @@ List<_Entry> _entries(
     required Duration length,
     TaskRef? task,
   }) {
-    var begin = DateTime.tryParse(start);
+    var begin = tryParseRealDate(start);
     // A year past 9998, such as a "someday" date, has no room in the file.
     if (begin == null || begin.year < 1 || begin.year > 9998) return;
     if (title.trim().isEmpty) return;
@@ -131,7 +131,7 @@ List<_Entry> _entries(
     ...index.tasks,
   ]..sort((a, b) => '${a.notePath}|${a.id}'.compareTo('${b.notePath}|${b.id}'));
   for (final task in tasks) {
-    final date = task.due ?? task.scheduled;
+    final date = task.dueDate ?? task.scheduledDate;
     if (date == null ||
         task.status == 'done' ||
         task.status == 'cancelled' ||

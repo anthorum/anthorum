@@ -187,6 +187,7 @@ class VaultRecord {
   });
 
   final String kind, id, title, owner;
+  /// A null value takes that field off the page.
   final Map<Object?, Object?> properties;
 
   /// Null keeps the text of a page that exists.
@@ -210,6 +211,7 @@ class VaultRecord {
               entry.key is String &&
               RegExp(r'^[a-z][a-z0-9_]{0,63}$').hasMatch(entry.key as String) &&
               switch (entry.value) {
+                null => true,
                 final List<Object?> list => list.every(value),
                 final other => value(other),
               },
@@ -254,6 +256,7 @@ Future<String> writeRecord(
     merged.addAll(note.properties);
   }
   merged.addAll(record.properties.cast<String, Object?>());
+  merged.removeWhere((_, value) => value == null);
   merged['owner'] = owner;
   final text = record.body;
   final String source;

@@ -156,6 +156,22 @@ void main() {
       expect(words['daughter'], 'Орлова');
       expect(familySurnames(mixed).map((c) => (c.key, c.count)), [(familySurnameKey('Воронцов'), 3)]);
     });
+    test('words for a relative and lone first names are no surnames', () {
+      final kin = familyOf('kid', [
+        _person('kid', 'Тимофей Воронцов', {'parents': '[[mum]], [[dad]]'}),
+        _person('dad', 'Муж Ольги', {'parents': '[[gran]]'}),
+        _person('mum', 'Мама', {'parents': '[[nan]]'}),
+        _person('gran', 'Муж Анны', {}),
+        _person('nan', 'Мама', {}),
+        _person('a', 'Катя', {'parents': '[[mum]]'}),
+        _person('b', 'Катя', {'parents': '[[a]]'}),
+        _person('c', 'Grandma Ann', {'parents': '[[b]]'}),
+        _person('d', 'Husband Ann', {'parents': '[[c]]'}),
+        // One word that is a surname of another person still counts.
+        _person('e', 'Воронцов', {'parents': '[[kid]]'}),
+      ]);
+      expect(familySurnames(kin).map((c) => (c.label, c.count)), [('Воронцов', 2)]);
+    });
     test('chips: shared first words, most common first', () {
       final chips = familySurnames(data);
       expect(chips.map((c) => (c.label, c.count)), [('Smith', 9), ('Jones', 4), ('Brown', 2)]);

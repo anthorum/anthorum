@@ -463,7 +463,7 @@ void main() {
           isA<StateError>().having(
             (error) => error.message,
             'message',
-            contains('save its details once'),
+            contains('Line 4 of a, “date: "2026-01-01",”'),
           ),
         ),
       );

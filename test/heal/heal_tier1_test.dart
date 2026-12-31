@@ -67,9 +67,38 @@ Future<List<Map<String, dynamic>>> _ledger(_Fixture f) async {
       .toList();
 }
 
+final _hasTypst = () {
+  try {
+    return Process.runSync('typst', ['--version']).exitCode == 0;
+  } on ProcessException {
+    return false;
+  }
+}();
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final now = DateTime.utc(2026, 11, 30, 12);
+
+  test('the open app makes a card of a page that does not compile', () async {
+    final f = await _fixture({'notes/bad.typ': '#no-such-function()'});
+    addTearDown(f.close);
+    await _claim(f, 'mac-1');
+    Future<bool> carded() async => (await f.controller.loadHealCards()).cards
+        .any((c) => c.record.detector == 'typst-compile-error');
+
+    f.controller.lastEditAt = DateTime.now();
+    await f.controller.healTier1IfDue(now: now, host: 'mac-1', phone: false);
+    expect(await carded(), isFalse, reason: 'the person types');
+
+    f.controller.lastEditAt = null;
+    var later = now.add(const Duration(minutes: 16));
+    await f.controller.healTier1IfDue(now: later, host: 'mac-1', phone: true);
+    expect(await carded(), isFalse, reason: 'never on a phone');
+
+    later = later.add(const Duration(minutes: 16));
+    await f.controller.healTier1IfDue(now: later, host: 'mac-1', phone: false);
+    expect(await carded(), isTrue);
+  }, skip: _hasTypst ? false : 'no typst');
 
   test('missing healer claim returns zero and writes nothing', () async {
     final f = await _fixture({'notes/a.typ': 'x #tylog.ref-note("")[kept] y'});
@@ -470,8 +499,10 @@ void main() {
     await f.storage.writeText(groupSpacePath, '{}');
     expect(await f.controller.healTier1IfDue(now: now, host: 'mac-1'), 0);
     expect(await f.storage.readText(page), endsWith('## Plan'));
-    final card = (await f.controller.loadHealCards(now: now)).cards.single;
-    expect(card.record.detector, 'markdown-heading');
+    // `## Plan` doesn't compile either: with Typst that is a card of its own.
+    final card = (await f.controller.loadHealCards(now: now)).cards.singleWhere(
+      (c) => c.record.detector == 'markdown-heading',
+    );
     expect(await f.controller.acceptHealCard(card, now: now), HealOutcome.done);
     expect(await f.storage.readText(page), endsWith('== Plan'));
   });

@@ -3,15 +3,15 @@ import 'package:anthorum_ui/date_format.dart';
 
 bool isTaskInTodayAgenda(TaskRef task, String today) {
   if (task.status == 'done' || task.status == 'cancelled') return false;
-  final due = task.due?.split('T').first;
-  final scheduled = task.scheduled?.split('T').first;
+  final due = task.dueDate?.split('T').first;
+  final scheduled = task.scheduledDate?.split('T').first;
   return (due != null && due.compareTo(today) <= 0) ||
       (scheduled != null && scheduled.compareTo(today) <= 0);
 }
 
 bool isTaskOverdue(TaskRef task, String today) {
   if (task.status == 'done' || task.status == 'cancelled') return false;
-  final due = task.due?.split('T').first;
+  final due = task.dueDate?.split('T').first;
   return due != null && due.compareTo(today) < 0;
 }
 
@@ -47,7 +47,7 @@ String taskWhen(TaskRef task, Map<String, NoteRef> notes, String today) {
   if (task.status == 'done') return 'Done';
   if (isTaskOverdue(task, today)) return 'Overdue';
   if (isTaskInTodayAgenda(task, today)) return 'Today';
-  final day = (task.due ?? task.scheduled)?.split('T').first;
+  final day = (task.dueDate ?? task.scheduledDate)?.split('T').first;
   if (day == null) {
     // Only without a date does the page a task stands on decide.
     final note = notes[task.notePath];
@@ -71,10 +71,10 @@ List<TaskRef> tasksInAgendaOrder(
   Map<String, NoteRef> notes,
 ) => tasks.toList()
   ..sort((a, b) {
-    var order = (a.due ?? a.scheduled ?? '9999').compareTo(
-      b.due ?? b.scheduled ?? '9999',
+    var order = (a.dueDate ?? a.scheduledDate ?? '9999').compareTo(
+      b.dueDate ?? b.scheduledDate ?? '9999',
     );
-    if (order == 0 && a.due == null && a.scheduled == null) {
+    if (order == 0 && a.dueDate == null && a.scheduledDate == null) {
       order = (journalTaskDay(b, notes)?.toIso8601String() ?? '').compareTo(
         journalTaskDay(a, notes)?.toIso8601String() ?? '',
       );

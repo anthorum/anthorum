@@ -12,11 +12,28 @@ import 'sync_notices.dart';
 
 /// The next time [task] reminds after [now]. A repeat keeps its hour on the
 /// clock of [zone] (this device's own without one) through summer and winter.
+/// A time written without an offset counts in the task's own `timezone`.
 DateTime? nextTaskReminder(TaskRef task, DateTime now, {tz.Location? zone}) {
-  final initial = DateTime.tryParse(task.remind ?? task.due ?? '');
-  if (initial == null || task.status == 'done' || task.status == 'cancelled') {
+  final written = tryParseRealDate(task.remind ?? task.due);
+  if (written == null || task.status == 'done' || task.status == 'cancelled') {
     return null;
   }
+  // A name the database does not know leaves the time on this device's clock.
+  final own = written.isUtc
+      ? null
+      : tz.timeZoneDatabase.locations[task.timezone];
+  final initial = own == null
+      ? written
+      : tz.TZDateTime(
+          own,
+          written.year,
+          written.month,
+          written.day,
+          written.hour,
+          written.minute,
+          written.second,
+        );
+  zone = own ?? zone;
   if (task.recurrence == null || task.recurrence!.isEmpty) {
     return initial.isAfter(now) ? initial : null;
   }

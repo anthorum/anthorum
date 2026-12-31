@@ -61,6 +61,36 @@ void main() {
 
   tearDown(() => root.delete(recursive: true));
 
+  test('a vault opened through a linked folder answers in its paths', () async {
+    final link = Link('${root.path}_link');
+    await link.create(root.path);
+    addTearDown(link.delete);
+    final seen = <(String, Object?)>[];
+    String? engineRoot;
+    final linked = AnthorumLanguageServer(
+      notify: (m, p) => seen.add((m, p)),
+      startEngine: (at) async {
+        engineRoot = at;
+        return null;
+      },
+    );
+    await linked.handle('initialize', {
+      'rootUri': Uri.directory(link.path).toString(),
+    });
+    final ada = Uri.file('${link.path}/notes/ada.typ').toString();
+    final found =
+        await linked.handle('textDocument/documentLink', {
+              'textDocument': {'uri': ada},
+            })
+            as List;
+    expect(
+      (found.single as Map)['target'],
+      Uri.file('${link.path}/notes/lighting.typ').toString(),
+    );
+    // The engine names files without links.
+    expect(engineRoot, root.resolveSymbolicLinksSync());
+  });
+
   test('initialize finds the vault and reports capabilities', () async {
     final sub = Directory('${root.path}/notes');
     final other = AnthorumLanguageServer(

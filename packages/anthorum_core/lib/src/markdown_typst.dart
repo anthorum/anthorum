@@ -37,12 +37,65 @@ String _convertInline(String text) {
 
 final _fence = RegExp(r'^(\s*)(`{3,}|~{3,})\s*([\w+-]*)');
 
+/// A cell of the row under a table's names: `---`, `:--:`.
+final _tableRule = RegExp(r'^:?-+:?$');
+
+/// The cells of a Markdown table row, or null for a line that is none. `\|`
+/// is a `|` in a cell.
+List<String>? _cells(String line) {
+  final parts = line.trim().split(RegExp(r'(?<!\\)\|'));
+  if (parts.length < 2) return null;
+  if (parts.first.isEmpty) parts.removeAt(0);
+  if (parts.isNotEmpty && parts.last.isEmpty) parts.removeLast();
+  return [for (final part in parts) part.trim().replaceAll(r'\|', '|')];
+}
+
+String _table(List<List<String>> rows) {
+  final columns = rows.fold(0, (n, row) => row.length > n ? row.length : n);
+  String cells(List<String> row) => [
+    for (var c = 0; c < columns; c++)
+      '[${c < row.length ? _convertCell(row[c]) : ''}]',
+  ].join(', ');
+  return [
+    '#table(',
+    '  columns: $columns,',
+    '  table.header(${cells(rows.first)}),',
+    for (final row in rows.skip(1)) '  ${cells(row)},',
+    ')',
+  ].join('\n');
+}
+
+/// A cell's text must not start a heading or a list inside its brackets.
+String _convertCell(String text) {
+  final converted = _convertInline(text);
+  return RegExp(r'^(=|[-+/]\s)').hasMatch(converted)
+      ? '\\$converted'
+      : converted;
+}
+
 String markdownToTypst(String markdown, {int headingOffset = 0}) {
   final lines = markdown.split('\n');
   final out = <String>[];
   for (var i = 0; i < lines.length; i++) {
     final open = _fence.firstMatch(lines[i]);
     if (open == null) {
+      final names = _cells(lines[i]);
+      final rule = names != null && i + 1 < lines.length
+          ? _cells(lines[i + 1])
+          : null;
+      if (rule != null &&
+          rule.length == names!.length &&
+          rule.every(_tableRule.hasMatch)) {
+        final rows = [names];
+        for (i += 2; i < lines.length; i++) {
+          final row = _cells(lines[i]);
+          if (row == null) break;
+          rows.add(row);
+        }
+        i--;
+        out.add(_table(rows));
+        continue;
+      }
       out.add(_convertLine(lines[i], headingOffset));
       continue;
     }

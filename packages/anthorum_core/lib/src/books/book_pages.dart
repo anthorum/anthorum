@@ -49,6 +49,7 @@ class BookPages {
     required this.pictures,
     required this.coverPath,
     required this.left,
+    required this.tooLarge,
   });
 
   final BookSource source;
@@ -66,6 +67,9 @@ class BookPages {
 
   /// Pictures the app can't show, which were left out.
   final int left;
+
+  /// The file names of pictures left out because of their size.
+  final List<String> tooLarge;
 
   List<BookChapter> get chapters => [
     for (final entry in contents) ?entry.chapter,
@@ -169,7 +173,11 @@ String _ref(String id, String title) =>
 /// The pages of [source]. [id] is the page the text belongs to, when there is
 /// one already; else the book gets the id its highlights go by.
 BookPages bookPages(BookSource source, {String? id}) {
-  id ??= HighlightedBook(source.title, source.author).id;
+  if (id == null) {
+    id = HighlightedBook(source.title, source.author).id;
+    // Without an author the title alone can't tell two books apart.
+    if (source.author.isEmpty) id = '$id-t${_textMark(source)}';
+  }
   final writer = _Writer(source, id)..run();
   final contents = _chapters(source, id, writer);
   final cover = source.cover;
@@ -180,7 +188,36 @@ BookPages bookPages(BookSource source, {String? id}) {
     coverPath: cover == null ? null : writer.picture(cover),
     pictures: writer.pictures,
     left: writer.left.length,
+    tooLarge: [
+      for (final key in {...source.tooLarge, ...writer.tooLarge})
+        key.split('/').last,
+    ],
   );
+}
+
+String _textMark(BookSource source) => getCrc32(
+  utf8.encode([for (final doc in source.docs) doc.body.plain].join('\n')),
+).toRadixString(16).padLeft(8, '0');
+
+/// [pages], the pages of [source], as they go on [page], a page that has the
+/// book's title; null when a book without an author finds another book there.
+/// A page imported before such books were told apart keeps its old id, when
+/// its chapters are these.
+BookPages? pagesOnPage(BookSource source, BookPages pages, String page) {
+  if (source.author.isNotEmpty) return pages;
+  final base = HighlightedBook(source.title, source.author).id;
+  final marks = {
+    for (final match in RegExp('$base-t[0-9a-f]{8}').allMatches(page)) match[0],
+  };
+  if (marks.isNotEmpty) return marks.contains(pages.id) ? pages : null;
+  if (!page.contains('ref-note("$base-001")')) return pages;
+  final old = bookPages(source, id: base);
+  final same = old.chapters.every(
+    (chapter) => page.contains(
+      'ref-note(${typstString(chapter.id)})[${escapeProse(chapter.title)}]',
+    ),
+  );
+  return same ? old : null;
 }
 
 class _Block {
@@ -228,6 +265,7 @@ class _Writer {
 
   /// Pictures that were left out.
   final left = <String>{};
+  final tooLarge = <String>{};
 
   final _paths = <String, String?>{};
   final _pending = <String>[];
@@ -823,6 +861,10 @@ class _Writer {
   /// The path of the picture [key] in the vault; null when it can't be shown.
   String? picture(String key) => _paths.putIfAbsent(key, () {
     final bytes = book.pictures[key];
+    if (bytes != null && bytes.length > maxBookPictureBytes) {
+      tooLarge.add(key);
+      return null;
+    }
     final type = bytes == null ? null : pictureType(bytes);
     if (type == null) {
       if (bytes != null) left.add(key);

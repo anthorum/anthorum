@@ -315,11 +315,26 @@ List<String> _nameWords(String title) {
   // "Anna's grandmother": a possessive or a lower-case word is not a name.
   bool name(String w) {
     final bare = w.replaceAll(RegExp(r'[()\[\],.]'), '');
-    return !RegExp(r"['’]s$").hasMatch(bare) && bare[0] != bare[0].toLowerCase();
+    return !RegExp(r"['’]s$").hasMatch(bare) &&
+        bare[0] != bare[0].toLowerCase() &&
+        !_kinWords.contains(foldPageName(bare));
   }
 
   return all.where(name).toList();
 }
+
+/// Words for a relative, which titles such as "Мама" or "Grandma Ann" carry.
+final _kinWords = {
+  for (final word
+      in ('муж жена мама папа мать отец сын дочь дочка брат сестра бабушка дедушка '
+              'баба дед тётя дядя внук внучка племянник племянница свекровь свёкор '
+              'тёща тесть зять невестка сноха прабабушка прадедушка прадед отчим '
+              'мачеха husband wife mother father mom mum dad son daughter brother '
+              'sister grandmother grandfather grandma grandpa granny aunt uncle '
+              'cousin nephew niece grandson granddaughter stepmother stepfather')
+          .split(' '))
+    foldPageName(word),
+};
 
 /// Endings that mark a word as a surname when nothing else decides.
 const _surnameEndings = [
@@ -351,8 +366,10 @@ const _surnameEndings = [
 /// one with a surname ending (a mother and daughter can share a first name,
 /// so a shared word alone is not enough); else the one shared with a parent
 /// or child; else the one shared with most people in the tree; else the
-/// first word. Possessives and lower-case words ("Anna's grandmother") are
-/// not names, so a title with no other word gives no surname. People whose title has no usable word are left out.
+/// first word. Possessives, lower-case words ("Anna's grandmother") and words
+/// for a relative are not names. A title with one name only gives a first
+/// name, unless it has a surname ending or is another person's surname. People
+/// whose title has no surname are left out.
 Map<String, String> familySurnameWords(FamilyTreeData data) {
   final words = {for (final e in data.titles.entries) e.key: _nameWords(e.value)};
   final people = <String, Set<String>>{};
@@ -410,6 +427,16 @@ Map<String, String> familySurnameWords(FamilyTreeData data) {
     }
     out[e.key] = list[best].replaceAll(RegExp(r'[()\[\],.]'), '');
   }
+  final known = {
+    for (final e in out.entries)
+      if (words[e.key]!.length > 1) familySurnameKey(e.value),
+  };
+  out.removeWhere(
+    (id, word) =>
+        words[id]!.length == 1 &&
+        !ending(word) &&
+        !known.contains(familySurnameKey(word)),
+  );
   return out;
 }
 

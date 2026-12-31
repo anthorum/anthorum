@@ -20,6 +20,16 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- In VS Code and Zed, links, repairs, completion and errors also work in a vault that is opened through a linked folder. Before, the editor showed nothing there.
+- A page that Typst can't compile becomes a card in Incoming also while Anthorum stays open, on the computer that repairs pages. Before, that look ran only with the app closed.
+- A task time without a time zone counts in the zone of the task, also when it repeats. A date that does not exist, such as 30 February, no longer counts as a date and is not moved.
+- A Markdown table that an agent writes becomes a table, and an agent can remove one field of a record without touching the others.
+- Two books without an author that share a title each get their own page. A web page you save again is recognised also when its address has other tracking codes. A picture over 50 MB in a book is left out and named, and the book is still added.
+- The file of a whiteboard with pen strokes is smaller. In a family tree, a word such as "mother" or a first name alone is usually no longer taken for a surname.
+- The page of a paired device shows changes at once after Pause, Resume, Sync now and a finished sync. The time of the last sync is kept when Anthorum restarts.
+- When two pages can't be joined, Anthorum names the line in the way.
+- A sync in the background that fails leaves a line in the log (Android). Where you agreed to error reports, it is reported at the next start.
+- About says since when this version is on the device.
 - A second detail, task field or link you set while a slow folder still saves the first is on the page at once, and is still there when the phone ends Anthorum before the folder answered.
 - The details of a page that takes no changes, such as the short page of a project that has its own vault or a page its owner shared with you, can no longer be typed in. Before, what you typed there was dropped without a word.
 - In a shared vault, when a person who may only read leaves or adds a device, an editor's device now hears it also when that person's device already knows other news, such as a new person, that the editor's does not. Before, the whole list was refused. Such a device can also no longer change the names of other people, of their devices or of the vault.

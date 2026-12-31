@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:anthorum_core/models.dart';
+import 'package:anthorum_core/table.dart';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/controlled_editor.dart';
 
@@ -136,6 +137,44 @@ void main() {
     // Winter time starts on 25 October 2026.
     expect(after(DateTime.utc(2026, 10, 26, 7)), DateTime.utc(2026, 10, 26, 9));
     expect(after(DateTime.utc(2026, 10, 26, 8)), DateTime.utc(2026, 10, 26, 9));
+  });
+
+  test('a time without an offset counts in the zone of the task', () {
+    tz_data.initializeTimeZones();
+    const task = TaskRef(
+      id: 'tokyo',
+      notePath: 'notes/a.typ',
+      text: 'Tokyo',
+      remind: '2026-07-04T09:00',
+      timezone: 'Asia/Tokyo',
+    );
+    const daily = TaskRef(
+      id: 'daily',
+      notePath: 'notes/a.typ',
+      text: 'Daily',
+      due: '2026-07-01T09:00',
+      timezone: 'Asia/Tokyo',
+      recurrence: 'RRULE:FREQ=DAILY',
+    );
+    final now = DateTime.utc(2026, 7, 3);
+    expect(
+      nextTaskReminder(task, now)?.toUtc(),
+      DateTime.utc(2026, 7, 4),
+    );
+    expect(nextTaskReminder(daily, now)?.toUtc(), DateTime.utc(2026, 7, 4));
+  });
+
+  test('a day that does not exist reminds of nothing', () {
+    const task = TaskRef(
+      id: 'wrong',
+      notePath: 'notes/a.typ',
+      text: 'Wrong',
+      due: '2026-02-30',
+    );
+    expect(nextTaskReminder(task, DateTime.utc(2026)), isNull);
+    expect(task.dueDate, isNull);
+    expect(ganttDay(task.due), isNull);
+    expect(planGanttMove(task, 1, const [task]), isEmpty);
   });
 
   test('unknown variables get a deterministic source-mode fix', () {

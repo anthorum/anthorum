@@ -641,6 +641,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     _autosaveLatest?.cancel();
     _autosaveLatest = null;
     _cloudAutosave?.cancel();
+    _pageCheckTimer?.cancel();
     _pacedScan?.cancel();
     _pacedScan = null;
     _restedScanAsked = false;

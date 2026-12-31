@@ -107,6 +107,7 @@ class VaultEntry {
     this.peers = const [],
     this.shareRecipients = const [],
     this.shareSource,
+    this.cloudSyncedAt,
   });
 
   final String id;
@@ -130,6 +131,9 @@ class VaultEntry {
   /// On a shared space: the owner's device it fetches live updates from.
   final PeerEntry? shareSource;
 
+  /// When it last synced with Nextcloud, kept for when it is closed.
+  final DateTime? cloudSyncedAt;
+
   VaultStorage get storage => storageKind == 'android-tree'
       ? AndroidTreeVaultStorage(uri: treeUri!, name: name)
       : LocalVaultStorage(Directory(path));
@@ -147,6 +151,8 @@ class VaultEntry {
     List<PeerEntry>? peers,
     List<PeerEntry>? shareRecipients,
     PeerEntry? shareSource,
+    DateTime? cloudSyncedAt,
+    bool forgetCloudSync = false,
   }) => VaultEntry(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -160,6 +166,9 @@ class VaultEntry {
     peers: peers ?? this.peers,
     shareRecipients: shareRecipients ?? this.shareRecipients,
     shareSource: shareSource ?? this.shareSource,
+    cloudSyncedAt: forgetCloudSync
+        ? null
+        : cloudSyncedAt ?? this.cloudSyncedAt,
   );
 
   Map<String, Object?> toJson() => {
@@ -176,6 +185,8 @@ class VaultEntry {
     if (shareRecipients.isNotEmpty)
       'shareRecipients': shareRecipients.map((p) => p.toJson()).toList(),
     if (shareSource != null) 'shareSource': shareSource!.toJson(),
+    if (cloudSyncedAt != null)
+      'cloudSyncedAt': cloudSyncedAt!.toUtc().toIso8601String(),
   };
 
   factory VaultEntry.fromJson(Map<String, Object?> json) {
@@ -211,6 +222,7 @@ class VaultEntry {
                 .toList()
           : const [],
       shareSource: PeerEntry.fromJson(json['shareSource']),
+      cloudSyncedAt: DateTime.tryParse('${json['cloudSyncedAt']}'),
       recent: json['recent'] is List
           ? (json['recent'] as List).map(RecentNote.tryParse).nonNulls.toList()
           : const [],
@@ -922,7 +934,31 @@ class VaultRegistry {
   Future<void> setCloud(VaultEntry entry, NextcloudConfig cloud) async {
     await cloud.saveSecret(vaultId: entry.id);
     final index = entries.indexWhere((item) => item.id == entry.id);
-    entries[index] = entry.copyWith(cloud: cloud.withPassword(cloud.password));
+    final before = entries[index].cloud;
+    entries[index] = entry.copyWith(
+      cloud: cloud.withPassword(cloud.password),
+      // Another place on a server: the old time says nothing about it.
+      forgetCloudSync:
+          before?.serverUrl != cloud.serverUrl ||
+          before?.username != cloud.username ||
+          before?.remoteFolder != cloud.remoteFolder,
+    );
+    await save();
+  }
+
+  final _cloudTimeSavedAt = <String, DateTime>{};
+
+  /// A sync ends every few seconds: the list goes to the disk for it at most
+  /// every five minutes, and with any other change.
+  Future<void> setCloudSynced(String vaultId, DateTime at) async {
+    final index = entries.indexWhere((item) => item.id == vaultId);
+    if (index == -1) return;
+    entries[index] = entries[index].copyWith(cloudSyncedAt: at);
+    final saved = _cloudTimeSavedAt[vaultId];
+    if (saved != null && at.difference(saved) < const Duration(minutes: 5)) {
+      return;
+    }
+    _cloudTimeSavedAt[vaultId] = at;
     await save();
   }
 

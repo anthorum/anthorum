@@ -171,6 +171,17 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
       if (context.mounted) showLoadWarning(context, registry.loadWarning);
       if (context.mounted) showLoadWarning(context, AnthorumHome.moveWarning);
       workspace.deviceId = registry.deviceId;
+      workspace.onCloudSynced = (id, at) => unawaited(
+        registry
+            .setCloudSynced(id, at)
+            .catchError(
+              (Object error, StackTrace stack) => AppLog.instance?.record(
+                'keep the sync time',
+                error,
+                stack,
+              ),
+            ),
+      );
       workspace.deviceName = P2pNode.instance.deviceName;
       home.onThemeModeChanged?.call(themeModeFromName(registry.themeMode));
       home.batteryMode?.setting = BatteryModeSetting.parse(

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../diagnostics/error_reports.dart';
 import '../../platform_file_actions.dart' show openExternalUrl;
 import '../../app_version.dart';
+import 'package:anthorum_ui/anthorum_home.dart' show appSupportDirectory;
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_tile.dart';
 import 'package:anthorum_ui/ds/snack.dart';
@@ -44,9 +45,22 @@ class _AboutPageState extends State<AboutPage> {
     children: [
       FutureBuilder<String>(
         future: appVersion(),
-        builder: (_, snapshot) => ListTile(
-          title: const Text('App version'),
-          subtitle: Text(snapshot.data ?? '...'),
+        builder: (_, version) => FutureBuilder<DateTime>(
+          future: version.hasData
+              ? appSupportDirectory().then(
+                  (dir) => installedDay(dir, version.data!),
+                )
+              : null,
+          builder: (_, day) => ListTile(
+            title: const Text('App version'),
+            subtitle: Text(
+              [
+                version.data ?? '...',
+                if (day.data case final day?)
+                  'installed ${DateFormat('d MMM y').format(day)}',
+              ].join(' · '),
+            ),
+          ),
         ),
       ),
       if (widget.settings.onAutoUpdateChanged case final onChanged?)

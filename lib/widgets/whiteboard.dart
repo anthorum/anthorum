@@ -1192,7 +1192,10 @@ class _WhiteboardState extends State<Whiteboard>
         final note = await showAppSheet<Object>(
           context,
           isScrollControlled: true,
-          builder: (_) => NotePickerSheet(notes: widget.index?.notes ?? []),
+          builder: (_) => NotePickerSheet(
+            notes: widget.index?.notes ?? [],
+            subtitleFor: (note) => note.kind == 'note' ? 'page' : note.kind,
+          ),
         );
         if (note is NoteRef && mounted) {
           addCard(note.kind == 'note' ? 'note' : 'entity', ref: note.id);

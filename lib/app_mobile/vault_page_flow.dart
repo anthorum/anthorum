@@ -29,6 +29,7 @@ import '../nextcloud_sync.dart' show isNextcloudManagedVault;
 import '../sync_notices.dart';
 import '../sync_status.dart';
 import '../vault_facts.dart';
+import '../vault_p2p.dart';
 import '../vault_registry.dart';
 import '../widgets/join_sheet.dart';
 import '../widgets/settings/sync_overview_page.dart';
@@ -149,12 +150,15 @@ class VaultPageFlow extends HomeFlow<VaultPageHost> {
       share: (await sharedSpaces([entry]))[entry.id],
     );
     // Without the lists of files, which take long in a big vault.
-    final overview = SyncOverview.build(
+    final overview = withKeptCloudTimes(
+      SyncOverview.build(
+        [entry],
+        activeId: vaultRegistry!.activeId,
+        pausedVaults: vaultRegistry!.pausedVaults,
+        waiting: null,
+        cloudSyncAt: workspace.cloudSyncedAt,
+      ),
       [entry],
-      activeId: vaultRegistry!.activeId,
-      pausedVaults: vaultRegistry!.pausedVaults,
-      waiting: null,
-      cloudSyncAt: workspace.cloudSyncedAt,
     );
     return (
       facts: facts,
@@ -186,7 +190,12 @@ class VaultPageFlow extends HomeFlow<VaultPageHost> {
         Directory(entry.path);
     final managed = isNextcloudManagedVault(folder);
     if (entry.cloud == null && !managed) return 'No copy on a server yet';
-    if (!_isOpen(entry)) return 'A copy on your Nextcloud server';
+    if (!_isOpen(entry)) {
+      final at = entry.cloudSyncedAt;
+      return at == null
+          ? 'A copy on your Nextcloud server'
+          : 'Nextcloud · synced ${syncAgo(at)}';
+    }
     final kind = syncStatusKind(
       vaultOpen: vault != null,
       storageHealthy: workspace.storageHealthy ?? true,
@@ -301,6 +310,8 @@ class VaultPageFlow extends HomeFlow<VaultPageHost> {
         .where((d) => d.nodeId == peer.nodeId)
         .firstOrNull;
     if (device == null || !page.mounted) return;
+    // Not disposed: the page still listens while it slides away.
+    final latest = ValueNotifier<SyncOverview?>(data);
     await Navigator.of(page).push(
       MaterialPageRoute<void>(
         builder: (_) => SyncDevicePage(
@@ -308,6 +319,9 @@ class VaultPageFlow extends HomeFlow<VaultPageHost> {
           data: data,
           actions: pages.actions,
           knownTags: _tags(data),
+          latest: latest,
+          onChanged: () async => latest.value = await pages.load(),
+          activity: SyncActivity.instance,
         ),
       ),
     );
