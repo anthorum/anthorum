@@ -3297,9 +3297,9 @@ Memo: docs/plans/2026-12-09-tylog-agent-memo/README.md (decisions 1-9 taken step
 - [ ] `later` AM.C sources in core: mounts + manifests in tylog_core, agent source kind; gate: re-pin no-op, per-file re-derive
 - [ ] `later` AM.D extractors: Rust tree-sitter + docs/PDF/media/data registered; gate: graphify parity on 3 pinned commits
 - [ ] `later` AM.E ontology packs: optional relations block, code + memory packs, alignments; gate: HermiT, old packs unchanged
-- [ ] `later` AM.F query service: CLI + stdio MCP per R2; gate: cross-source answer with why chains
-- [ ] `later` AM.G memory mode: episodes, nightly consolidation, bitemporal facts, scopes per R1; gate: recall@k, LongMemEval/LoCoMo, reproducible
-- [ ] `later` AM.H atlas views: origins + Source lens, repo atlas map, memory timeline, cross-links view; gate: macOS verify, no layout shift
+- [ ] `later` AM.F query service: CLI + stdio MCP per R2; gate: cross-source answer with why chains (2026-12-31: partly built in PR 281; left: query service per R2: cross-source answer with why chains)
+- [ ] `later` AM.G memory mode: episodes, nightly consolidation, bitemporal facts, scopes per R1; gate: recall@k, LongMemEval/LoCoMo, reproducible (2026-12-31: partly built in PR 281; left: episodes, nightly consolidation, scopes per R1; gate: recall@k, LongMemEval/LoCoMo, reproducible)
+- [ ] `later` AM.H atlas views: origins + Source lens, repo atlas map, memory timeline, cross-links view; gate: macOS verify, no layout shift (2026-12-31: partly built in PR 64; left: Source lens, memory timeline, cross-links view, repo map as an atlas map; gate: macOS verify, no layout shift)
 - [ ] `later` AM.I eval ratchet: four gate families in run records + CI
 - [x] AM.BS (5 reports in, logged in memo; decision changes await user) blind-spot review (2026-12-09, 5 agents): security+scopes (1,8), HCI attention/vis/ontology cost (2,13,14), code linking/call graphs/communities (3,4,12), method/benchmarks/LLM determinism (6,7,9), erasure/retrieval/tools/sync (5,10,11,15) -> docs/research/2026-12-09-blind-*.md, findings logged into the memo
 
@@ -3645,7 +3645,7 @@ Choices: recipients view read-only and add their own notes (`mine/`); file and l
 - [x] SH.13 read-only peers: DAV refuses PUT/DELETE/MOVE/MKCOL/PROPPATCH (`readOnly`); share recipients reach only their packages
 - [ ] `G5` SH.14 sync timing per share (default Wi-Fi + charging): check on opening the space and Check for updates done; left: background checks on Wi-Fi + charging (2026-12-30: partly built; left: checks in the background on Wi-Fi and charging)
 - [ ] `G5` SH.15 idle battery and data with one family peer
-- [ ] `G5` SH.16 invite by QR or from the package ("get live updates")
+- [ ] `G5` SH.16 invite by QR or from the package ("get live updates") (2026-12-31: partly built in PR 134; left: Invite by QR or from the package)
 - [ ] `later` SH.17 Nextcloud delivery (phase 3)
 - [ ] `later` SH.18 GitHub delivery (phase 3)
 - [ ] `later` SH.19 later: iroh-docs read/write tickets
@@ -3725,7 +3725,7 @@ Plan (Claude Doc): https://claude.ai/artifact/T8a4e8KNpTtUarDDonwpTf. The vault 
 - [ ] `G7` SPC.1 spaces `spaces/<id>/` mounted as `ext/<id>/`, owned by an extension; SPC.2 search chips All / My vault / Spaces / Shared; SPC.3 lean lists; SPC.4 move family notes to `spaces/family/` (same ids, dry run first)
 - [x] GW.1a group space core: `_system/group.json` (members, transports per member), agreed state, `.tylogsync` bundles, changes deduplicated by id, keep-both copies (`group_space.dart`, CLI `group-sync-build` / `group-sync-open`, docs/sharing.md → Group spaces)
 - [x] GW.1b app: Vaults → New group space (name, your name; app-storage vault); Shares in a group space = `GroupSheet` (Send changes, Invite, members and their transports, Kept both → Keep mine / Take theirs); Open shared file reads `.tylogsync` (changes into their space, an invite joins as a new vault); core `buildGroupInvite`, `joinGroupSpace`, `peekGroupBundle`, `resolveGroupCopy`; frames `group_sheet` (new), `vaults_sheet`
-- [ ] `later` GW.1c mount a group space into the personal vault as `ext/<id>/` (links from daily pages); edit a member's transports; `.tylogsync` by double-click / Android VIEW
+- [ ] `later` GW.1c mount a group space into the personal vault as `ext/<id>/` (links from daily pages); edit a member's transports; `.tylogsync` by double-click / Android VIEW (2026-12-31: partly built in PR 180; left: Mount a group space into the personal vault, edit a member's transports, and open .tylogsync externally)
 - [ ] `later` GW.2 carriers: the same bundles over P2P (pairing code per member, any member relays), a shared Nextcloud folder and a GitHub repo
 - [ ] `later` RV.1 share selection `linkDepth` + Document outputs, optional RO-Crate metadata
 - [ ] `later` RV.2 teaching course (owner, 2026-12-15: may teach a class next term): course project with private `prep/` and paperwork Documents (FUC, PUC, reports), `materials/` published by a share with GitHub delivery (students all have GitHub); guard `share: never` on prep notes and paperwork, shown in the share preview and left out
@@ -3825,7 +3825,7 @@ The owner: "there's only one option Tinymist to use it with console and IDE, may
 - [x] `G8` LSP.11 VS Code and Zed extensions (owner 2026-12-30: both, and the release check covers them); done-when: both start our server in the real editor in a workflow, and a release stops when an extension fell behind; files: editors/vscode, editors/zed, .github/workflows/editors.yml, tool/test_editors.py, tool/release_check.py
 - [ ] `G8` LSP.21 The extensions for VS Code and Zed are in the stores: VS Code Marketplace, Open VSX (Cursor, VSCodium) and Zed's list; needs the owner's accounts; done-when: a search in each editor finds Anthorum; files: editors/vscode, editors/zed, .github/workflows/stores.yml (2026-12-30: job built; left: the owner's accounts, the first run, Zed's pull request) (2026-12-31: partly built in PR 913; left: The owner's accounts, the first run, Zed's pull request and a search in each editor)
 - [ ] `later` LSP.12 `tylog mcp` on any Typst project
-- [ ] `later` LSP.13 agent memory in the editor
+- [ ] `later` LSP.13 agent memory in the editor (2026-12-31: partly built in PR 95; left: Agent memory in the editor)
 - [ ] `G8` LSP.14 Typst Forum post and awesome-typst entry
 
 Practices from Tinymist (the owner 13:08: "we have our own set of self-healing and improvement ... capturing best practices on example of tinymist ... will help main app"): `../research/2026-12-15-tinymist-practices.md`.
@@ -4096,7 +4096,7 @@ The owner looked for UML and Mermaid in the roadmap and found neither. Working t
 - [x] `later` UD.6 Mermaid `gantt` and `timeline` fences: draw them (the Gantt view and GR.8's print shape can be reused)
 - [x] `later` UD.7 Mermaid `pie` and `xychart` fences: draw as charts, not boards (Q16)
 - [x] `later` UD.8 a fence of an unsupported type says so in the note, instead of silently staying code
-- [ ] `later` UD.9 class diagram of a repository from the repo map (needs members and inheritance in the map)
+- [ ] `later` UD.9 class diagram of a repository from the repo map (needs members and inheritance in the map) (2026-12-31: partly built in PR 541; left: inheritance in the repo map, and the class diagram of a repository drawn from the map)
 
 ## Planned work that had no tracker item (RG) (2026-12-22)
 
@@ -4405,7 +4405,7 @@ Owner 2026-12-22: plan as the next steps everything we have that helps us develo
 - [x] `G11` FAST.70 A change runs only the tests it touches, and every test runs each night and before a release: a small change took as long as a big one; done-when: CI picks the tests with the same command a session uses, the real failures since 23 December would have been found, and a red night is seen at the start of a session; files: tool/ci_scope.py, tool/ci_shard.py, .github/workflows/ci.yml, .github/workflows/nightly.yml, tool/brief.py
 - [x] `G11` FAST.71 A release does not wait for GitHub's Macs: our own Mac builds and tests the Mac files before the tag, a Mac test that passed on the same commit does not run again, the iPhone files join later, and GitHub does whatever is missing; done-when: a full run on the Mac leaves the draft and a test release on a branch takes it; files: tool/mac_release.py, tool/mac_build.sh, tool/mac_integration.sh, .github/workflows/release.yml, .github/workflows/ci.yml, docs/dev/facts.md
 - [ ] `G11` FAST.72 The Linux and Windows files of a release can come from our own computers in the same way (a draft that `release.yml` takes): only if GitHub's Linux or Windows machines start to wait too; Linux needs a container with glibc 2.35, Windows a healthy PC; done-when: each has its build script and a test release takes its files; files: tool/mac_release.py, .github/workflows/linux.yml, .github/workflows/release.yml
-- [ ] `G11` FAST.73 The plan checks itself against the app before each release (owner 2026-12-30: "it must be automatic"): the Mac's workers read every open task beside the code, as in the first check of 30 December, and a pull request ticks what is built or writes what is left. It finds work that named no task and touched none of a task's files, which the two checks on a pull request can't see. done-when: one command does the round, the release steps call it, and only tasks that changed or have new commits near them are read again
+- [ ] `G11` FAST.73 The plan checks itself against the app before each release (owner 2026-12-30: "it must be automatic"): the Mac's workers read every open task beside the code, as in the first check of 30 December, and a pull request ticks what is built or writes what is left. It finds work that named no task and touched none of a task's files, which the two checks on a pull request can't see. done-when: one command does the round, the release steps call it, and only tasks that changed or have new commits near them are read again (2026-12-31: partly built; left: Open a pull request with the results automatically; the command currently asks a person to commit and open it)
 - [x] `G11` FAST.37 The start brief reaches every session on the Mac: the main checkout, where the Claude app reads the hooks, follows main by itself
 - [x] `G11` FAST.74 Work logs itself: a change to code says in a commit message what it found (an idea in the plan) and what it learned, CI stops one that does not, and the next session is shown the lessons (owner 2026-12-30); done-when: a planted change without the two lines fails, and a lesson in a commit message shows up in the start brief; files: tool/lessons.py, tool/brief.py, .github/workflows/ci.yml, docs/dev/lessons.md
 - [x] `G11` FAST.75 One development note a day in the owner's vault, written by the roadmap job on the Mac from what was merged: the pull requests, what they found and what they learned (after FAST.74; owner 2026-12-30); done-when: two finished days get one note each, a second pass writes nothing, and a day when the Mac was off is caught up; files: tool/work_log.py, tool/roadmap_sync.py, docs/dev/lessons.md
@@ -4469,7 +4469,7 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [x] `G8` RC.29 Phone: text in a note can be selected, and the page stays still when the keyboard opens (owner 2026-12-09 and 2026-12-15). Selecting keeps the keyboard closed until a tap: a long press, a handle, after Back, and on very long pages. Checked on an Android emulator before and after; a line that the keyboard would cover still moves up just above it.
 - [ ] `G8` RC.30 Typing # shows your most used tags first (owner 2026-12-10)
 - [ ] `G8` RC.31 No extra space added by itself after a chip (owner 2026-12-08; check on phone and Mac) (2026-12-30: built; on an emulator letters typed right after a chip got one space; left: a typed space or comma after a chip, on the phone)
-- [ ] `G8` RC.32 Long note names in links look right, and a saved web page opens from its link (owner, daily notes)
+- [ ] `G8` RC.32 Long note names in links look right, and a saved web page opens from its link (owner, daily notes) (2026-12-31: partly built; left: Verify long note names in links look right and a saved web page opens from its link)
 - [x] `G8` RC.33 Note history: see, compare and bring back older versions of a note (owner 2026-12-16; the versions are already in `_system/revisions`) (done 2026-12-26: page menu > Older versions; a whole version or only ticked lines come back, with Undo; also shows the other side of a split between two devices)
 - [ ] `G8` RC.34 Clean-up of code and app: unused code, slow parts, old TyLog names (owner's audit request) (2026-12-31: partly built in PR 207; left: Finish clean-up of unused code, slow parts and old TyLog names)
 - [ ] `G8` RC.34.1 Mac: one copy of the Typst engine, shared by the app, Quick Look and the thumbnails (three copies today; up to 56 of 162 MB download and 142 MB on disk; owner 2026-12-24, right after 0.49.0)
