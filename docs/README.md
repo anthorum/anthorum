@@ -16,6 +16,7 @@ Working records (plans, research, audits, wave briefs, handoffs, reports) are no
 | [dev/testing.md](dev/testing.md), [dev/every-button.md](dev/every-button.md) | Tests |
 | [dev/error-reports.md](dev/error-reports.md) | What a test version reports, what never, and how to read it |
 | [dev/lessons.md](dev/lessons.md), [dev/roadmap-sync.md](dev/roadmap-sync.md) | How work logs itself, and how the plan syncs |
+| [dev/skills.md](dev/skills.md) | The skills for the agents that work here, and where they come from |
 | [modules/README.md](modules/README.md) | Packs, workers, boards and [Mermaid](modules/mermaid.md) |
 
 `tool/public_files.py` checks in CI that no new record, email address or device address is added.
