@@ -65,7 +65,7 @@ List<BookBlock> bookBlocks(BookSource book) {
       return;
     }
     if (node.tag == 'img' || node.tag == 'image') {
-      final key = node.attrs['src'];
+      final key = node.attrs['src'] ?? node.attrs['href'];
       if (key != null && book.pictures.containsKey(key)) {
         flush();
         out.add((spans: const [], level: 0, quoted: quoted, picture: key));
