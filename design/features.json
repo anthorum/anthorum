@@ -1559,7 +1559,8 @@
         "lib/diagnostics/mac_crash.dart",
         "lib/diagnostics/report_queue.dart",
         "lib/diagnostics/report_text.dart",
-        "lib/diagnostics/trail.dart"
+        "lib/diagnostics/trail.dart",
+        "tool/error_reports.py"
       ]
     },
     "tutorial": {

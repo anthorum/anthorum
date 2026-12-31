@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Feature: vaults
 """Sums up the error reports of test versions (docs/dev/error-reports.md).
 
     python3 tool/error_reports.py                  # one line for each trouble, the most testers first
