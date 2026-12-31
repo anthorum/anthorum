@@ -96,6 +96,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     // Not earlier: a page of one is still saved through it.
     mounts = const [];
     groupReadOnly = false;
+    groupShared = false;
     _mountPaths = const {};
     _autoClusterStarted = false;
     _clusterSnapshot = null;
