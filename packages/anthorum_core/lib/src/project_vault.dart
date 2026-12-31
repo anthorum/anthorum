@@ -1120,7 +1120,8 @@ Future<void> putProjectBack({
   if (await othersInVault(from)) {
     throw StateError(
       'Other people are in the vault of ${record['title']}. Leave it or '
-      'delete it for everyone first',
+      'delete it for everyone, bring it back from Recently deleted, then try '
+      'again',
     );
   }
   final page = record['page'] as String;

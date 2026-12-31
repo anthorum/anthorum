@@ -35,7 +35,7 @@ On the project's page choose **More > Put back from its own vault**. The project
 
 - A journal day that was written in the project's vault is added at the end of the same day in the main vault.
 - When the same page was made or changed in both vaults, nothing is moved and the message names the page. Rename or move one of the two, then try again.
-- While other people are in the project's vault, leave it or delete it for everyone first.
+- While other people are in the project's vault, leave it or delete it for everyone. It goes to Recently deleted then: bring it back from there, and put the project back.
 - Settings and answers made in the project's vault are added to the main vault: kinds and their fields, table views, favorites, saved searches, references, flashcard answers, and decisions with the old names of renamed pages. What the main vault has already stays as it is there, for example a view or saved search that is in both. A kind or field that you deleted in the main vault after the move stays deleted (a project moved out by 0.54.0 or older brings it back).
 - These do not return: reading positions, extension, AI and calendar settings, connected folders, the theme, tag synonyms, waiting suggestions of agents, the history of repairs, and page versions. They stay in the project's vault, which you can bring back from Recently deleted for 30 days.
 - When a file of the project is missing in its vault on this device, nothing is put back and the message names it. Let that vault sync first, or put it back on the device that has it. Pages that you deleted, renamed or merged there, and pictures that nothing there uses any more, do not count as missing.

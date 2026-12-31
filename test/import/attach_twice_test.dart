@@ -16,7 +16,8 @@ class _Host extends FlowHost implements AddToNoteHost {
   _Host(super.context, super.workspace);
 
   @override
-  void applyMagic(MagicRequest request) {}
+  void applyMagic(MagicRequest request) => linked.add(request.value);
+  final linked = <String?>[];
   @override
   late final AudioFlow audio = AudioFlow(this);
 }
@@ -41,6 +42,27 @@ void main() {
       ]);
       expect(paths.toSet(), hasLength(2));
       await Future.wait([...host.attachTasks.values]);
+    });
+  });
+
+  testWidgets('a file is not linked into a vault opened meanwhile', (
+    tester,
+  ) async {
+    final first = MemoryVault(), second = MemoryVault();
+    final workspace = StillWorkspace(first);
+    addTearDown(workspace.dispose);
+    final host = _Host((await flowHost(tester, workspace)).context, workspace);
+    await tester.runAsync(() async {
+      final dir = await Directory.systemTemp.createTemp('attach-');
+      addTearDown(() => deleteTempDir(dir));
+      final file = File('${dir.path}/manual.txt')..writeAsStringSync('boiler');
+      final attached = AddToNoteFlow(host).attachFile(file);
+      workspace.vault = Vault.withStorage(second);
+      // Not null: what was shared would count as saved.
+      await expectLater(attached, throwsStateError);
+      expect(host.linked, isEmpty);
+      expect(host.pendingAttach, isEmpty);
+      expect([...first.files.keys, ...second.files.keys], isEmpty);
     });
   });
 

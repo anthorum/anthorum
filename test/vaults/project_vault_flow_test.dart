@@ -294,6 +294,34 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('a vault that others are in says how the project comes back', (
+    tester,
+  ) async {
+    await start(tester);
+    await move(tester);
+    await tester.runAsync(
+      () => createGroupSpace(
+        registry.entries.firstWhere((e) => e.name == 'Garden shed').storage,
+        const GroupSpace(
+          id: 'g1',
+          name: 'Garden shed',
+          members: [
+            GroupMember(id: 'ann', name: 'Ann'),
+            GroupMember(id: 'ben', name: 'Ben'),
+          ],
+        ),
+      ),
+    );
+    ScaffoldMessenger.of(host.context).removeCurrentSnackBar();
+    final done = await begin(tester, () => flow.putBack(page(_shed)));
+    await until(tester, done);
+    await tester.pump();
+    // Leaving it moves the copy here, too.
+    expect(find.textContaining('back from Recently deleted'), findsOne);
+    expect(host.removed, isEmpty);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('a vault that is not all here yet says so', (tester) async {
     await start(tester);
     await move(tester);
