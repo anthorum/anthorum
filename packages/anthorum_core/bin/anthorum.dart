@@ -3831,6 +3831,7 @@ Future<int> _facts(List<String> args) async {
       id = await writeFactRecord(
         root,
         statement: target,
+        said: said,
         reason: reason,
         cites: cites,
         source: source,

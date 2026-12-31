@@ -49,6 +49,29 @@ void main() {
     expect(markedFirstPage([lesson]), lesson.path);
   });
 
+  test('shared vault ignores installed pack marks', () {
+    final lesson = _page('start', first: true, folder: 'projects/course');
+    final own = _page('own', first: true);
+    expect(sharedFirstPage(_index([lesson, own]), packs: ['course']), own.path);
+  });
+
+  test('failed new mark restores the old mark', () async {
+    final old = _page('old', first: true);
+    final next = _page('next');
+    var oldSource =
+        '#show: anthorum.note.with(id: "old", title: "old", kind: "note", first_page: true)\n';
+    final result = await markFirstPage(_index([old, next]), next, (
+      note,
+      change,
+    ) async {
+      if (note.id == 'next') return false;
+      oldSource = change(oldSource);
+      return true;
+    });
+    expect(result, isFalse);
+    expect(isFirstPage(scanNote(old.path, oldSource)), isTrue);
+  });
+
   test('marking a page takes the mark off the other, and back', () async {
     final source = {
       for (final name in ['plan', 'days'])

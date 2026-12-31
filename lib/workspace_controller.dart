@@ -585,7 +585,7 @@ class WorkspaceController extends ChangeNotifier {
     // Words typed until now are saved while the page still takes them.
     if (reads) {
       flushEditor?.call();
-      if (dirty) await save();
+      if (dirty && !await save()) return;
     }
     if (!identical(vault, opened)) return;
     groupReadOnly = reads;
@@ -991,6 +991,11 @@ class WorkspaceController extends ChangeNotifier {
     for (final conflict in _conflictRecords)
       if (conflict.asks()) conflict,
   ];
+
+  /// Pages that differ from the server while a paired device can still say
+  /// which text is the later one. Not questions yet, but not synced either.
+  int get pagesWaiting =>
+      _conflictRecords.where((conflict) => !conflict.asks()).length;
 
   /// What the latest sync settled without a question, to say it once.
   List<SettledPage> settledPages = const [];

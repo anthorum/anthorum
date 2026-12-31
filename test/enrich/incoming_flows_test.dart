@@ -11,6 +11,7 @@ import 'package:anthorum/app_mobile/proposals_flow.dart';
 import 'package:anthorum/incoming_writes.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/widgets/incoming/did_by_itself.dart';
+import 'package:anthorum/widgets/incoming/learned_list.dart';
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_ui/graph.dart';
@@ -174,6 +175,44 @@ void main() {
     // Undo of that puts it back on the same pages.
     await expectLater(rows.single.restore!(), throwsStateError);
     expect(restored, days.take(2));
+    final original = workspace.vault;
+    var calls = 0;
+    final switched = (await didByItself(
+      workspace,
+      (_) => '',
+      (_, _) async { calls++; workspace.vault = null; return true; },
+      (_, _) async { calls++; workspace.vault = null; return true; },
+    ).last()).single;
+    expect(await switched.takeBack(), 'Another vault is open now');
+    expect(calls, 1);
+    workspace.vault = original;
+    calls = 0;
+    await expectLater(switched.restore!(), throwsStateError);
+    expect(calls, 1);
+    workspace.vault = original;
+  });
+
+  testWidgets('an overtaken load cannot restore a removed row', (tester) async {
+    workspace.index = VaultIndex(notesByPath: {}, backlinksByTarget: const {});
+    final pending = Completer<List<LearnedRow>>();
+    var calls = 0;
+    final row = LearnedRow(
+      LearnedGroup.fixed, 'one', icon: Icons.tag, title: 'Tag', subtitle: '',
+      takeBack: () async => null,
+    );
+    final learned = Learned(workspace, did: [() {
+      calls++;
+      return calls == 1 ? pending.future : Future.value([]);
+    }]);
+    // Let the first read reach the controlled callback.
+    while (calls == 0) { await tester.pump(); }
+    learned.rows = [row];
+    learned.remove(row);
+    await learned.load();
+    pending.complete([row]);
+    await tester.pump();
+    expect(learned.rows, isEmpty);
+    learned.dispose();
   });
 
   testWidgets('taking a tag back keeps it off', (tester) async {
@@ -199,6 +238,23 @@ void main() {
       contains('design'),
     );
     expect(host.answers.last, ('design', 'tag:design', true));
+  });
+
+  testWidgets('failed tag write does not record an answer', (tester) async {
+    await storage.writeText(
+      'daily/a.typ',
+      '#show: anthorum.note.with(id: "a", title: "a", tags: ("design",))\n',
+    );
+    final host = _AnswersHost(await flowHost(tester, workspace));
+    storage.failNotes = true;
+    bool? result;
+    try {
+      result = await EnrichAnswersFlow(host).rejectEnrichTag('daily/a.typ', 'design');
+    } catch (_) {
+      // A refused write may propagate the storage error.
+    }
+    expect(result, isNot(true));
+    expect(host.answers, isEmpty);
   });
 
   testWidgets('a skipped line stays skipped while its line is there', (

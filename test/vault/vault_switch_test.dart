@@ -3,6 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:anthorum/write_turns.dart';
+import 'package:anthorum/app_mobile/paper_page.dart';
+import 'package:anthorum_ui/error_text.dart' show OtherVaultOpen;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/database/anthorum_database.dart';
@@ -57,6 +59,16 @@ void main() {
     await until(() => controller.index != null, 'index: ${controller.status}');
     await controller.refreshIndex(always: true);
   }
+
+  test('a PDF cannot create a page in another vault', () async {
+    await opened(await vault('one'));
+    final original = controller.vault!;
+    await opened(await vault('two'));
+    await expectLater(
+      createPaperPage(controller, original, 'files/example.pdf'),
+      throwsA(isA<OtherVaultOpen>()),
+    );
+  });
 
   test('typing keeps the hourly calendar refresh; closing ends it', () async {
     await opened(await vault('one'));

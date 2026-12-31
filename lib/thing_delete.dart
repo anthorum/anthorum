@@ -11,6 +11,7 @@ import 'package:anthorum_core/models.dart';
 import 'package:anthorum_core/unnamed_files.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 
+import 'nextcloud_sync.dart' show NextcloudSync;
 import 'nextcloud_sync/conflict_merge.dart';
 import 'removed_by_hand.dart';
 import 'thing_bin.dart';
@@ -143,6 +144,10 @@ class RemovedThing {
   }) async {
     final storage = vault.storage;
     final failed = <String>[];
+    await NextcloudSync.expectBack(vault, [
+      for (final path in only ?? paths)
+        if (!await storage.exists(path)) path,
+    ]);
     for (final path in only ?? paths) {
       try {
         await inWriteTurn(storage, path, () async {

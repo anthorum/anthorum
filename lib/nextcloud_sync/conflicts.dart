@@ -37,14 +37,17 @@ extension _SyncConflicts on NextcloudSync {
     _recordLocalContentChange(path);
   });
 
+  /// Keeps this device's copy of [path] in Older versions. The app's own files
+  /// in `_system/` only when a person was [asked] and chose the other copy.
   Future<void> _snapshotBeforeReplacement(
     VaultStorage storage,
     String path, {
     SyncCursor? previous,
+    bool asked = false,
   }) async {
     _requireLocalReplacementAllowed(path);
     if (isMachineRevisionPath(path) ||
-        path.startsWith('_system/') ||
+        !asked && path.startsWith('_system/') ||
         !await storage.exists(path)) {
       return;
     }

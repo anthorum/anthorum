@@ -39,7 +39,11 @@ class SyncDashboardData {
     this.cloudVia,
     this.liveOn,
     this.reviews = const [],
+    this.waiting = 0,
   });
+
+  /// Pages that wait for a paired device ([SyncStatusKind.waitsForDevice]).
+  final int waiting;
 
   /// Big syncs that wait until the person has seen what they would do.
   final List<SyncReview> reviews;
@@ -476,6 +480,7 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                     error: value.error,
                     conflicts: value.conflicts.length,
                     reviews: value.reviews.length,
+                    waiting: value.waiting,
                     onBigSync: value.reviews.isEmpty || widget.onBigSync == null
                         ? null
                         : () => unawaited(
@@ -782,6 +787,7 @@ class SyncIconButton extends StatefulWidget {
     required this.onPressed,
     this.pairedDevices = 0,
     this.reviews = 0,
+    this.waiting = 0,
     this.showLabel = false,
     this.saved,
     this.waitingForServer = false,
@@ -795,6 +801,7 @@ class SyncIconButton extends StatefulWidget {
 
   /// Big syncs that wait for the person.
   final int reviews;
+  final int waiting;
 
   /// Wide windows: the state as words beside the icon, not only a tooltip.
   final bool showLabel;
@@ -866,12 +873,13 @@ class _SyncIconButtonState extends State<SyncIconButton> {
       result: w.result,
       pairedDevices: w.pairedDevices,
       reviews: w.reviews,
+      waiting: w.waiting,
     );
     // The name says the state and what a tap does, so a screen reader or a
     // long press tells more than the icon (persona roles 2026-12-16).
     final label = _unreachable
         ? 'Still trying to connect…'
-        : syncStatusTitle(kind, conflicts: w.conflicts);
+        : syncStatusTitle(kind, conflicts: w.conflicts, waiting: w.waiting);
     // Nothing is shared or synced: no mark. A tick in a circle was taken for
     // the tasks by every newcomer (NU.14). A wide window still says Saved.
     if (kind == SyncStatusKind.notConfigured) {
@@ -899,6 +907,7 @@ class _SyncIconButtonState extends State<SyncIconButton> {
       SyncStatusKind.syncing => AppIcons.syncBusy,
       SyncStatusKind.paused => AppIcons.syncPaused,
       SyncStatusKind.review || SyncStatusKind.conflicts => AppIcons.warning,
+      SyncStatusKind.waitsForDevice => AppIcons.queued,
       SyncStatusKind.ready => AppIcons.syncReady,
       SyncStatusKind.upToDate || SyncStatusKind.synced => AppIcons.syncOk,
     };
@@ -908,7 +917,7 @@ class _SyncIconButtonState extends State<SyncIconButton> {
     if (w.showLabel) {
       final where = _unreachable
           ? 'Still trying to connect…'
-          : syncStatusBadge(kind, conflicts: w.conflicts);
+          : syncStatusBadge(kind, conflicts: w.conflicts, waiting: w.waiting);
       final text = switch (w.saved) {
         null => where,
         true => 'Saved · $where',
@@ -1033,6 +1042,7 @@ class _SyncStatusCard extends StatelessWidget {
     required this.onReview,
     this.pairedDevices = 0,
     this.reviews = 0,
+    this.waiting = 0,
     this.onBigSync,
     this.onDevices,
     this.cloudElsewhere,
@@ -1044,6 +1054,7 @@ class _SyncStatusCard extends StatelessWidget {
 
   final int pairedDevices;
   final int reviews;
+  final int waiting;
   final VoidCallback? onBigSync;
 
   /// The device that has Nextcloud for this vault when this one does not.
@@ -1093,6 +1104,7 @@ class _SyncStatusCard extends StatelessWidget {
       result: result,
       pairedDevices: pairedDevices,
       reviews: reviews,
+      waiting: waiting,
     );
     final icon = switch (kind) {
       SyncStatusKind.vaultClosed => AppIcons.folder,
@@ -1103,10 +1115,11 @@ class _SyncStatusCard extends StatelessWidget {
       SyncStatusKind.syncing => AppIcons.syncBusy,
       SyncStatusKind.paused => AppIcons.syncPaused,
       SyncStatusKind.review || SyncStatusKind.conflicts => AppIcons.warning,
+      SyncStatusKind.waitsForDevice => AppIcons.queued,
       SyncStatusKind.ready => AppIcons.syncReady,
       SyncStatusKind.upToDate || SyncStatusKind.synced => AppIcons.syncOk,
     };
-    final title = syncStatusTitle(kind, conflicts: conflicts);
+    final title = syncStatusTitle(kind, conflicts: conflicts, waiting: waiting);
     final subtitle = switch (kind) {
       SyncStatusKind.vaultClosed =>
         error ?? 'Choose a vault folder before syncing.',
@@ -1125,6 +1138,9 @@ class _SyncStatusCard extends StatelessWidget {
         'Many files would change. Nothing moves until you choose.',
       SyncStatusKind.conflicts =>
         'Everything else keeps syncing. Your files are safe.',
+      SyncStatusKind.waitsForDevice =>
+        'Another text is on the server. After a day without the device, or '
+            'when you type there, you choose.',
       SyncStatusKind.ready => 'No sync has completed in this session.',
       SyncStatusKind.upToDate => _lastChecked,
       SyncStatusKind.synced =>
@@ -1139,7 +1155,8 @@ class _SyncStatusCard extends StatelessWidget {
       SyncStatusKind.syncing => colors.secondaryContainer,
       SyncStatusKind.paused => colors.errorContainer,
       SyncStatusKind.review ||
-      SyncStatusKind.conflicts => colors.tertiaryContainer,
+      SyncStatusKind.conflicts ||
+      SyncStatusKind.waitsForDevice => colors.tertiaryContainer,
       SyncStatusKind.ready ||
       SyncStatusKind.upToDate ||
       SyncStatusKind.synced => colors.primaryContainer,
@@ -1149,7 +1166,7 @@ class _SyncStatusCard extends StatelessWidget {
     final choose = kind == SyncStatusKind.paused && conflicts > 0;
     final action = syncStatusAction(choose ? SyncStatusKind.conflicts : kind);
     final onAction = switch (kind) {
-      SyncStatusKind.devicesOnly => onDevices,
+      SyncStatusKind.devicesOnly || SyncStatusKind.waitsForDevice => onDevices,
       SyncStatusKind.paused => choose ? onReview : onSync,
       SyncStatusKind.review => onBigSync,
       SyncStatusKind.conflicts => onReview,

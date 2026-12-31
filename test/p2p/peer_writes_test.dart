@@ -18,6 +18,23 @@ void main() {
     ]);
   });
 
+  test('failed writes are retried with the next burst', () async {
+    final taken = <Set<String>>[];
+    final writes = PeerWrites((paths) async {
+      taken.add(paths);
+      if (taken.length == 1) throw StateError('failed');
+    });
+    writes.add('notes/a.typ');
+    await Future<void>.delayed(
+      PeerWrites.settle + const Duration(milliseconds: 100),
+    );
+    writes.add('notes/b.typ');
+    await Future<void>.delayed(
+      PeerWrites.settle + const Duration(milliseconds: 100),
+    );
+    expect(taken.last, {'notes/a.typ', 'notes/b.typ'});
+  });
+
   test('a closing vault takes nothing', () async {
     final taken = <Set<String>>[];
     PeerWrites((paths) async => taken.add(paths))

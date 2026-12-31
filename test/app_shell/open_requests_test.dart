@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/open_requests.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   test('open requests keep each path once and skip flags', () async {
     final requests = OpenRequests.instance;
     requests.take();
@@ -18,6 +19,13 @@ void main() {
     expect(fired, 1);
     expect(requests.take(), ['/a/Family.anthorumshare']);
     expect(requests.take(), isEmpty);
+  });
+
+  test('startup accepts group bundles', () async {
+    final requests = OpenRequests.instance;
+    requests.take();
+    await requests.start(['/tmp/group.ANTHORUMSYNC', '--flag']);
+    expect(requests.take(), ['/tmp/group.ANTHORUMSYNC']);
   });
 
   test('the Windows inbox sits under LOCALAPPDATA', () {

@@ -145,12 +145,12 @@ class GroupFlow extends HomeFlow<GroupHost> {
     if (!await saveToLeave() || !context.mounted) return;
     await guarded(context, 'end ${space.name}', () async {
       final at = DateTime.now();
-      _toldEnded = v;
       if (forEveryone) {
         await endGroupSpace(v.markedStorage, now: at);
       } else {
         await markGroupLeft(v.markedStorage, me, now: at);
       }
+      _toldEnded = v;
       if (!context.mounted) return null;
       final waiting = await withProgress(
         context,

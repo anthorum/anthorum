@@ -98,6 +98,8 @@ class Learned extends ChangeNotifier {
   List<LearnedRow>? rows;
   Object? error;
   bool _disposed = false;
+  int _revision = 0;
+  int _actions = 0;
 
   @override
   void dispose() {
@@ -116,17 +118,31 @@ class Learned extends ChangeNotifier {
     }
   }
 
+  void beginAction() {
+    _actions++;
+    _revision++;
+  }
+
+  void endAction() {
+    _actions--;
+    if (_actions == 0) unawaited(load());
+  }
+
   void remove(LearnedRow row) {
+    _revision++;
     rows!.remove(row);
     _changed();
   }
 
   void putBack(LearnedRow row, int at) {
+    _revision++;
     rows!.insert(at.clamp(0, rows!.length), row);
     _changed();
   }
 
   Future<void> load() async {
+    if (_actions != 0) return;
+    final revision = ++_revision;
     final storage = _workspace.vault?.storage;
     final index = _workspace.index;
     if (storage == null || index == null) return;
@@ -145,13 +161,16 @@ class Learned extends ChangeNotifier {
         accepted: true,
         // Undoing a page that was made on request would leave it empty.
       ).where((r) => r.detector != 'create-page' && r.edits.isNotEmpty);
-      rows = [
+      final loaded = [
         for (final record in repairs) _repair(record),
         for (final more in did) ...await more(),
         for (final lesson in lessons) _lesson(lesson),
         for (final fact in facts) _fact(fact, held.contains(fact.id)),
       ];
+      if (revision != _revision) return;
+      rows = loaded;
     } on Object catch (failure) {
+      if (revision != _revision) return;
       error = failure;
     }
     _changed();
@@ -278,6 +297,7 @@ Future<void> _takeBack(
   }
 
   final at = learned.rows!.indexOf(row);
+  learned.beginAction();
   learned.remove(row);
   try {
     final problem = await row.takeBack();
@@ -290,6 +310,8 @@ Future<void> _takeBack(
     learned.putBack(row, at);
     showError(messenger, 'save this', error, stack: stack);
     return;
+  } finally {
+    learned.endAction();
   }
   final restore = row.restore;
   if (restore == null) {
@@ -305,11 +327,14 @@ Future<void> _takeBack(
         ? 'Forgotten. Links in your pages stay'
         : 'Forgotten',
     () async {
+      learned.beginAction();
       try {
         await restore();
         learned.putBack(row, at);
       } on Object catch (error, stack) {
         showError(messenger, 'save this', error, stack: stack);
+      } finally {
+        learned.endAction();
       }
     },
   );

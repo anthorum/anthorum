@@ -947,6 +947,7 @@ extension _HomePanes on _HomeScreenState {
         desktopManaged: desktopManaged,
         error: syncError,
         conflicts: syncConflicts.length,
+        waiting: workspace.pagesWaiting,
         result: lastSync,
         pairedDevices: _p2p.pairedDeviceCount,
         reviews: workspace.syncReviews.length,

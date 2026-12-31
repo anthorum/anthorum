@@ -209,11 +209,13 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
                           syncing: workspace.syncing,
                           error: workspace.syncError,
                           conflicts: workspace.syncConflicts.length,
+                          waiting: workspace.pagesWaiting,
                           result: workspace.lastSync,
                           pairedDevices: home.pairedDeviceCount,
                           reviews: workspace.syncReviews.length,
                         ),
                         conflicts: workspace.syncConflicts.length,
+                        waiting: workspace.pagesWaiting,
                       );
                 return SettingsSheet(
                   entries: settingsSearchEntries,

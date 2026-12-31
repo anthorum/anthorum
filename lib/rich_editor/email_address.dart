@@ -20,4 +20,4 @@ bool isEmailLocalChar(int c) =>
 
 /// The Typst source for a bare email rendered as a clickable mailto link chip.
 String mailtoLinkSource(String address) =>
-    '#link("mailto:$address")[${address.replaceAll('@', r'\@')}]';
+    '#link("mailto:${address.replaceAll('%', '%25')}")[${address.replaceAll('@', r'\@')}]';

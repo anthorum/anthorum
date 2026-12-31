@@ -74,6 +74,7 @@ Map<String, String> _lineKeys(NoteRef note) {
     }
 
     if (fields.contains(name) || !values.every(readsBack)) continue;
+    if (value is List && detailValue(name, values) is! List) continue;
     if (keys.containsKey(name)) twice.add(name);
     keys[name] = key;
   }

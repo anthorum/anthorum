@@ -166,6 +166,27 @@ void main() {
     expect(await f.storage.readText('notes/a.typ'), before);
   });
 
+  test('failed save keeps a page editable after role changes', () async {
+    final f = await _fixture({'notes/a.typ': 'x'});
+    addTearDown(f.close);
+    await createGroupSpace(
+      f.storage,
+      const GroupSpace(
+        id: 'trip-1', name: 'Trip', rolesAt: 1,
+        members: [GroupMember(id: 'ana', name: 'Ana', role: GroupRole.read, knowsRoles: true)],
+      ),
+    );
+    await writeGroupMe(f.storage, 'ana');
+    f.controller
+      ..note = 'notes'
+      ..source = ''
+      ..edit('last words');
+    await f.controller.reloadGroupRole();
+    expect(f.controller.groupReadOnly, isFalse);
+    expect(f.controller.dirty, isTrue);
+    expect(f.controller.source, 'last words');
+  });
+
   test('throttles for 15 minutes, then runs again', () async {
     final f = await _fixture({'notes/a.typ': 'x #tylog.ref-note("")[kept] y'});
     addTearDown(f.close);

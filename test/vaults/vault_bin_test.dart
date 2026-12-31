@@ -76,6 +76,15 @@ void main() {
     expect(await timed().list(), isEmpty);
   });
 
+  test('purge keeps a vault still listed by id', () async {
+    final gone = await timed().remove(registry, trip);
+    final interrupted = VaultRegistry(File('${root.path}/vaults.json'), [trip], 'trip');
+    now = now.add(const Duration(days: 31));
+    expect(await timed().purge(interrupted), 0);
+    expect(Directory(gone!.to).existsSync(), isTrue);
+    expect(await timed().list(), hasLength(1));
+  });
+
   test('a clock that went backwards removes nothing', () async {
     final gone = await timed().remove(registry, trip);
     now = now.add(const Duration(days: 10));

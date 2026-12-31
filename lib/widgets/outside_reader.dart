@@ -85,11 +85,11 @@ class _OutsideReaderScreenState extends State<OutsideReaderScreen> {
     const damaged =
         'The file may be damaged or not complete. Get it again '
         'where it came from.';
-    if (file.isPdf) {
-      final ok = await outsidePdfCheck(file.bytes);
-      return (book: null, problem: ok ? null : damaged);
-    }
     try {
+      if (file.isPdf) {
+        final ok = await outsidePdfCheck(file.bytes);
+        return (book: null, problem: ok ? null : damaged);
+      }
       return (book: await _readBook(file.bytes, file.name), problem: null);
     } on BookProblem catch (problem) {
       return (book: null, problem: problem.message);

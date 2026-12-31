@@ -275,6 +275,8 @@ extension _PathSync on NextcloudSync {
     required bool allowLocalDeletes,
     required RemoteArchiveSnapshot? archive,
     required List<ServerStep> steps,
+    // The person chose to put this file back where it is missing.
+    required bool putBack,
   }) async {
     final localExists = localStat != null;
     final remoteExists = remoteFile != null;
@@ -354,6 +356,7 @@ extension _PathSync on NextcloudSync {
           path: path,
           action: SyncAction.skip,
           reason: _waitsForFastLine,
+          leftDifferent: true,
           localMillis: localStat?.modified?.millisecondsSinceEpoch,
           remoteMillis: remoteTime?.millisecondsSinceEpoch,
         ),
@@ -672,6 +675,7 @@ extension _PathSync on NextcloudSync {
     // the device that replaced it there.
     final byServer =
         config.isPeer &&
+            !putBack &&
             !stateRecovered &&
             initialMode == null &&
             unresolvedConflict == null &&
@@ -1115,6 +1119,7 @@ extension _PathSync on NextcloudSync {
               local: await ours(),
               remote: await theirs(),
               path: path,
+              neverSynced: previous == null,
               // The text both sides last agreed on, when this device kept
               // it: a line one side deleted since then stays deleted.
               base: previous?.localSha256 == null
@@ -1604,6 +1609,10 @@ extension _PathSync on NextcloudSync {
         path: path,
         action: action,
         reason: reason,
+        leftDifferent:
+            leaveCursor ||
+            action == SyncAction.conflict ||
+            reason == 'unresolved-conflict',
         localMillis: nextLocal?.modified?.millisecondsSinceEpoch,
         remoteMillis: nextRemote?.millisecondsSinceEpoch,
       ),
@@ -2030,14 +2039,22 @@ extension _PathSync on NextcloudSync {
 
 /// A copy both sides changed, merged where the file type has a safe rule:
 /// notes that only gained lines, and the files the app itself keeps
-/// ([_mergeAppState]).
+/// ([_mergeAppState]). [neverSynced]: the two sides never held the same text. A
+/// page that came by download has no [base] either, but it is one page.
 Future<Uint8List?> _mergeBothChanged({
   required List<int> local,
   required List<int> remote,
   required String path,
   List<int>? base,
+  bool neverSynced = false,
 }) async {
-  final sides = (local: local, remote: remote, path: path, base: base);
+  final sides = (
+    local: local,
+    remote: remote,
+    path: path,
+    base: base,
+    neverSynced: neverSynced,
+  );
   // Comparing long notes line by line is felt as a stutter while typing; for a
   // short one the other isolate costs more than the work.
   return local.length + remote.length < 64 * 1024
@@ -2046,7 +2063,14 @@ Future<Uint8List?> _mergeBothChanged({
 }
 
 Uint8List? _mergeSides(
-  ({List<int> local, List<int> remote, String path, List<int>? base}) sides,
+  ({
+    List<int> local,
+    List<int> remote,
+    String path,
+    List<int>? base,
+    bool neverSynced,
+  })
+  sides,
 ) =>
     // Before the lines: two lists joined by line are no JSON any more.
     (sides.path == groupSpacePath
@@ -2058,7 +2082,7 @@ Uint8List? _mergeSides(
       path: sides.path,
       base: sides.base,
     ) ??
-    (sides.base == null
+    (sides.neverSynced
         ? joinDayPages(
             local: sides.local,
             remote: sides.remote,

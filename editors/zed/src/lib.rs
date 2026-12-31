@@ -87,6 +87,9 @@ fn downloaded(id: &LanguageServerId) -> Result<String> {
             fs::remove_dir_all(&folder).ok();
             fs::rename(part, &folder).map_err(|e| format!("{folder}: {e}"))?;
         }
+        if !is_file(&file) {
+            return Err(format!("Server executable is missing: {file}"));
+        }
         for old in folders().iter().filter(|name| **name != folder) {
             fs::remove_dir_all(old).ok();
         }

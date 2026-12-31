@@ -23,6 +23,25 @@ import 'support/home.dart';
 void main() {
   FlutterLocalNotificationsPlatform.instance = NoNotifications();
 
+  testWidgets('edit during clean save does not write stale text', (tester) async {
+    final storage = DelayedStorage();
+    await tester.pumpWidget(const MaterialApp(home: HomeScreen(startup: emptyStartup)));
+    await tester.pumpAndSettle();
+    final dynamic home = tester.state(find.byType(HomeScreen));
+    home.workspace.vault = Vault.withStorage(storage);
+    home.workspace.replaceNote('notes/missing.typ', 'old');
+    final gate = Completer<void>();
+    storage.existsGate = gate.future;
+    storage.gateNextExists = true;
+    final Future<bool> saving = home.workspace.save(syncAfter: false);
+    await tester.pump();
+    home.workspace.edit('new');
+    gate.complete();
+    await tester.pump();
+    expect(await saving, isFalse);
+    expect(await storage.exists('notes/missing.typ'), isFalse);
+  });
+
   testWidgets('transient workspace status leaves editor bounds unchanged', (
     tester,
   ) async {
