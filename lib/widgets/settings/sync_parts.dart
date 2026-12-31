@@ -202,6 +202,7 @@ class SyncCard extends StatelessWidget {
 }
 
 IconData attentionIcon(SyncAttentionKind kind) => switch (kind) {
+  SyncAttentionKind.bigSync => AppIcons.warning,
   SyncAttentionKind.conflicts => Icons.call_split,
   SyncAttentionKind.failed => AppIcons.syncPaused,
   SyncAttentionKind.offer => Icons.move_to_inbox_outlined,

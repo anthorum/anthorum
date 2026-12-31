@@ -7,6 +7,7 @@ import 'package:anthorum_core/maintenance.dart';
 import 'package:anthorum_core/storage.dart' show readVaultFormat, vaultFormat;
 
 import 'nextcloud_sync.dart';
+import 'sync_review.dart';
 import 'scanner.dart';
 import 'vault.dart';
 import 'vault_lock.dart';
@@ -185,6 +186,8 @@ Future<void> _runOnce(DateTime deadline) async {
     } finally {
       inspector?.dispose();
     }
+  } on SyncNeedsReview {
+    // No file moved. The app shows the list when it is opened.
   } on SyncCancelled {
     // Sync saved a partial checkpoint; the UI will resume it.
   } on IndexBuildCancelled {
