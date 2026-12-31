@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:anthorum/diagnostics/error_reports.dart';
 import 'package:anthorum/diagnostics/report_queue.dart';
 import 'package:anthorum/diagnostics/report_text.dart';
+import 'package:anthorum/vault_service.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -247,6 +248,29 @@ Dear diary (package:anthorum/top-secret-token.dart:1:1)
     reports.started('today-readable', 80500);
     await reports.sendNow();
     expect(server.kinds, ['daily']);
+  });
+
+  test('a failed background sync is reported at the next start', () async {
+    Future<void> fail() => recordBackgroundFailure(
+      support,
+      StateError(_private.join(' ')),
+      StackTrace.current,
+    );
+
+    // Not agreed yet: only the log on the device has it.
+    await fail();
+    final first = await open(answer: true);
+    await first.sendNow();
+    expect(server.kinds, isNot(contains(doing('background sync'))));
+    expect(await onDisk(), contains('background sync'));
+
+    await fail();
+    final next = await open();
+    await next.sendNow();
+    expect(server.kinds, contains(doing('background sync')));
+    for (final word in _private) {
+      expect(server.bodies.join(), isNot(contains(word)), reason: word);
+    }
   });
 
   test('the link of a Nextcloud folder is understood', () {

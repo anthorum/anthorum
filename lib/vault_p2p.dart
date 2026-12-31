@@ -5,6 +5,7 @@ import 'nextcloud_sync.dart' show NextcloudConfig;
 import 'p2p/live_share.dart';
 import 'p2p/p2p_service.dart';
 import 'p2p/peer_entry.dart';
+import 'p2p/sync_overview.dart';
 import 'sync_notices.dart' show SyncActivity;
 import 'vault.dart';
 import 'vault_registry.dart';
@@ -48,6 +49,23 @@ P2pService vaultP2pService(
     reviewCount: reviewCount,
   );
 }
+
+/// [overview] with the last Nextcloud sync that the list of vaults keeps, so
+/// that a closed vault says it too. What the open vault knows itself wins.
+SyncOverview withKeptCloudTimes(
+  SyncOverview overview,
+  List<VaultEntry> entries,
+) => SyncOverview(
+  vaults: overview.vaults,
+  devices: overview.devices,
+  offers: overview.offers,
+  counted: overview.counted,
+  cloudSyncAt: {
+    for (final entry in entries)
+      if (entry.cloud?.isReady ?? false) entry.id: ?entry.cloudSyncedAt,
+    ...overview.cloudSyncAt,
+  },
+);
 
 /// Makes a vault in the app's storage for [offer] and pairs it with the device
 /// that offered it. The offer and its secret go only once the vault stands: a
