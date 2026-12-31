@@ -60,7 +60,11 @@ Map<String, Object?>? readMacCrash(String ips) {
       'frames': frames,
       'images': images,
     };
-  } catch (_) {
+  } on FormatException {
+    return null;
+  } on TypeError {
+    return null;
+  } on RangeError {
     return null;
   }
 }
@@ -100,7 +104,7 @@ Future<List<Map<String, Object?>>> macCrashesSince(
       if (crashes.length == 3) break;
     }
     return crashes.reversed.toList();
-  } catch (_) {
+  } on FileSystemException {
     return [];
   }
 }
