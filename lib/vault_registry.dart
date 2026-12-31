@@ -946,10 +946,19 @@ class VaultRegistry {
     await save();
   }
 
+  final _cloudTimeSavedAt = <String, DateTime>{};
+
+  /// A sync ends every few seconds: the list goes to the disk for it at most
+  /// every five minutes, and with any other change.
   Future<void> setCloudSynced(String vaultId, DateTime at) async {
     final index = entries.indexWhere((item) => item.id == vaultId);
     if (index == -1) return;
     entries[index] = entries[index].copyWith(cloudSyncedAt: at);
+    final saved = _cloudTimeSavedAt[vaultId];
+    if (saved != null && at.difference(saved) < const Duration(minutes: 5)) {
+      return;
+    }
+    _cloudTimeSavedAt[vaultId] = at;
     await save();
   }
 

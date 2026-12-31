@@ -446,7 +446,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.65",
   text: "A vault's page says when Nextcloud last synced only for the open vault",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "later"),
 )
@@ -470,7 +470,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.68",
   text: "The page of a paired device stays old while it is open: after Resume it still shows the last seen time and...",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "later"),
 )
@@ -478,7 +478,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.69",
   text: "join-pages says \"save its details once\" for a page made by hand, but saving does not always help: say...",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "later"),
 )
@@ -558,7 +558,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.79",
   text: "One place for errors of Android's background sync: they reach no error report, only the app log (found...",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "later"),
 )
@@ -3289,7 +3289,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.35",
   text: "Updates on the computer: say clearly what was updated and when",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
   properties: (column: "later"),
 )
@@ -3638,7 +3638,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Large boards stay quick (whiteboard test 2026-12-24, faults 19 and 20",
   status: "todo",
   tags: ("g8",),
-  properties: (left: "partly built; left: the points of a stroke on one line in the file, then measure both targets; moving the view writes nothing and outlines are kept since 0.51.0", column: "later"),
+  properties: (left: "partly built; left: that board is 342 KB with real pen strokes, 0.9 MB before; measure the frame time; moving the view writes nothing and outlines are kept since 0.51.0", column: "later"),
 )
 
 #tylog.task(
@@ -3756,7 +3756,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "SL.14",
   text: "Pages that Typst can't compile are looked for while Anthorum is open too: that look runs only in anthorum...",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
   properties: (column: "later"),
 )
@@ -5652,9 +5652,9 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FV.7",
   text: "Family tree: surname filter lists wrong words",
-  status: "todo",
+  status: "done",
   tags: ("later",),
-  properties: (left: "partly built; left: kinship words and lone first names, such as the listed examples, can still show as surnames", column: "later"),
+  properties: (column: "later"),
 )
 
 === Course packs and showcase
@@ -5878,7 +5878,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.75",
   text: "Agent memory keeps a table when it edits a note",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
   properties: (column: "later"),
 )
