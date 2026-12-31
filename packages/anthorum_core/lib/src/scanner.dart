@@ -1146,7 +1146,7 @@ Future<bool> _heldHere(
   try {
     return scanNote(own, await storage.readText(own)).id ==
         scanNote(path, await storage.readText(path)).id;
-  } on Object {
+  } on Exception catch (_) {
     return true; // One of them can't be read now: the page here counts.
   }
 }

@@ -202,7 +202,7 @@ class LiveLink {
         _leftOut.add(socket);
         return;
       }
-    } catch (_) {
+    } on Exception catch (_) {
       // Nobody can say whether it counts.
       _drop(peerId, socket);
       return;
