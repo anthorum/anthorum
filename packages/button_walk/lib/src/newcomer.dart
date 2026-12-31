@@ -32,24 +32,46 @@ class NewcomerType {
   final Map<String, Object?> sees;
 }
 
-/// The role file: the kinds of people, and the jobs. The first kind is the one
-/// a run plays when none is named.
-({List<NewcomerType> types, List<NewcomerJob> jobs}) readNewcomer(File file) {
-  final yaml = loadYaml(file.readAsStringSync()) as YamlMap;
-  final frame = (yaml['player'] as String).trim();
+/// The kinds of people, and the jobs. The first kind is the one a run plays
+/// when none is named.
+///
+/// The jobs come from the app's file [jobs]; `player`, `steps` and `types` from
+/// the [shared] one. The app's file may have those three too: its `player` and
+/// `steps` count, its type replaces the shared one of the same id, others come
+/// last. `{app}` in what the player is told becomes [app].
+({List<NewcomerType> types, List<NewcomerJob> jobs}) readNewcomer(
+  File jobs, {
+  File? shared,
+  String app = 'the app',
+}) {
+  YamlMap read(File file) => loadYaml(file.readAsStringSync()) as YamlMap;
+  final own = read(jobs);
+  final base = shared == null ? null : read(shared);
+  final frame = ((own['player'] ?? base?['player']) as String).trim();
+  final steps = (own['steps'] ?? base?['steps']) as int?;
+  // A map keeps the place of a key that is written again.
+  final types = {
+    for (final yaml in [?base, own])
+      for (final type in yaml['types'] as YamlList? ?? const [])
+        (type as YamlMap)['id'] as String: type,
+  };
+  String named(String text) => text.replaceAll('{app}', app);
   return (
     types: [
-      for (final type in yaml['types'] as YamlList)
+      for (final MapEntry(key: id, value: type) in types.entries)
         NewcomerType(
-          type['id'] as String,
-          '$frame ${(type['how'] as String).trim()}',
-          type['steps'] as int? ?? yaml['steps'] as int,
+          id,
+          named('$frame ${(type['how'] as String).trim()}'),
+          type['steps'] as int? ?? steps!,
           {...?(type['sees'] as YamlMap?)}.cast<String, Object?>(),
         ),
     ],
     jobs: [
-      for (final job in yaml['jobs'] as YamlList)
-        NewcomerJob(job['id'] as String, (job['goal'] as String).trim()),
+      for (final job in own['jobs'] as YamlList)
+        NewcomerJob(
+          job['id'] as String,
+          named((job['goal'] as String).trim()),
+        ),
     ],
   );
 }
