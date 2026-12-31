@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:anthorum/app_mobile/project_vault_flow.dart';
 import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum/app_mobile/note_text.dart' show canDeletePage;
 import 'package:anthorum/thing_delete.dart' show canDeleteThing;
 import 'package:anthorum/things.dart';
 import 'package:anthorum/vault.dart';
@@ -216,6 +217,8 @@ void main() {
     expect(things.holds(stub), 'Project · in its own vault');
     // Deleting this page would leave the vault with no way back.
     expect(canDeleteThing(stub), isFalse);
+    expect(canDeletePage(stub), isFalse);
+    expect(canDeletePage(notes['ext/$id/$_roof']!), isFalse);
     // No place for a new page here: its pages are in its own vault.
     expect(things.groups, isEmpty);
 
@@ -236,6 +239,7 @@ void main() {
     expect(host.removed, ['Garden shed']);
     await tester.runAsync(() => workspace.refreshIndex(always: true));
     expect(ownVaultOf(page(_shed)), isNull);
+    expect(canDeletePage(page(_shed)), isTrue);
     expect(workspace.mounts, isEmpty);
     await tester.pumpAndSettle();
   });

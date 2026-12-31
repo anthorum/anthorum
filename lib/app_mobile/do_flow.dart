@@ -156,9 +156,10 @@ class DoFlow extends HomeFlow<DoHost> {
           .pageDelete:
         // Only on a page that is in front: never on one that is out of sight.
         final path = note;
+        final page = home.notes.where((n) => n.path == path).firstOrNull;
         if (home.mode == 'normal' &&
             path != null &&
-            (surface != .pageDelete || canDeletePage(path))) {
+            (surface != .pageDelete || page != null && canDeletePage(page))) {
           await home.runEntry(surface);
         } else {
           await _library(

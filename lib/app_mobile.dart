@@ -2979,7 +2979,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ?_vaults.firstPageItem(current),
       // Pages had no delete on the phone, only articles and screenshots did
       // (AU.4). Daily pages are kept.
-      if (current != null && canDeletePage(current.path))
+      if (current != null && canDeletePage(current))
         // Surface: pageDelete
         item(
           _ShellAction.deletePage,
