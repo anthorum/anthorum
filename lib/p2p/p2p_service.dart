@@ -10,7 +10,6 @@ import 'package:anthorum_core/anthorum_core.dart'
         GroupSide,
         groupDeviceId,
         groupSideOf,
-        groupSpacePath,
         listShareRecords,
         readDropResults,
         saveDrop,
@@ -33,6 +32,7 @@ import 'pairing_code.dart';
 import 'partial_files.dart';
 import 'pair_secrets.dart';
 import 'peer_entry.dart';
+import 'reader_guard.dart';
 import 'serial_runner.dart';
 import 'sync_confirm.dart';
 import 'sync_files.dart';
@@ -160,6 +160,9 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   late final LiveLink live = LiveLink(
     selfId: () => _nodeId,
     allowed: _livePeer,
+    // ponytail: reads the list for each change typed there; keep the answer
+    // for a moment if that ever shows on a slow folder.
+    mayEdit: (peerId) async => !await peerOnlyReads(vault.storage, peerId),
   );
   Future<void>? _dialing;
 
@@ -378,9 +381,8 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
         }
         return ok;
       },
-      mayWrite: (user, path) async =>
-          path == groupSpacePath ||
-          await groupSideOf(vault.storage, user) != GroupSide.theirsReads,
+      mayWrite: (user, _) async => !await peerOnlyReads(vault.storage, user),
+      mayPutPeople: (user, bytes) => mayPutPeople(vault.storage, user, bytes),
       onWritten: (path) {
         vault.restoreWriteMarkers(path, stale: true, pendingSync: true);
         onPeerWrote?.call(path);
@@ -637,6 +639,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     final recordBefore = before != null && await vault.storage.exists(record)
         ? await vault.storage.readBytes(record)
         : null;
+    final askedBefore = _asked[peer.nodeId];
     final entry = await _addPeer(peer.nodeId, peer.name, _secretFor(node));
     // Its side saves at the same time, so a first "no" means little. No
     // answer at all is no "no": the next sync asks again.
@@ -651,6 +654,9 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
         }
         await PairSecrets.write(_secretKey(peer.nodeId), secretBefore ?? '');
         _secrets[peer.nodeId] = secretBefore ?? '';
+        if (askedBefore != null) {
+          (_asked[peer.nodeId] ??= {}).addAll(askedBefore);
+        }
         await savePeers([
           for (final p in peers()) p.nodeId == peer.nodeId ? before : p,
         ]);

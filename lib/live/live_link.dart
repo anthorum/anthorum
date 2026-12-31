@@ -81,7 +81,7 @@ class LiveMessage {
 /// The live sockets to the other devices of one vault, one per device. It
 /// knows nothing about text.
 class LiveLink {
-  LiveLink({this.selfId, this.allowed});
+  LiveLink({this.selfId, this.allowed, this.mayEdit});
 
   /// The largest frame a device may send.
   static const maxBytes = 2 * 1024 * 1024;
@@ -93,11 +93,18 @@ class LiveLink {
   /// was removed or paused since it connected is closed.
   final bool Function(String peerId)? allowed;
 
+  /// Whether what is typed on a device counts here, asked for each change. One
+  /// whose person only reads a shared vault still gets what is typed here.
+  final Future<bool> Function(String peerId)? mayEdit;
+
   final _sockets = <String, ({WebSocket socket, bool dialed})>{};
   final _messages =
       StreamController<(String from, LiveMessage message)>.broadcast();
   final _changes = StreamController<Set<String>>.broadcast();
   bool _closed = false;
+
+  /// Sockets with a change that did not count.
+  final _leftOut = <WebSocket>{};
 
   /// Messages from other devices, with the sender's node id.
   Stream<(String from, LiveMessage message)> get messages => _messages.stream;
@@ -141,8 +148,14 @@ class LiveLink {
     _sockets[peerId] = (socket: socket, dialed: dialed);
     // A device that vanished without closing leaves [connected] too.
     socket.pingInterval = const Duration(seconds: 10);
-    socket.listen(
-      (frame) => _receive(peerId, socket, frame),
+    late final StreamSubscription<Object?> frames;
+    frames = socket.listen(
+      (frame) {
+        // What comes after it waits: the order counts.
+        if (_receive(peerId, socket, frame) case final asked?) {
+          frames.pause(asked);
+        }
+      },
       onError: (_) => _drop(peerId, socket),
       onDone: () => _drop(peerId, socket),
     );
@@ -153,27 +166,60 @@ class LiveLink {
     }
   }
 
-  void _receive(String peerId, WebSocket socket, Object? frame) {
+  /// Takes one frame in; a future when the answer of [mayEdit] comes first.
+  Future<void>? _receive(String peerId, WebSocket socket, Object? frame) {
     // A replaced socket may still deliver what was sent before it closed.
-    if (_closed) return;
+    if (_closed) return null;
     if (!(allowed?.call(peerId) ?? true) ||
         frame is! Uint8List ||
         frame.length > maxBytes) {
       _drop(peerId, socket);
-      return;
+      return null;
     }
     final LiveMessage message;
     try {
       message = LiveMessage.fromBytes(frame);
     } on FormatException {
       _drop(peerId, socket);
+      return null;
+    }
+    final may = mayEdit;
+    if (message.kind == 'update' && may != null) {
+      return _receiveEdit(peerId, socket, message, may);
+    }
+    _messages.add((peerId, message));
+    return null;
+  }
+
+  Future<void> _receiveEdit(
+    String peerId,
+    WebSocket socket,
+    LiveMessage message,
+    Future<bool> Function(String peerId) may,
+  ) async {
+    try {
+      if (!await may(peerId)) {
+        _leftOut.add(socket);
+        return;
+      }
+    } catch (_) {
+      // Nobody can say whether it counts.
+      _drop(peerId, socket);
       return;
     }
+    if (_leftOut.contains(socket)) {
+      // It may edit again, but its text has more than was taken here. A new
+      // connection compares the two texts first.
+      _drop(peerId, socket);
+      return;
+    }
+    if (_closed || !(allowed?.call(peerId) ?? true)) return;
     _messages.add((peerId, message));
   }
 
   void _drop(String peerId, WebSocket socket) {
     unawaited(socket.close());
+    _leftOut.remove(socket);
     if (!identical(_sockets[peerId]?.socket, socket)) return;
     _sockets.remove(peerId);
     if (!_closed) _changes.add(connected);
