@@ -308,16 +308,33 @@ class ProposalsFlow extends HomeFlow<ProposalsHost> {
     await workspace.batchMutations(() async {
       for (final MapEntry(key: path, value: old) in before.entries) {
         if (after[path] == null || after[path] == old) continue;
-        // The open page can hold words typed meanwhile.
-        final whole = path != note;
+        String unlinked(String text) {
+          final plain = withoutNewLinks(text, old, page.id);
+          return path == page.path
+              ? withoutOtherNames(plain, path, names)
+              : plain;
+        }
+
+        // Only a page in which nothing else changed while it was linked gets
+        // its older text back. The open page can hold words typed meanwhile.
+        final plain = withoutNewLinks(after[path]!, old, page.id);
+        final mine = path == page.path
+            ? withOtherNames(old, path, entity.surfaces)
+            : old;
+        final whole =
+            path != note &&
+            plain.endsWith(mine) &&
+            // The first link of a page brings the import line.
+            RegExp(
+              r'^(#import [^\n]*\s*)?$',
+            ).hasMatch(plain.substring(0, plain.length - mine.length));
         var done = false;
         final saved = await workspace.mutateNote(path, (current) {
           if (whole && current == after[path]) {
             done = true;
             return old;
           }
-          var text = withoutNewLinks(current, old, page.id);
-          if (path == page.path) text = withoutOtherNames(text, path, names);
+          final text = unlinked(current);
           done = text != current;
           return text;
         });

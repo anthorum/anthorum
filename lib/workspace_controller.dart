@@ -66,6 +66,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         aiSettingsFile,
         extensionSettingsPath,
         extensionsUsed,
+        groupSpacePath,
         switchedExtensions,
         applyInferredExtensions,
         mountsSettingsPath,
@@ -777,6 +778,9 @@ class WorkspaceController extends ChangeNotifier {
   /// Leaves the open page, which another device deleted or moved, for the
   /// path it has now, if it was only renamed. Null: it stays, empty.
   void Function(String path, String? movedTo)? onPageGone;
+
+  /// A sync brought another list of the people of the open shared vault.
+  void Function()? onGroupChanged;
 
   /// Closes the open page [path] when its file is gone and nothing was typed.
   /// An empty page in its place would be written there as a new one.

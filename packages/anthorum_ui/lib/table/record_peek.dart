@@ -428,6 +428,8 @@ String lockReasonText(String code) => switch (code) {
   'pack' => 'Installed pack',
   'openlabtwin' => 'Lab record',
   _ when code.startsWith('owner:') => 'Kept by ${code.substring(6)}',
+  // A sentence for the person, not a code.
+  _ when code.contains(' ') => code,
   _ => 'Read-only',
 };
 

@@ -1,6 +1,9 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:anthorum/page_requests.dart';
 import 'package:anthorum/scanner.dart';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault.dart';
@@ -182,5 +185,55 @@ void main() {
     await answer(other);
     expect(await storage.exists('notes/a.typ'), isTrue);
     expect(await storage.exists('notes/Delta.typ'), isFalse);
+  });
+
+  test('a join that was done before the app stopped is answered', () async {
+    final request = await ask(join);
+    await open();
+    expect((await answer(request)).ok, isTrue);
+    // The next app finds the claim, but no answer.
+    workspace.dispose();
+    await File(request.path.replaceFirst('.json', '.done')).delete();
+    await File(
+      request.path.replaceFirst('.json', '.running'),
+    ).writeAsString(jsonEncode(join.toJson()));
+    final kept = await storage.readText('notes/a.typ');
+    workspace = WorkspaceController(
+      taskScheduler: TaskScheduler(),
+      inspector: _LinkInspector(),
+      reconcileTasks: (_) async {},
+    );
+    await open();
+    final said = await answer(request);
+    expect(said.ok, isTrue, reason: said.message);
+    expect(said.path, 'notes/a.typ');
+    expect(await storage.readText('notes/a.typ'), kept);
+  });
+
+  test('watching that broke starts again', () async {
+    final before = PageRequests.firstPause;
+    PageRequests.firstPause = const Duration(milliseconds: 1);
+    addTearDown(() => PageRequests.firstPause = before);
+    final watches = <StreamController<FileSystemEvent>>[];
+    final requests = PageRequests(root, (
+      current: () => true,
+      refresh: () async {},
+      index: () => null,
+      readOnly: () async => true,
+      rename: (_, _) => throw UnimplementedError(),
+      join: (_, _) => throw UnimplementedError(),
+    ), watchFolder: (_) {
+      watches.add(StreamController());
+      return watches.last.stream;
+    });
+    addTearDown(requests.close);
+    requests.start(watch: true);
+    await requests.run();
+    // One arrives that nothing tells about.
+    final request = await ask(rename);
+    watches.single.addError(const FileSystemException('too many files'));
+    expect((await answer(request)).message, contains('only read'));
+    expect(watches, hasLength(2));
+    requests.close();
   });
 }

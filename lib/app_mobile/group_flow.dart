@@ -290,6 +290,8 @@ class GroupFlow extends HomeFlow<GroupHost> {
         opened.summary(space: peek.name, from: peek.from),
         duration: opened.joined ? const Duration(seconds: 10) : null,
       );
+      // The file can change who may edit, or say that the vault has ended.
+      unawaited(lookGroupEnded());
       return true;
     } catch (error) {
       if (!context.mounted) return false;

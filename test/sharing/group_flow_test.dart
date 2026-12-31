@@ -15,6 +15,9 @@ import 'package:anthorum_core/anthorum_core.dart'
         GroupSpace,
         GroupRole,
         VaultIndex,
+        buildGroupBundle,
+        peekGroupBundle,
+        setGroupRole,
         createGroupSpace,
         endGroupSpace,
         groupConflictsPath,
@@ -163,6 +166,78 @@ void main() {
     await tester.tap(find.text('Keep it'));
     await tester.pumpAndSettle();
     await notice;
+  });
+
+  testWidgets('a file of changes tells who may edit and that it ended', (
+    tester,
+  ) async {
+    const space = GroupSpace(
+      id: 'reading',
+      name: 'Reading group',
+      rolesAt: 1,
+      members: [
+        GroupMember(
+          id: 'oskar',
+          name: 'Oskar',
+          role: GroupRole.owner,
+          knowsRoles: true,
+        ),
+        GroupMember(id: 'ines', name: 'Ines', knowsRoles: true),
+      ],
+    );
+    final base = Directory.systemTemp.createTempSync('group_file');
+    addTearDown(() => deleteTempDir(base));
+    final storage = LocalVaultStorage(base);
+    final changes = (await tester.runAsync(() async {
+      final theirs = _Memory();
+      await createGroupSpace(theirs, space);
+      await createGroupSpace(storage, space);
+      await writeGroupMe(storage, 'ines');
+      await writeGroupMe(theirs, 'oskar');
+      await setGroupRole(theirs, 'ines', GroupRole.read, now: DateTime.now());
+      await endGroupSpace(theirs, now: DateTime.now());
+      return buildGroupBundle(theirs, memberId: 'oskar', now: DateTime.now());
+    }))!;
+    await tester.pumpWidget(MaterialApp(home: HomeScreen(startup: () async {})));
+    await tester.pumpAndSettle();
+    final dynamic home = tester.state(find.byType(HomeScreen));
+    final entry = VaultEntry(
+      id: 'reading',
+      name: 'Reading group',
+      path: base.path,
+      storageKind: 'app-local',
+    );
+    final registry = VaultRegistry(File('unused.json'), [entry], entry.id);
+    home.workspace.entry = entry;
+    home.workspace.vault = Vault.withStorage(storage);
+    final flow = GroupFlow(
+      _GroupHost(
+        tester.element(find.byType(Scaffold).first),
+        home.workspace,
+        registry,
+      ),
+    );
+    expect(home.workspace.groupReadOnly, isFalse);
+    expect(
+      await tester.runAsync(
+        () => flow.openGroupBytes(
+          registry,
+          changes.zip,
+          peekGroupBundle(changes.zip)!,
+        ),
+      ),
+      isTrue,
+    );
+    final ended = find.text('“Reading group” has ended');
+    for (var i = 0; i < 200 && ended.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(ended, findsOneWidget);
+    expect(home.workspace.groupReadOnly, isTrue);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('a kept copy is settled, and a failure is told', (tester) async {

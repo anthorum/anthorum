@@ -329,7 +329,7 @@ extension _NavigationFlow on _HomeScreenState {
     final entry = (await _addToNote.bibEntries())
         .where((e) => e.key == key)
         .firstOrNull;
-    if (!mounted) return;
+    if (!mounted || toldReader(context, workspace)) return;
     final create = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -385,7 +385,7 @@ extension _NavigationFlow on _HomeScreenState {
       if (mounted) showSnack(context, 'Opened existing page ${similar.title}');
       return;
     }
-    if (!mounted) return;
+    if (!mounted || toldReader(context, workspace)) return;
     var name = (label?.trim().isNotEmpty == true ? label! : target).trim();
     var kind = 'note';
     final create = await showDialog<bool>(
@@ -725,6 +725,8 @@ extension _NavigationFlow on _HomeScreenState {
   }
 
   Future<bool> _captureTimestamp() async {
+    // The line would stand on the screen and never be saved.
+    if (toldReader(context, workspace)) return false;
     if (vault == null && _vaultOpening) {
       // Tapped while start-up is still opening the vault: wait for it.
       await _vaultOpened.future.timeout(
@@ -940,6 +942,7 @@ extension _NavigationFlow on _HomeScreenState {
       await _openNote(existing, generation: generation);
       return;
     }
+    if (toldReader(context, workspace)) return;
     final result = await workspace.openOrCreatePage(title);
     await _openNote(result.path, generation: generation);
     if (mounted) {
@@ -956,7 +959,7 @@ extension _NavigationFlow on _HomeScreenState {
   }
 
   Future<void> _newPage({String kind = 'note'}) async {
-    if (_newPageInFlight) return;
+    if (_newPageInFlight || toldReader(context, workspace)) return;
     _newPageInFlight = true;
     final generation = ++_openGeneration;
     try {
@@ -1063,6 +1066,7 @@ extension _NavigationFlow on _HomeScreenState {
     final ix = index;
     final n = note;
     if (v == null || ix == null || n == null) return;
+    if (toldReader(context, workspace)) return;
     final path = n;
     final current = ix.notesByPath[path];
     if (current == null) {

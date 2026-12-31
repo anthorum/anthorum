@@ -64,18 +64,18 @@ Future<HealOutcome> applyHealRecord(
     if (result == null) stale = true;
     return result ?? c;
   });
-  if (stale) {
-    await _logged(append, [row.copyWith(status: 'outdated')]);
-    return HealOutcome.outdated;
-  }
-  if (!written) {
+  if (stale || !written) {
+    // Nothing was repaired: the row above must not keep it from being offered.
     await _logged(append, [
       row.copyWith(
-        status: 'reverted',
-        evidence: {...r.evidence, 'reason': 'write-failed'},
+        status: 'proposed',
+        evidence: {
+          ...r.evidence,
+          'reason': stale ? 'page-changed' : 'write-failed',
+        },
       ),
     ]);
-    return HealOutcome.failed;
+    return stale ? HealOutcome.outdated : HealOutcome.failed;
   }
   return HealOutcome.done;
 }
@@ -107,18 +107,16 @@ Future<HealOutcome> undoHealRecord(
     if (result == null) stale = true;
     return result ?? c;
   });
-  if (stale) {
-    await _logged(append, [row.copyWith(status: 'outdated')]);
-    return HealOutcome.outdated;
-  }
-  if (!written) {
+  if (stale || !written) {
+    // The repair is still on the page, so it can still be undone.
     await _logged(append, [
-      row.copyWith(
-        status: 'reverted',
-        evidence: {...r.evidence, 'reason': 'write-failed'},
+      r.copyWith(
+        status: r.status == 'proposed' ? 'accepted' : r.status,
+        at: row.at,
+        device: device,
       ),
     ]);
-    return HealOutcome.failed;
+    return stale ? HealOutcome.outdated : HealOutcome.failed;
   }
   return HealOutcome.done;
 }

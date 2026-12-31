@@ -61,6 +61,9 @@ class FlowHost
   NoteRef? made;
   final linkFaults = <String, Object>{};
   final unlinked = <String>{};
+
+  /// What happens to the vault before a link is made.
+  Future<void> Function()? beforeLink;
   Object? ledgerFault;
 
   @override
@@ -91,6 +94,7 @@ class FlowHost
     NoteRef target, {
     bool refresh = true,
   }) async {
+    await beforeLink?.call();
     if (linkFaults[path] case final fault?) throw fault;
     return !unlinked.contains(path);
   }

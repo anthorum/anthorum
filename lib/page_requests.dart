@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/error_text.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 /// What the open vault does for a request.
 typedef PageRequestHost = ({
@@ -23,13 +24,22 @@ typedef PageRequestHost = ({
 });
 
 class PageRequests {
-  PageRequests(this.root, this._host);
+  PageRequests(this.root, this._host, {this._watchFolder});
 
   final Directory root;
   final PageRequestHost _host;
+
+  /// Instead of the system's watching, in a test.
+  final Stream<FileSystemEvent> Function(Directory folder)? _watchFolder;
   StreamSubscription<FileSystemEvent>? _watched;
   bool _closed = false;
   bool _opening = true;
+  Timer? _again;
+
+  /// How long after the watching ended it starts again; longer each time.
+  @visibleForTesting
+  static Duration firstPause = const Duration(seconds: 1);
+  late Duration _pause = firstPause;
 
   /// One at a time, also across a vault that is closed and opened again.
   static Future<void> _tail = Future.value();
@@ -38,24 +48,49 @@ class PageRequests {
 
   /// Carries out what waits; with [watch] also what arrives from now on.
   void start({required bool watch}) {
-    if (watch) {
-      try {
-        _folder.createSync(recursive: true);
-        _watched = _folder.watch().listen((event) {
+    if (watch) _watch();
+    unawaited(run());
+  }
+
+  void _watch() {
+    try {
+      _folder.createSync(recursive: true);
+      _watched = (_watchFolder?.call(_folder) ?? _folder.watch()).listen(
+        (event) {
           final path = event is FileSystemMoveEvent
               ? event.destination ?? event.path
               : event.path;
           if (path.endsWith('.json')) unawaited(run());
-        }, onError: (Object _) {});
-      } on FileSystemException catch (error, stack) {
-        _record(error, stack);
-      }
+        },
+        onError: (Object error, StackTrace stack) {
+          _record(error, stack);
+          _watchAgain();
+        },
+        // The folder was deleted.
+        onDone: _watchAgain,
+        cancelOnError: true,
+      );
+    } on FileSystemException catch (error, stack) {
+      _record(error, stack);
+      _watchAgain();
     }
-    unawaited(run());
+  }
+
+  /// Also carries out what arrived while nothing watched.
+  void _watchAgain() {
+    _again?.cancel();
+    // Not in a vault that is gone: that would make its folder anew.
+    if (_closed || !root.existsSync()) return;
+    _again = Timer(_pause, () {
+      if (!root.existsSync()) return;
+      start(watch: true);
+    });
+    if (_pause < const Duration(minutes: 1)) _pause *= 2;
   }
 
   void close() {
     _closed = true;
+    _again?.cancel();
     unawaited(_watched?.cancel());
     _watched = null;
   }
@@ -140,6 +175,12 @@ class PageRequests {
         return (ok: true, message: 'Renamed', path: first.path);
       }
       return _host.rename(first.path, title);
+    }
+    // Joined already, but the app stopped before it could answer.
+    if (!notes.any((note) => note.id == request.removeId) &&
+        (await loadRedirects(LocalVaultStorage(root)))[request.removeId] ==
+            first.id) {
+      return (ok: true, message: 'Joined', path: first.path);
     }
     final other = await page(request.removeId!, request.removePath!);
     await _host.join(first.path, other.path);
