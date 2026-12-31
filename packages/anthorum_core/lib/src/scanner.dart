@@ -2314,20 +2314,25 @@ List<String> _commaNames(String value) => [
 ];
 
 /// [source] without the parents that [gone] names in its `part of::` lines, the
-/// ones [_detailLines] reads; a line left without a parent goes.
-String removeBodyPartOf(String source, bool Function(String parent) gone) =>
-    _removeBodyNames(source, const {'part_of'}, gone);
+/// ones [_detailLines] reads; a line left without a parent goes. [path] is the
+/// page's: it says which lines are read ([_detailsAtTopOnly]).
+String removeBodyPartOf(
+  String source,
+  bool Function(String parent) gone, {
+  String path = '',
+}) => _removeBodyNames(source, const {'part_of'}, gone, path);
 
 /// [source] without the names that [gone] picks in its lines called [keys].
 String _removeBodyNames(
   String source,
   Set<String> keys,
   bool Function(String name) gone,
+  String path,
 ) {
   final header = _noteHeader(source);
   final start = header?.end ?? 0;
   final lines = source.substring(start).split('\n');
-  final topOnly = _detailsAtTopOnly('', header?.source);
+  final topOnly = _detailsAtTopOnly(path, header?.source);
   // Last line first: removing one leaves the earlier indexes right.
   for (final (i, parsed) in _detailLines(
     lines,
@@ -2472,13 +2477,13 @@ const _oneTextDetails = {
 Object detailValue(String key, List<String> values) =>
     values.length == 1 || _oneTextDetails.contains(key) ? values.first : values;
 
-/// The names of the details typed in the body of [source].
-Set<String> bodyDetailKeys(String source) {
+/// The names of the details typed in the body of [source], the page at [path].
+Set<String> bodyDetailKeys(String source, {String path = ''}) {
   final header = _noteHeader(source);
   return {
     for (final (_, parsed) in _detailLines(
       source.substring(header?.end ?? 0).split('\n'),
-      topOnly: _detailsAtTopOnly('', header?.source),
+      topOnly: _detailsAtTopOnly(path, header?.source),
     ))
       parsed.key,
   };

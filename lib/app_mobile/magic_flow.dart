@@ -466,7 +466,11 @@ class MagicFlow extends HomeFlow<MagicHost> {
     }
     if (remove) {
       parents.removeWhere((item) => idOf(item) == parent);
-      updated = removeBodyPartOf(updated, (item) => idOf(item) == parent);
+      updated = removeBodyPartOf(
+        updated,
+        (item) => idOf(item) == parent,
+        path: path,
+      );
     } else if (!parents.any((item) => idOf(item) == parentId)) {
       parents.add(parentId);
     }

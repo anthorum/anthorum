@@ -2,7 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/metadata_lines.dart';
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum_core/anthorum_core.dart'
-    show partOfWritesLinks, replaceDetail, scanNote;
+    show
+        bodyDetailKeys,
+        partOfWritesLinks,
+        removeBodyAliases,
+        removeBodyPartOf,
+        replaceDetail,
+        scanNote;
 
 const _iade = NoteRef(
   id: '20260715-001621-iade',
@@ -301,6 +307,39 @@ void main() {
         scanNote('notes/ana.typ', out).outgoingLinks,
         containsAll(['Ada', 'bo']),
       );
+    });
+
+    test('a web link between words of a line stays a link', () {
+      const link = r'#link("https://example.org/a_b")[the \[old\] site]';
+      const source = '${header}contact:: see $link or #1\n\nText\n';
+      for (final (item, line) in [
+        ('see $link, #2', 'see $link, \\#2'),
+        (
+          '$link, #link("https://example.org") too',
+          '$link, #link("https://example.org") too',
+        ),
+        // One link alone, and one with markup in its text, which is only text.
+        (link, link),
+        ('a #link("x")[*b* [c]] d', r'a \#link("x")\[\*b\* \[c\]\] d'),
+      ]) {
+        expect(
+          replaceDetail(source, 'contact', item),
+          '${header}contact:: $line\n\nText\n',
+        );
+      }
+    });
+
+    test('a page saved from the web: only the lines that are read change', () {
+      const page =
+          '${header}phone:: 1\n\nFirst words.\n\ncity:: Porto\npart of:: Lab\n'
+          'alias:: Annie\n';
+      const path = 'articles/ana.typ';
+      final out = replaceDetail(page, 'city', 'Faro', path: path);
+      expect(out, endsWith(page.substring(header.length)));
+      expect(scanNote(path, out).properties['city'], 'Faro');
+      expect(bodyDetailKeys(page, path: path), {'phone'});
+      expect(removeBodyPartOf(page, (_) => true, path: path), page);
+      expect(removeBodyAliases(page, {'Annie'}, path: path), page);
     });
 
     test('a value that a line cannot hold goes to the header', () {

@@ -122,7 +122,7 @@ String editMetadataLines(
   final before = applyMetadataLines(note, metadataLines(note, notes), notes);
   final hasHeader = hasNoteHeader(source);
   // A detail typed in the text changes there: the header does not take it.
-  for (final key in bodyDetailKeys(source)) {
+  for (final key in bodyDetailKeys(source, path: note.path)) {
     if (key == 'part_of') continue;
     if (jsonEncode(after.properties[key]) ==
         jsonEncode(before.properties[key])) {
@@ -131,13 +131,20 @@ String editMetadataLines(
     }
     // The header holds another value, the one that is shown: only that changes.
     if (hasHeader && _headerDiffers(source, note.path, key)) continue;
-    final changed = replaceBodyDetail(source, key, after.properties[key]);
+    final changed = replaceBodyDetail(
+      source,
+      key,
+      after.properties[key],
+      path: note.path,
+    );
     if (changed == null) continue;
     source = changed;
     after.properties.remove(key);
   }
   final aliases = before.aliases.toSet().difference(after.aliases.toSet());
-  if (aliases.isNotEmpty) source = removeBodyAliases(source, aliases);
+  if (aliases.isNotEmpty) {
+    source = removeBodyAliases(source, aliases, path: note.path);
+  }
   final tags = before.tags.toSet().difference(after.tags.toSet());
   if (tags.isNotEmpty) source = removeBodyTags(source, tags);
   final resolve = partOfResolver(notes);
@@ -148,6 +155,7 @@ String editMetadataLines(
     source = removeBodyPartOf(
       source,
       (name) => parents.contains(name) || parents.contains(resolve(name)?.id),
+      path: note.path,
     );
   }
   if (!hasHeader) return replaceNoteHeader(source, after);

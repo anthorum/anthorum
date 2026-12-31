@@ -281,6 +281,7 @@ class EntityTableSource implements TableSource {
             source,
             column.name,
             value == removeProperty ? null : value,
+            path: path,
           );
         }
         // As the page reads it: a line in its text keeps less than was given.
