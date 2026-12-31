@@ -59,7 +59,6 @@
 "FAST.36": {"said": "52aaceef", "at": "8ca145d758b7", "near": ["packages/button_walk", "integration_test/every_button_test.dart"]},
 "FAST.40": {"said": "243a2339", "at": "8ca145d758b7", "near": ["packages/button_walk/lib/src/reviewer.dart"]},
 "FAST.72": {"said": "a5bfa76a", "at": "8ca145d758b7", "near": ["tool/mac_release.py", ".github/workflows/linux.yml", ".github/workflows/release.yml"]},
-"FAST.73": {"said": "6b8b5e89", "at": "8ca145d758b7", "near": ["tool/plan_check.py", "tool/release_check.py"]},
 "FAST.78": {"said": "44218aeb", "at": "8ca145d758b7", "near": ["tool/brief.py", "docs/mcp.md"]},
 "FR.1": {"said": "c784710c", "at": "8ca145d758b7", "near": ["design/screen_inventory.json", "design/figcraft/specs"]},
 "FT.3": {"said": "e9903c13", "at": "8ca145d758b7", "near": ["lib/widgets/vault_page.dart", "design/figcraft/specs"]},

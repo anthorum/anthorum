@@ -39,6 +39,7 @@ The vault board "Anthorum roadmap board" lists all planned work; `docs/plans/act
 
 ## Before you change things
 
+- Skills in `.claude/skills/<name>/SKILL.md`; read the file when your session does not list them. `ponytail` before you write code (the smallest complete change), `diagnosing-bugs` when a cause is not clear, `grill-me` only when the owner asks to be questioned. Where they come from: `docs/dev/skills.md`.
 - Tests: read `docs/dev/testing.md` before you write a widget test.
 - A script in `tool/` needs a caller (code, CI, a guide in `docs/`) or goes; a one-off is deleted once it has run.
 - New feature or tool: first compare GitHub tools that do it, check licences before copying, record what we took and left in a vault note. Not for bug fixes.

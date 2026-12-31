@@ -4295,7 +4295,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.16",
   text: "Before something new is built, the picky designer asks the owner one hard question at a time and saves the...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
   properties: (column: "later"),
 )
@@ -4843,9 +4843,9 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.73",
   text: "The plan checks itself against the app before each release (owner 2026-12-30: \"it must be automatic\"): the...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
-  properties: (left: "partly built; left: Open a pull request with the results automatically; the command currently asks a person to commit and open it", column: "later"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
