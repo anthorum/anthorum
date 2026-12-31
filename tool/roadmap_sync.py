@@ -31,6 +31,7 @@ import time
 import unicodedata
 from pathlib import Path
 
+import error_reports
 import helper_name
 import mac_workers
 import roadmap
@@ -573,6 +574,15 @@ def workers_note():
     return [said] if said else []
 
 
+def old_reports():
+    """Clears testers' error reports of more than 90 days. A failure never stops the sync."""
+    try:
+        gone = error_reports.tidy(error_reports.FOLDER)
+    except Exception as error:  # whatever it is, the roadmap goes on
+        return [f"old error reports not cleared: {error}"]
+    return [f"cleared {gone} old error reports"] if gone else []
+
+
 def tell(message):
     """A notification on the Mac."""
     script = f"display notification {json.dumps(message[:200], ensure_ascii=False)} with title \"Roadmap sync\""
@@ -604,7 +614,7 @@ def main(argv):
     except (Stop, RuntimeError) as error:
         said = stopped = str(error)
     if not args.dry_run:
-        notes = [*notes, *development_note(args.note), *workers_note()]
+        notes = [*notes, *development_note(args.note), *workers_note(), *old_reports()]
     now = time.strftime("%Y-%m-%d %H:%M")
     print(now, "STOPPED:" if stopped else "", said)
     for note in notes:

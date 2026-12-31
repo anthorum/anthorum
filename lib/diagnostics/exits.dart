@@ -54,7 +54,7 @@ Map<String, Object?> androidEnd(Map<String, Object?> end) {
     },
     'value': signal ?? '',
     'at': end['at'],
-    'frames': _frames(lines),
+    'frames': lines,
     'extra': {
       for (final key in const ['foreground', 'pssKb', 'rssKb', 'status'])
         key: ?end[key],
@@ -72,7 +72,7 @@ Map<String, Object?> macEnd(Map<String, Object?> crash) => {
     final String at => DateTime.parse(at).millisecondsSinceEpoch,
     _ => null,
   },
-  'frames': _frames(crash['frames']),
+  'frames': crash['frames'],
   if ((crash['version'], crash['build']) case (final version?, final build?))
     'version': '$version+$build',
   'extra': {
@@ -80,9 +80,3 @@ Map<String, Object?> macEnd(Map<String, Object?> crash) => {
       key: ?crash[key],
   },
 };
-
-// Sentry wants the newest call last.
-List<Map<String, Object?>> _frames(Object? lines) => [
-  for (final line in (lines as List? ?? const []).reversed)
-    {'function': '$line', 'in_app': '$line'.contains('anthorum')},
-];

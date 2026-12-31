@@ -48,7 +48,7 @@ import 'support/screen_compare.dart';
 
 /// A test version that may send, with one report already gone.
 class _Reports extends ErrorReports {
-  _Reports() : super(address: 'https://key@example.org/1');
+  _Reports() : super(link: 'https://example.org/s/abc');
 
   @override
   bool get on => true;

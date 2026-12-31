@@ -2,7 +2,7 @@ import 'package:anthorum/diagnostics/exits.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('an end told by Android becomes a report, the newest call last', () {
+  test('an end told by Android becomes a report', () {
     final end = androidEnd({
       'at': 5,
       'reason': 'crash_native',
@@ -18,10 +18,7 @@ void main() {
       (end['type'], end['value'], end['at']),
       ('NativeCrash', 'SIGSEGV SEGV_MAPERR', 5),
     );
-    expect(
-      [for (final f in end['frames']! as List) (f as Map)['function']],
-      ['libc.so +0x2', 'libanthorum.so +0x1 save'],
-    );
+    expect(end['frames'], ['libanthorum.so +0x1 save', 'libc.so +0x2']);
     expect(end['extra'], {'foreground': true, 'status': 11});
   });
 

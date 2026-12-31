@@ -34,18 +34,22 @@ A tester says yes once, then the app tells us by itself what went wrong. The cod
 
 Not seen: a crash of the native code on Windows, Linux and iOS says only `EndedWithoutClosing`, with the trail; an error in Android's background sync.
 
-## The address
+## Where they go
 
-The build secret `ANTHORUM_REPORTS_DSN` (GitHub > Settings > Secrets > Actions) reaches the release builds as a `--dart-define`. Without it a build never asks and never sends. To try it: `flutter run --dart-define=ANTHORUM_REPORTS_DSN=http://key@127.0.0.1:8000/1` with a small server of your own.
+Into one folder of our own Nextcloud, as one JSON file each. No other service is involved. The folder is shared by a link of the type "File request": who has the link can add a file, and can't list, read, change or delete one (tried with Nextcloud 32; it needs 29 or newer).
 
-The key inside only allows to send. Limits against misuse are set on the server.
+- The link is the build secret `ANTHORUM_REPORTS_LINK` (GitHub > Settings > Secrets > Actions), which reaches the release builds as a `--dart-define`. Without it a build never asks and never sends. A release built on the Mac needs it in the environment.
+- The link stands in the app, so a stranger could find it and add files. The folder belongs to a user of its own with a small quota, so nothing else can fill up, and what stands in a file is data, never an order. After misuse: delete the link, make a new one, change the secret. Older versions then keep their reports for 30 days and drop them.
+- The server is off, full or the link is gone: the reports wait on the device, up to 50 and up to 30 days.
 
-## Why our own sender
+`python3 tool/error_reports.py` on the Mac sums the folder up, `--show 1` prints a report. The roadmap job clears reports of more than 90 days, as the privacy page promises.
 
-Compared on 31 December 2026.
+## What we took from others
+
+Compared on 31 December 2026; ideas only, no code was copied.
 
 | | Taken | Left out |
 |---|---|---|
-| `sentry_flutter` (MIT) | the format of a report, the marks of a session, Android's own list of ends, the trail | the package: its reports of native crashes are made outside Dart, where our rules do not reach, and an error's words go along unless each case is stripped |
-| Sentry | the server, EU region: free for 5,000 errors a month, one person | |
-| Bugsink, GlitchTip | both take the same reports, so a change is one secret | the smaller free plan of GlitchTip (1,000); Bugsink has more (15,000) but no connection for an assistant that we found |
+| Sentry's Flutter library | the trail, a mark that a run did not end well, Android's own list of ends | the library: its reports of native crashes are made outside Dart, where our rules do not reach |
+| Hosted Sentry, Bugsink, GlitchTip | | a third party would hold the testers' data |
+| Bugsink or GlitchTip on a server of ours | the same trouble as one line, counted by testers | a server to run and update for a few testers; worth another look when there are hundreds |

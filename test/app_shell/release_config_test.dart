@@ -186,7 +186,7 @@ void main() {
         builds++;
         expect(
           build.group(0),
-          contains('--dart-define=ANTHORUM_REPORTS_DSN='),
+          contains('--dart-define=ANTHORUM_REPORTS_LINK='),
           reason: path,
         );
       }

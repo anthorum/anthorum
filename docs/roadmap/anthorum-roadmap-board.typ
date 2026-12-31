@@ -3402,7 +3402,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   scheduled: "2026-12-23",
   due: "2026-12-23",
   tags: ("g8",),
-  properties: (left: "built; left: the server's address as a build secret, and a report from a real phone", column: "later", 
+  properties: (left: "built; left: the folder's link as a build secret, and a report from a real phone", column: "later", 
     parent: "GP.1",
     "done-when": "After one yes on first launch, a crash, an error, a freeze, a failed sync and a slow start on a tester's phone each arrive by themselves with the last screens and buttons and the tester code, and hold no notes, typed text, file names or secrets",
   ),

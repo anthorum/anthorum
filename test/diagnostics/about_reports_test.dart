@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _Reports extends ErrorReports {
-  _Reports() : super(address: 'https://key@example.org/1');
+  _Reports() : super(link: 'https://example.org/s/abc');
 
   bool _on = false;
 
@@ -57,7 +57,7 @@ void main() {
   testWidgets('a build without an address shows nothing about reports', (
     tester,
   ) async {
-    await _pump(tester, ErrorReports(address: ''));
+    await _pump(tester, ErrorReports(link: ''));
     expect(find.byKey(toggle), findsNothing);
     expect(find.byKey(tile), findsNothing);
   });

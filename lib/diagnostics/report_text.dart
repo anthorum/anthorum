@@ -89,29 +89,22 @@ final _bareFrame = RegExp(
 );
 final _buildId = RegExp(r"^build_id: '([0-9a-f]+)'$");
 
-/// The places in the code, outermost first as Sentry wants them. A line that is
+/// The places in the code, the newest call first. A line that is
 /// not plainly a place in a package or in Dart is left out: a file of the
 /// computer the app was built on, say.
-({List<Map<String, Object?>> frames, String? buildId}) cleanStack(
-  StackTrace? stack,
-) {
-  final frames = <Map<String, Object?>>[];
+({List<String> frames, String? buildId}) cleanStack(StackTrace? stack) {
+  final frames = <String>[];
   String? buildId;
   for (final line in '${stack ?? ''}'.split('\n').take(120)) {
     if (_frame.firstMatch(line.trimRight()) case final m?) {
-      frames.add({
-        'function': m[1],
-        'filename': m[2],
-        if (m[3] != null) 'lineno': int.parse(m[3]!),
-        if (m[4] != null) 'colno': int.parse(m[4]!),
-        'in_app': m[2]!.startsWith('package:anthorum'),
-      });
+      final place = [m[2], ?m[3], ?m[4]].join(':');
+      frames.add('${m[1]} ($place)');
     } else if (_bareFrame.firstMatch(line.trimRight()) case final m?) {
       // A build without names in it (macOS): docs/crash-symbols.md.
-      frames.add({'function': m[1], 'in_app': true});
+      frames.add(m[1]!);
     } else if (_buildId.firstMatch(line.trim()) case final m?) {
       buildId = m[1];
     }
   }
-  return (frames: frames.take(60).toList().reversed.toList(), buildId: buildId);
+  return (frames: frames.take(60).toList(), buildId: buildId);
 }

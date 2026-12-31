@@ -12,17 +12,14 @@ import 'report_text.dart';
 class Trail {
   static const longest = 40;
 
-  final _steps = ListQueue<Map<String, Object?>>();
+  final _steps = ListQueue<String>();
   String _screen = '';
 
-  List<Map<String, Object?>> get steps => List.of(_steps);
+  List<String> get steps => List.of(_steps);
 
   void add(String category, String message) {
-    _steps.add({
-      'timestamp': DateTime.now().millisecondsSinceEpoch / 1000,
-      'category': category,
-      'message': message,
-    });
+    final time = DateTime.now().toUtc().toIso8601String().substring(11, 19);
+    _steps.add('$time $category $message');
     if (_steps.length > longest) _steps.removeFirst();
   }
 

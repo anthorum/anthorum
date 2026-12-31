@@ -39,7 +39,7 @@ A release build can send error reports once the person agreed (`lib/diagnostics/
 
 The same answers for each:
 
-- Collected: yes. Shared: no (Sentry stores it for us, as a service provider).
+- Collected: yes. Shared: no (it goes to our own server).
 - Processed ephemerally: no (kept up to 90 days).
 - Optional: the person chooses.
 - Purposes: App functionality, Analytics.

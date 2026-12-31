@@ -7,38 +7,38 @@ import 'dart:math' show max;
 import 'package:anthorum_core/storage.dart' show writeFileAtomic;
 import 'package:anthorum_ui/http_limits.dart';
 
-/// Where a report goes: the three parts of a Sentry address (DSN). Bugsink and
-/// GlitchTip take the same address and the same reports.
-class ReportAddress {
-  const ReportAddress._(this.uri, this.key);
+/// A folder of our Nextcloud that takes files from anyone who has its link and
+/// shows nothing back ("File request" in Nextcloud, with 29 or newer).
+class ReportFolder {
+  const ReportFolder._(this._uri);
 
-  /// Null when [dsn] is empty or not such an address.
-  static ReportAddress? parse(String dsn) {
-    final uri = Uri.tryParse(dsn);
-    if (uri == null || uri.userInfo.isEmpty || uri.pathSegments.isEmpty) {
+  /// Null when [link] is empty or not such a link: `https://<host>/s/<token>`.
+  static ReportFolder? parse(String link) {
+    final uri = Uri.tryParse(link.trim());
+    if (uri == null || !uri.isScheme('https') && uri.host != '127.0.0.1') {
       return null;
     }
-    final folders = uri.pathSegments.where((s) => s.isNotEmpty).toList();
-    if (folders.isEmpty || !uri.isScheme('https') && uri.host != '127.0.0.1') {
-      return null;
-    }
-    final project = folders.removeLast();
-    return ReportAddress._(
+    final parts = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+    if (parts.length < 2 || parts[parts.length - 2] != 's') return null;
+    final token = parts.removeLast();
+    parts.removeLast();
+    if (parts.lastOrNull == 'index.php') parts.removeLast();
+    return ReportFolder._(
       uri.replace(
-        userInfo: '',
-        pathSegments: [...folders, 'api', project, 'envelope', ''],
+        pathSegments: [...parts, 'public.php', 'dav', 'files', token],
       ),
-      uri.userInfo.split(':').first,
     );
   }
 
-  final Uri uri;
-  final String key;
+  final Uri _uri;
+
+  Uri file(String name) =>
+      _uri.replace(pathSegments: [..._uri.pathSegments, name]);
 }
 
 /// Reports that wait for the network, one file each, the oldest first.
 class ReportQueue {
-  ReportQueue(this.folder, this.address, {HttpClient Function()? client})
+  ReportQueue(this.folder, this.target, {HttpClient Function()? client})
     : _client = client ?? limitedClient;
 
   /// More than this would be the same trouble again and again.
@@ -46,21 +46,21 @@ class ReportQueue {
   static const keptFor = Duration(days: 30);
 
   final Directory folder;
-  final ReportAddress address;
+  final ReportFolder target;
   final HttpClient Function() _client;
   Future<int>? _sending;
   DateTime? _notBefore;
 
-  Future<void> add(Map<String, Object?> event) async {
+  /// [name] begins with the time, so that the oldest comes first.
+  Future<void> add(String name, Map<String, Object?> report) async {
     await folder.create(recursive: true);
     final waiting = await _waiting();
     for (final old in waiting.take(max(0, waiting.length - mostWaiting + 1))) {
       await old.delete();
     }
-    final now = DateTime.now().millisecondsSinceEpoch;
     await writeFileAtomic(
-      File('${folder.path}/$now-${event['event_id']}.json'),
-      utf8.encode(jsonEncode(event)),
+      File('${folder.path}/$name'),
+      utf8.encode(const JsonEncoder.withIndent(' ').convert(report)),
     );
   }
 
@@ -96,40 +96,26 @@ class ReportQueue {
           await file.delete();
           continue;
         }
-        final Map<String, Object?> event;
-        try {
-          event = (jsonDecode(await file.readAsString()) as Map).cast();
-        } on FormatException {
-          await file.delete();
-          continue;
-        }
+        final uri = target.file(file.uri.pathSegments.last);
         final response = await sendWithin(
           http,
-          'POST',
-          address.uri,
-          headers: {
-            'content-type': 'application/x-sentry-envelope',
+          'PUT',
+          uri,
+          headers: const {
+            'content-type': 'application/json',
             'user-agent': 'anthorum',
-            'x-sentry-auth':
-                'Sentry sentry_version=7, sentry_client=anthorum/1, '
-                'sentry_key=${address.key}',
+            // Nextcloud wants it when it does not share with other servers.
+            'x-requested-with': 'XMLHttpRequest',
           },
-          body: envelope(event),
+          body: await file.readAsString(),
         );
-        await textOf(response, address.uri);
+        await textOf(response, uri);
         final status = response.statusCode;
-        if (status == 429 || status >= 500) {
-          _notBefore = DateTime.now().add(
-            Duration(
-              seconds:
-                  (int.tryParse(response.headers.value('retry-after') ?? '') ??
-                          600)
-                      .clamp(60, 86400),
-            ),
-          );
+        if (status >= 300 && status != 400 && status != 413) {
+          // Off, full, or the link was taken back: the files wait.
+          _notBefore = DateTime.now().add(const Duration(minutes: 10));
           break;
         }
-        // Refused for good: asking again would not change it.
         await file.delete();
         if (status < 300) sent++;
       }
@@ -140,12 +126,4 @@ class ReportQueue {
     }
     return sent;
   }
-}
-
-/// [event] as the body of one request.
-String envelope(Map<String, Object?> event) {
-  final id = event['event_id'];
-  return '${jsonEncode({'event_id': id})}\n'
-      '${jsonEncode({'type': 'event'})}\n'
-      '${jsonEncode(event)}\n';
 }

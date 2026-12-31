@@ -43,9 +43,7 @@ void main() {
     expect(press(find.byType(ListTile)), isTrue);
     expect(press(find.text('only text')), isFalse);
     expect(press(find.byType(IconButton)), isTrue);
-    final steps = [
-      for (final s in trail.steps) '${s['category']} ${s['message']}',
-    ];
+    final steps = [for (final s in trail.steps) s.substring(9)];
     expect(steps.first, 'screen DiaryPage');
     expect(steps[1], startsWith('press '));
     expect(
@@ -62,6 +60,6 @@ void main() {
       trail.add('press', '$i');
     }
     expect(trail.steps.length, Trail.longest);
-    expect(trail.steps.last['message'], '99');
+    expect(trail.steps.last, endsWith('press 99'));
   });
 }

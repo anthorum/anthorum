@@ -14,9 +14,10 @@ import 'report_queue.dart';
 import 'report_text.dart';
 import 'trail.dart';
 
-/// Where reports go, `https://<key>@<host>/<project>`. Only our own builds have
-/// it (a build secret), so a build from the source never asks and never sends.
-const _address = String.fromEnvironment('ANTHORUM_REPORTS_DSN');
+/// Where reports go: the link of a folder that only takes files. Only our own
+/// builds have it (a build secret), so a build from the source never asks and
+/// never sends.
+const _link = String.fromEnvironment('ANTHORUM_REPORTS_LINK');
 
 /// Error reports of a test version. Nothing is kept or sent before the person
 /// agreed, and "off" deletes what still waits.
@@ -26,7 +27,7 @@ const _address = String.fromEnvironment('ANTHORUM_REPORTS_DSN');
 /// names from the code, versions and numbers. No text of an error, a page, a
 /// file or a button is ever part of it.
 class ErrorReports extends ChangeNotifier with WidgetsBindingObserver {
-  ErrorReports({this.address = _address, this._client});
+  ErrorReports({this.link = _link, this._client});
 
   static ErrorReports instance = ErrorReports();
 
@@ -42,7 +43,7 @@ class ErrorReports extends ChangeNotifier with WidgetsBindingObserver {
   /// Today's page that takes longer than this to open is reported.
   static const slowStart = Duration(seconds: 8);
 
-  final String address;
+  final String link;
   final HttpClient Function()? _client;
   final trail = Trail();
 
@@ -54,7 +55,7 @@ class ErrorReports extends ChangeNotifier with WidgetsBindingObserver {
   Future<Map<String, Object?>> Function()? device;
   Future<List<Map<String, Object?>>> Function(DateTime since)? exits;
 
-  late final _to = ReportAddress.parse(address);
+  late final _to = ReportFolder.parse(link);
   final _loaded = Completer<void>();
   final _early = <(String, Object, StackTrace?)>[];
   final _numbers = <String, int>{};
@@ -360,10 +361,7 @@ class ErrorReports extends ChangeNotifier with WidgetsBindingObserver {
     } catch (failure, stack) {
       _failed(failure, stack);
     }
-    final steps = (last?['trail'] as List? ?? const [])
-        .cast<Map>()
-        .map((step) => step.cast<String, Object?>())
-        .toList();
+    final steps = (last?['trail'] as List? ?? const []).cast<String>().toList();
     for (final end in ends) {
       _report(
         kind: 'ended',
@@ -432,16 +430,15 @@ class ErrorReports extends ChangeNotifier with WidgetsBindingObserver {
     required String type,
     required String value,
     required String level,
-    List<Map<String, Object?>> frames = const [],
+    List<String> frames = const [],
     Map<String, Object?> extra = const {},
-    List<Map<String, Object?>>? trail,
+    List<String>? trail,
     int? at,
     String? version,
   }) {
     if (!on) return;
     _newDay();
-    final place = frames.lastOrNull;
-    final same = 's_$kind/$type/${place?['function']}/${place?['lineno']}';
+    final same = 's_$kind/$type/${frames.firstOrNull}';
     final times = _today[same] = (_today[same] ?? 0) + 1;
     if (times > samePerDay) return;
     if ((_today['sent'] ?? 0) >= mostPerDay) return;
@@ -453,59 +450,43 @@ class ErrorReports extends ChangeNotifier with WidgetsBindingObserver {
       _failed(failure, stack);
       vault = const {};
     }
-    final random = Random.secure();
-    final event = <String, Object?>{
-      'event_id': [
-        for (var i = 0; i < 32; i++) random.nextInt(16).toRadixString(16),
-      ].join(),
-      'timestamp': (at ?? DateTime.now().millisecondsSinceEpoch) / 1000,
-      'platform': 'dart',
+    final time = DateTime.fromMillisecondsSinceEpoch(
+      at ?? DateTime.now().millisecondsSinceEpoch,
+    ).toUtc();
+    final report = <String, Object?>{
+      'time': time.toIso8601String(),
+      'tester': _code,
+      'version': version ?? _version,
+      'build': playBuild ? 'play' : 'direct',
+      'kind': kind,
       'level': level,
-      'release': 'anthorum@${version ?? _version}',
-      'environment': playBuild ? 'play' : 'direct',
-      // The server must not work out an address from the connection.
-      'user': {'id': _code, 'ip_address': null},
-      'tags': {
-        'kind': kind,
-        'tester': _code,
-        'system': Platform.operatingSystem,
+      'type': type,
+      if (value.isNotEmpty) 'value': value,
+      'system': Platform.operatingSystem,
+      'system_version': '${_device['sdk'] ?? Platform.operatingSystemVersion}',
+      for (final key in const ['maker', 'model', 'lowRam']) key: ?_device[key],
+      'numbers': {
+        'processors': Platform.numberOfProcessors,
+        'memory_mb': ProcessInfo.currentRss >> 20,
+        'most_memory_mb': ProcessInfo.maxRss >> 20,
+        for (final key in const ['free', 'total'])
+          if (_device[key] case final int bytes) '${key}_mb': bytes >> 20,
+        ..._numbers,
+        for (final MapEntry(:key, :value) in vault.entries) 'vault_$key': value,
       },
-      'contexts': {
-        'os': {
-          'name': Platform.operatingSystem,
-          'version': '${_device['sdk'] ?? Platform.operatingSystemVersion}',
-        },
-        'device': {
-          for (final key in const ['maker', 'model', 'lowRam'])
-            key: ?_device[key],
-          'processors': Platform.numberOfProcessors,
-        },
-        'numbers': {
-          'memory_mb': ProcessInfo.currentRss >> 20,
-          'most_memory_mb': ProcessInfo.maxRss >> 20,
-          for (final key in const ['free', 'total'])
-            if (_device[key] case final int bytes) '${key}_mb': bytes >> 20,
-          ..._numbers,
-          for (final MapEntry(:key, :value) in vault.entries)
-            'vault_$key': value,
-        },
-      },
-      'extra': extra,
-      'exception': {
-        'values': [
-          {
-            'type': type,
-            'value': value,
-            if (frames.isNotEmpty) 'stacktrace': {'frames': frames},
-          },
-        ],
-      },
-      'breadcrumbs': {'values': trail ?? this.trail.steps},
+      if (extra.isNotEmpty) 'extra': extra,
+      if (frames.isNotEmpty) 'stack': frames,
+      'trail': trail ?? this.trail.steps,
     };
+    final random = Random.secure();
+    // tool/error_reports.py reads and clears files with such names.
+    final name =
+        '${time.toIso8601String().substring(0, 19).replaceAll(':', '')}'
+        '-$_code-${[for (var i = 0; i < 8; i++) random.nextInt(16).toRadixString(16)].join()}.json';
     _tail = _tail.then((_) async {
       if (!on) return;
       try {
-        await _queue!.add(event);
+        await _queue!.add(name, report);
       } catch (failure, stack) {
         _failed(failure, stack);
       }

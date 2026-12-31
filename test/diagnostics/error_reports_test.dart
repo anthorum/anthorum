@@ -11,27 +11,31 @@ import 'package:flutter_test/flutter_test.dart';
 class _Server {
   late final HttpServer _http;
   final bodies = <String>[];
-  int status = 200;
+  final paths = <String>[];
+  int status = 201;
 
   Future<void> open() async {
     _http = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     _http.listen((request) async {
       final body = await utf8.decodeStream(request);
-      if (status == 200) bodies.add(body);
+      if (status < 300) {
+        bodies.add(body);
+        paths.add('${request.method} ${request.uri.path}');
+      }
       request.response.statusCode = status;
       await request.response.close();
     });
   }
 
-  String get address => 'http://key@127.0.0.1:${_http.port}/7';
+  String get link => 'http://127.0.0.1:${_http.port}/index.php/s/abc123';
   Future<void> close() => _http.close(force: true);
 
   List<Map<String, Object?>> get events => [
     for (final body in bodies)
-      (jsonDecode(body.split('\n')[2]) as Map).cast<String, Object?>(),
+      (jsonDecode(body) as Map).cast<String, Object?>(),
   ];
 
-  Iterable<Object?> get kinds => events.map((e) => (e['tags'] as Map)['kind']);
+  Iterable<Object?> get kinds => events.map((e) => e['kind']);
 }
 
 // Made up; each stands for something that may never leave the device.
@@ -62,7 +66,7 @@ void main() {
   });
 
   Future<ErrorReports> open({bool? answer}) async {
-    final reports = ErrorReports(address: server.address);
+    final reports = ErrorReports(link: server.link);
     addTearDown(reports.dispose);
     await reports.start(Future.value(support), Future.value('1.2.3+4'));
     if (answer != null) await reports.answer(answer);
@@ -75,7 +79,7 @@ void main() {
   ].join('\n');
 
   test('a build without an address never asks and never sends', () async {
-    final reports = ErrorReports(address: '');
+    final reports = ErrorReports(link: '');
     await reports.start(Future.value(support), Future.value('1'));
     await reports.answer(true);
     reports.error('save', StateError('x'), StackTrace.current);
@@ -109,15 +113,20 @@ void main() {
       AppLog.tell('read the settings', error, stack);
     }
     await reports.sendNow();
-    expect(server.kinds, ['daily', 'read']);
-    final event = server.events.last;
-    expect(event['release'], 'anthorum@1.2.3+4');
-    expect((event['user'] as Map)['id'], reports.code);
-    expect(((event['contexts'] as Map)['numbers'] as Map)['vault_pages'], 300);
-    final thrown =
-        ((event['exception'] as Map)['values'] as List).single as Map;
-    expect(thrown['type'], 'FormatException');
-    expect('${thrown['stacktrace']}', contains('dart:convert'));
+    expect(server.kinds, unorderedEquals(['daily', 'read']));
+    final event = server.events.firstWhere((e) => e['kind'] == 'read');
+    expect(event['version'], '1.2.3+4');
+    expect(event['tester'], reports.code);
+    expect((event['numbers'] as Map)['vault_pages'], 300);
+    expect(event['type'], 'FormatException');
+    expect('${event['stack']}', contains('dart:convert'));
+    expect(
+      server.paths.last,
+      matches(
+        '^PUT /public.php/dav/files/abc123/'
+        r'\d{4}-\d\d-\d\dT\d{6}-[2-9A-Z-]{7}-[0-9a-f]{8}\.json$',
+      ),
+    );
     expect(reports.lastSent, isNotNull);
     expect((await open()).code, reports.code, reason: 'one code per device');
   });
@@ -197,7 +206,7 @@ Dear diary (package:anthorum/top-secret-token.dart:1:1)
     await reports.sendNow();
     expect(server.bodies, isEmpty);
     expect(await onDisk(), contains('StateError'));
-    server.status = 200;
+    server.status = 201;
     // The next start asks the server again.
     final next = await open();
     await next.sendNow();
@@ -229,7 +238,7 @@ Dear diary (package:anthorum/top-secret-token.dart:1:1)
     reports.started('today-readable', 9000);
     reports.started('sync-done', 9500, {'ok': true});
     await reports.sendNow();
-    expect(server.kinds, ['daily', 'freeze', 'slow']);
+    expect(server.kinds, unorderedEquals(['daily', 'freeze', 'slow']));
   });
 
   test('a first start that waited for the person is not slow', () async {
@@ -240,15 +249,30 @@ Dear diary (package:anthorum/top-secret-token.dart:1:1)
     expect(server.kinds, ['daily']);
   });
 
-  test('the address of Sentry, Bugsink and GlitchTip is understood', () {
-    expect(
-      ReportAddress.parse('https://abc@example.org/42')!.uri,
-      Uri.parse('https://example.org/api/42/envelope/'),
-    );
-    for (final wrong in const ['', 'x', 'https://o1.example.org/42']) {
-      expect(ReportAddress.parse(wrong), isNull);
+  test('the link of a Nextcloud folder is understood', () {
+    for (final link in const [
+      'https://example.org/s/abc',
+      'https://example.org/index.php/s/abc',
+    ]) {
+      expect(
+        ReportFolder.parse(link)!.file('1.json'),
+        Uri.parse('https://example.org/public.php/dav/files/abc/1.json'),
+      );
     }
-    expect(ReportAddress.parse('http://abc@example.org/42'), isNull);
+    expect(
+      ReportFolder.parse(
+        'https://example.org/cloud/s/abc',
+      )!.file('1.json').path,
+      '/cloud/public.php/dav/files/abc/1.json',
+    );
+    for (final wrong in const [
+      '',
+      'x',
+      'https://example.org/abc',
+      'http://example.org/s/abc',
+    ]) {
+      expect(ReportFolder.parse(wrong), isNull);
+    }
   });
 
   test('no caller of the app log puts a value first', () {

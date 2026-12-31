@@ -31,7 +31,7 @@ flutter config --no-enable-swift-package-manager
 # `flutter symbolize` (docs/crash-symbols.md). The shipped app is unchanged in
 # behaviour; it only drops its own debug info.
 flutter build macos --release --split-debug-info=build/macos-symbols \
-  --dart-define=ANTHORUM_REPORTS_DSN="${ANTHORUM_REPORTS_DSN:-}"
+  --dart-define=ANTHORUM_REPORTS_LINK="${ANTHORUM_REPORTS_LINK:-}"
 
 products=build/macos/Build/Products/Release
 app=$(ls -d "$products"/*.app | head -1)
