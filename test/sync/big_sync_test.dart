@@ -480,4 +480,50 @@ void main() {
       expect(await waitingSyncReviews(mine.storage), isEmpty);
     });
   }
+
+  test('a paired device that restarted does not ask about files that are the '
+      'same, and does about changed ones', () async {
+    final root = await Directory.systemTemp.createTemp('big-restart-');
+    addTearDown(() => deleteTempDir(root));
+    final there = Vault(await Directory('${root.path}/there').create());
+    final mine = Vault(await Directory('${root.path}/mine').create());
+    await there.ensureCreated();
+    await mine.ensureCreated();
+    // Counted in memory, so it begins again with the app.
+    var generation = there.writeGeneration;
+    final server = VaultDavServer(
+      storage: there.storage,
+      password: 'secret',
+      generation: (path) => generation(path),
+    );
+    final port = await server.start();
+    addTearDown(server.close);
+    Future<SyncResult> sync() => NextcloudSync(
+      NextcloudConfig(
+        serverUrl: 'http://127.0.0.1:$port${VaultDavServer.rootPath}',
+        username: 'peer',
+        password: 'secret',
+        kind: 'peer',
+        peerId: 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6',
+      ),
+    ).sync(mine, trigger: 'peer');
+    for (final MapEntry(:key, :value) in _notes(60).entries) {
+      await there.saveNote(key, value);
+    }
+    await sync();
+    await sync();
+
+    generation = (_) => 0;
+    await sync();
+    expect(await waitingSyncReviews(mine.storage), isEmpty);
+
+    for (final MapEntry(:key, :value) in _notes(60).entries) {
+      // Of the same size.
+      await there.storage.writeText(key, value.replaceFirst('Only', 'Also'));
+    }
+    generation = (_) => 1;
+    await expectLater(sync(), throwsA(isA<SyncNeedsReview>()));
+    final list = (await waitingSyncReviews(mine.storage)).single;
+    expect(list.count(SyncReviewAction.change), 60);
+  });
 }

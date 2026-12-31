@@ -85,6 +85,9 @@ class _SyncRun {
   /// The person has seen the deletions of this run and said yes.
   var deletionsSeen = false;
 
+  /// Deleted files that the person chose to put back ([reviewBigSync]).
+  var putBack = const <String>{};
+
   // The transfers.
 
   late final _RenameDetection renameDetection;
@@ -989,6 +992,7 @@ class _SyncRun {
             allowLocalDeletes: allowLocalDeletes,
             archive: archiveSnapshot,
             steps: steps,
+            putBack: putBack.contains(path),
           ),
         );
         record(path, result);
@@ -1196,7 +1200,7 @@ class _SyncRun {
     vault.leftBySync[sync.config.pendingKey] = {
       ...deferredLocalPaths,
       for (final decision in decisions)
-        if (_leavesDifferent(decision)) decision.path,
+        if (decision.leftDifferent) decision.path,
     };
     event('completed', {
       ...profile(),

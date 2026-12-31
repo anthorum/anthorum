@@ -992,6 +992,11 @@ class WorkspaceController extends ChangeNotifier {
       if (conflict.asks()) conflict,
   ];
 
+  /// Pages that differ from the server while a paired device can still say
+  /// which text is the later one. Not questions yet, but not synced either.
+  int get pagesWaiting =>
+      _conflictRecords.where((conflict) => !conflict.asks()).length;
+
   /// What the latest sync settled without a question, to say it once.
   List<SettledPage> settledPages = const [];
   set syncConflicts(List<SyncConflict> records) => _conflictRecords = records;

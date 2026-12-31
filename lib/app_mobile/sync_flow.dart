@@ -372,6 +372,7 @@ class SyncFlow extends HomeFlow<SyncHost> {
           isNextcloudManagedVault(home.localVaultDirectory!),
       storageHealthy: healthy,
       conflicts: workspace.syncConflicts,
+      waiting: workspace.pagesWaiting,
       reviews: workspace.syncReviews,
       events: await _syncTrace.newestFirst(v),
       pairedDevices: entry.peers.length,

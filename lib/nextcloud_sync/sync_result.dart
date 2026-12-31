@@ -148,11 +148,16 @@ class SyncDecision {
     required this.reason,
     this.localMillis,
     this.remoteMillis,
+    this.leftDifferent = false,
   });
 
   final String path;
   final SyncAction action;
   final String reason;
+
+  /// The two sides still have different texts. What a person who only reads the
+  /// vault changed stays here on purpose and is not in it.
+  final bool leftDifferent;
   final int? localMillis;
   final int? remoteMillis;
 

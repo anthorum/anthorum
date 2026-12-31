@@ -317,20 +317,6 @@ extension _SyncStatePersistence on NextcloudSync {
       appendVaultTrace(vault, events);
 }
 
-/// Whether [decision] left the two sides with different texts. What a person
-/// who only reads the vault changed stays here on purpose and is not in it.
-bool _leavesDifferent(SyncDecision decision) =>
-    decision.action == SyncAction.conflict ||
-    decision.reason.endsWith('-remote-moved') ||
-    const {
-      _waitsForFastLine,
-      'unresolved-conflict',
-      'waits-for-device',
-      'left-to-server',
-      'remote-changed-during-upload',
-      'remote-changed-during-delete',
-    }.contains(decision.reason);
-
 extension SyncedTimes on NextcloudSync {
   /// Every file the other side has, with the change time this device's copy
   /// had when both held the same.

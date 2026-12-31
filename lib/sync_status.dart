@@ -17,6 +17,10 @@ enum SyncStatusKind {
   /// A big sync waits until the person has seen what it would do.
   review,
   conflicts,
+
+  /// A page differs from the server, and a paired device can say which text is
+  /// the later one ([SyncConflict.waitsFor]).
+  waitsForDevice,
   ready,
   upToDate,
   synced,
@@ -33,6 +37,7 @@ SyncStatusKind syncStatusKind({
   required SyncResult? result,
   int pairedDevices = 0,
   int reviews = 0,
+  int waiting = 0,
 }) {
   if (!vaultOpen) return SyncStatusKind.vaultClosed;
   if (!storageHealthy) return SyncStatusKind.storageUnavailable;
@@ -55,6 +60,7 @@ SyncStatusKind syncStatusKind({
         ? SyncStatusKind.notConfigured
         : SyncStatusKind.devicesOnly;
   }
+  if (waiting > 0) return SyncStatusKind.waitsForDevice;
   if (result == null) return SyncStatusKind.ready;
   final changed =
       result.uploaded +
@@ -68,6 +74,7 @@ SyncStatusKind syncStatusKind({
 String syncStatusTitle(
   SyncStatusKind kind, {
   int conflicts = 0,
+  int waiting = 0,
 }) => switch (kind) {
   SyncStatusKind.vaultClosed => 'Vault not open',
   SyncStatusKind.storageUnavailable => 'Folder access unavailable',
@@ -79,13 +86,15 @@ String syncStatusTitle(
   SyncStatusKind.review => 'A big sync waits for you',
   SyncStatusKind.conflicts =>
     '$conflicts ${conflicts == 1 ? 'conflict needs' : 'conflicts need'} review',
+  SyncStatusKind.waitsForDevice =>
+    '$waiting ${waiting == 1 ? 'page waits' : 'pages wait'} for a paired device',
   SyncStatusKind.ready => 'Ready to sync',
   SyncStatusKind.upToDate => 'Up to date',
   SyncStatusKind.synced => 'Synced',
 };
 
 String? syncStatusAction(SyncStatusKind kind) => switch (kind) {
-  SyncStatusKind.devicesOnly => 'Devices',
+  SyncStatusKind.devicesOnly || SyncStatusKind.waitsForDevice => 'Devices',
   SyncStatusKind.paused => 'Retry',
   SyncStatusKind.review => 'Check',
   SyncStatusKind.conflicts => 'Review',
@@ -98,11 +107,14 @@ String? syncStatusAction(SyncStatusKind kind) => switch (kind) {
 /// The short word shown beside the sync icon on wide windows, so where a
 /// note lives is visible without a tooltip (desktop persona round
 /// 2026-12-17).
-String syncStatusBadge(SyncStatusKind kind, {int conflicts = 0}) =>
-    switch (kind) {
-      SyncStatusKind.notConfigured => 'Only on this device',
-      SyncStatusKind.devicesOnly => 'Syncs with devices',
-      SyncStatusKind.upToDate || SyncStatusKind.synced => 'Saved to Nextcloud',
-      SyncStatusKind.ready => 'Not synced yet',
-      _ => syncStatusTitle(kind, conflicts: conflicts),
-    };
+String syncStatusBadge(
+  SyncStatusKind kind, {
+  int conflicts = 0,
+  int waiting = 0,
+}) => switch (kind) {
+  SyncStatusKind.notConfigured => 'Only on this device',
+  SyncStatusKind.devicesOnly => 'Syncs with devices',
+  SyncStatusKind.upToDate || SyncStatusKind.synced => 'Saved to Nextcloud',
+  SyncStatusKind.ready => 'Not synced yet',
+  _ => syncStatusTitle(kind, conflicts: conflicts, waiting: waiting),
+};

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/p2p/vault_dav_server.dart';
 import 'package:anthorum/server_steps.dart';
+import 'package:anthorum/sync_review.dart';
 import 'package:anthorum/sync_versions.dart';
 import 'package:anthorum/vault.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -387,6 +388,60 @@ void main() {
       expect(world.onServer(), 'text Q\n');
     });
   }
+
+  for (final deletes in ['a', 'b']) {
+    test('12 pages gone on $deletes come back when the person keeps them, also '
+        'with a server between the devices', () async {
+      final world = await _World.open();
+      final all = [for (var i = 0; i < 30; i++) 'notes/kept$i.typ'];
+      final paths = all.take(12);
+      for (final path in all) {
+        await world.write(world.a, 'text of $path\n', path);
+      }
+      await world.settle(['A-S', 'B-S', 'A-B']);
+      final here = deletes == 'a' ? world.a : world.b;
+      for (final path in paths) {
+        await here.storage.delete(path);
+      }
+      await expectLater(world.pair(), throwsA(isA<SyncNeedsReview>()));
+      final list = (await waitingSyncReviews(world.a.storage)).single;
+      expect(list.count(SyncReviewAction.delete), 12);
+      await answerSyncReview(
+        world.a.storage,
+        list,
+        SyncReviewAnswer.keepDeleted,
+      );
+
+      await world.pair();
+      for (final path in paths) {
+        expect(await world.read(here, path), 'text of $path\n');
+      }
+      await world.settle(['A-S', 'B-S', 'A-B']);
+      for (final path in paths) {
+        expect(await world.read(world.a, path), 'text of $path\n');
+        expect(await world.read(world.b, path), 'text of $path\n');
+        expect(world.onServer(path), 'text of $path\n');
+      }
+    });
+  }
+
+  test("an agent's record left to the server counts as different", () async {
+    const record = 'notes/records/news/item-1.typ';
+    String text(String version) =>
+        '#tylog.record(("title": "$version", "owner": "desk"))\n';
+    final world = await _World.open();
+    await world.write(world.a, text('one'), record);
+    await world.settle(['A-S', 'B-S', 'A-B']);
+    expect(world.a.leftBySync[world._pair.peerId], isEmpty);
+    await world.write(world.a, text('two'), record);
+    await world.write(world.b, text('three'), record);
+
+    await world.pair();
+
+    expect(await world.read(world.a, record), text('two'));
+    expect(await world.read(world.b, record), text('three'));
+    expect(world.a.leftBySync[world._pair.peerId], {record});
+  });
 
   test('an older app on the other side is synced as before', () async {
     final world = await _World.open(olderApp: true);

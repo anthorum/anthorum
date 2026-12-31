@@ -6,11 +6,14 @@ import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/p2p/vault_dav_server.dart';
 import 'package:anthorum/settled_pages.dart';
 import 'package:anthorum/sync_versions.dart';
+import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault.dart';
+import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show markProgramWrite, programWritesDir;
 import 'package:anthorum_ui/vault_storage.dart';
 
+import '../support/scan_inspector.dart';
 import '../support/temp_dir.dart';
 
 const _path = 'projects/plan.typ';
@@ -379,6 +382,18 @@ void main() {
       await NextcloudSync(viaCloud).sync(phone);
       expect(await loadSyncConflicts(phone), isEmpty);
       expect(await page(phone), _plan('3'));
+    });
+
+    test('is counted as waiting, not as a question', () async {
+      final workspace = WorkspaceController(
+        taskScheduler: TaskScheduler(),
+        inspector: ScanInspector(),
+        reconcileTasks: (_) async {},
+      );
+      addTearDown(workspace.dispose);
+      workspace.syncConflicts = await loadSyncConflicts(phone);
+      expect(workspace.syncConflicts, isEmpty);
+      expect(workspace.pagesWaiting, 1);
     });
 
     test('asks after a day without that device', () async {
