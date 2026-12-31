@@ -463,11 +463,6 @@ class NextcloudSync {
   // Concurrent uploads into a new folder wait for the same MKCOL.
   final _ensuredParents = <String, Future<void>>{};
 
-  /// The files this remote and this device have both had, by the record of
-  /// their last sync; empty when there is none.
-  Future<Set<String>> syncedPaths(Vault vault) async =>
-      (await _loadSyncState(vault)).cursors.keys.toSet();
-
   void _recordLocalContentChange(String path) {
     if (!isDeviceScopedVaultPath(path)) {
       _localContentChanged = true;

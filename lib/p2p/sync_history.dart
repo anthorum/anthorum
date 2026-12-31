@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../sync_paths.dart' show isDeviceScopedVaultPath;
 import '../vault.dart';
+import '../vault_id.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'serial_runner.dart';
 
@@ -72,6 +73,7 @@ final _writers = <Object, SerialRunner>{};
 /// The app's own files, which say nothing about the owner's.
 bool isAppOwnSyncPath(String path) =>
     isDeviceScopedVaultPath(path) ||
+    path == vaultIdPath ||
     path.startsWith('_index/') ||
     path.startsWith('_system/index/') ||
     path.startsWith('_system/revisions/') ||

@@ -4,7 +4,17 @@ incoming_fact_decisions_dark.json	stale
 incoming_fact_decisions_light.json	stale
 incoming_held_decisions_dark.json	stale
 incoming_held_decisions_light.json	stale
+sync_overview_needs_dark.json	stale
+sync_overview_needs_light.json	stale
+sync_overview_page_dark.json	stale
+sync_overview_page_light.json	stale
+sync_overview_vaults_dark.json	stale
+sync_overview_vaults_light.json	stale
+sync_overview_wide_dark.json	stale
+sync_overview_wide_light.json	stale
 sync_review_changes_dark.json	missing
 sync_review_changes_light.json	missing
 sync_review_page_dark.json	missing
 sync_review_page_light.json	missing
+sync_vault_page_dark.json	stale
+sync_vault_page_light.json	stale

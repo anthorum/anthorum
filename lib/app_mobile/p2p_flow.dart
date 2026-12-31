@@ -212,6 +212,8 @@ class P2pFlow extends HomeFlow<P2pHost> {
       onPeerAsked: (id) => unawaited(service.syncWith(id)),
       onOffer: _receiveVaultOffer,
       onUnpaired: _peerUnpaired,
+      reviewCount: (id) =>
+          workspace.syncReviews.where((r) => r.remote == id).length,
       sharePackage: (id) async {
         final current = workspace.index;
         if (current == null || !identical(workspace.vault, opened)) {
@@ -248,7 +250,11 @@ class P2pFlow extends HomeFlow<P2pHost> {
     }
     List<String> waiting() => [
       for (final peer in service.peers())
-        if (!(peer.lastSyncAt?.isAfter(at) ?? false)) peer.name,
+        // One that can confirm has to: contact alone does not say it has all.
+        if (!((peer.confirms == true ? peer.coversTo : peer.lastSyncAt)
+                ?.isAfter(at) ??
+            false))
+          peer.name,
     ];
     final end = DateTime.now().add(limit);
     await service.syncAll().timeout(limit, onTimeout: () {});
@@ -383,6 +389,10 @@ class P2pFlow extends HomeFlow<P2pHost> {
             peerConflicts: {
               for (final service in _p2pServices)
                 service.vaultId: service.peerConflicts,
+            },
+            peerReviews: {
+              for (final service in _p2pServices)
+                service.vaultId: service.peerReviews,
             },
             bigSyncs: {
               if (workspace.syncReviews.isNotEmpty) registry.activeId,
@@ -776,6 +786,8 @@ class P2pFlow extends HomeFlow<P2pHost> {
         onPeerAsked: (id) => unawaited(service.syncWith(id)),
         onOffer: _receiveVaultOffer,
         onUnpaired: _peerUnpaired,
+        reviewCount: (id) =>
+            (_p2pClosedReviews[entry.id]?.contains(id) ?? false) ? 1 : 0,
       );
       _p2pClosed[entry.id] = service;
       await service.start();

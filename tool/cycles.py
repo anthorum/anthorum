@@ -49,7 +49,7 @@ LAYERS = [
         report.dart retrieval review_queue.dart rich_editor sample_vault.dart
         marking_storage.dart saved_searches.dart screenshot_events.dart screenshots_auto_send.dart
         screenshots_host.dart screenshots_ocr.dart
-        screenshots_pull.dart search_match_label.dart server_steps.dart share_senders.dart share_spaces.dart sync_notices.dart sync_paths.dart sync_review.dart
+        screenshots_pull.dart search_match_label.dart server_steps.dart share_senders.dart share_spaces.dart sync_notices.dart sync_paths.dart sync_review.dart vault_id.dart
         sync_status.dart task_agenda.dart task_checkbox.dart task_source.dart
         day_events.dart incoming_day.dart entry_visibility.dart vault_bin.dart
         settled_pages.dart sync_versions.dart task_scheduler.dart thesis unsaved_text.dart unused_pictures.dart

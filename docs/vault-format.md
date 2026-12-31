@@ -381,6 +381,7 @@ moves a damaged file to `<name>.corrupt-<time>` beside it.
 | `_system/tylog.typ` | The same helper under its old name, for notes that import it. Stays. |
 | `_system/settings/helper.json` | The name new text is written with: `{"name": "anthorum"}`. Missing means `tylog` (a vault from before 0.49.1). |
 | `_system/settings/format.json` | The vault's format, `{"format": 2}` ([Format number](#format-number)). Missing means that every version can use the vault. |
+| `_system/settings/vault-id.json` | The vault's id on every device it syncs to, `{"id": "…"}`. Made before the first sync with a paired device; missing otherwise. |
 | `_system/theme.typ`, `_system/export.typ` | Optional presentation and export helpers. |
 | `_system/bibliography.yml`, `_system/zotero.bib` | Citation data when present. |
 | `_system/settings/ai.json` | Shared AI task settings; must not contain secrets. |

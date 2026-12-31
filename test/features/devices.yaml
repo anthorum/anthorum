@@ -24,8 +24,8 @@ flows:
     on: [sync_overview_page, sync_device_page]
   - id: DEV-LAST-SYNC
     verb: view
-    why: a vault's page says when each device last synced it
-    expect: Synced 1 h ago
+    why: a vault's page says when each device last had the same, or why nobody knows
+    expect: Needs an app update
     on: [sync_vault_page]
   - id: DEV-OPEN
     verb: view

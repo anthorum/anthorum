@@ -316,3 +316,28 @@ extension _SyncStatePersistence on NextcloudSync {
   Future<void> _appendTrace(Vault vault, List<Map<String, Object?>> events) =>
       appendVaultTrace(vault, events);
 }
+
+/// Whether [decision] left the two sides with different texts. What a person
+/// who only reads the vault changed stays here on purpose and is not in it.
+bool _leavesDifferent(SyncDecision decision) =>
+    decision.action == SyncAction.conflict ||
+    decision.reason.endsWith('-remote-moved') ||
+    const {
+      _waitsForFastLine,
+      'unresolved-conflict',
+      'waits-for-device',
+      'left-to-server',
+      'remote-changed-during-upload',
+      'remote-changed-during-delete',
+    }.contains(decision.reason);
+
+extension SyncedTimes on NextcloudSync {
+  /// Every file the other side has, with the change time this device's copy
+  /// had when both held the same.
+  Future<Map<String, int?>> syncedTimes(Vault vault) async => {
+    for (final MapEntry(:key, :value) in (await _loadSyncState(
+      vault,
+    )).cursors.entries)
+      key: value.localMillis,
+  };
+}

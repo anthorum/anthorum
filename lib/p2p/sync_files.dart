@@ -40,40 +40,42 @@ Future<List<SyncFile>?> listSyncFiles(VaultStorage storage) async {
 /// or sent in this run. Never synced with: nothing waits, the first sync
 /// brings everything.
 ///
-/// [known] is what a device this one leads has had: a file outside it waits
-/// even when its date is old, as with a photo copied in from elsewhere.
+/// [known] is what a device this one leads has had, with the change time of the
+/// copy here: a file outside it waits even when its date is old, as with a
+/// photo copied in from elsewhere, and one that still has that time does not.
 ///
-/// A file deleted outside the app is not in it: nothing on the disk says when
-/// that happened.
+/// A file deleted outside the app is in it only with [known]: nothing on the
+/// disk says that it was there.
 Set<String> filesWaiting(
   List<SyncFile>? files, {
   required DateTime? lastSync,
   Set<String> pending = const {},
   Map<String, DateTime> exchanged = const {},
-  Set<String> known = const {},
+  Map<String, int?> known = const {},
 }) {
   if (lastSync == null) return const {};
   bool owners(String path) => !isAppOwnSyncPath(path);
   if (files == null) {
     return {
       for (final path in pending)
-        if (owners(path) && !exchanged.containsKey(path)) path,
+        if (owners(path)) path,
     };
   }
-  final modified = {for (final file in files) file.path: file.modified};
+  final here = {for (final file in files) nfcPath(file.path)};
   return {
     for (final file in files)
       if (owners(file.path) &&
           (pending.contains(file.path) ||
-              file.modified.isAfter(lastSync) ||
-              (known.isNotEmpty && !known.contains(nfcPath(file.path)))) &&
+              (file.modified.isAfter(lastSync) &&
+                  known[nfcPath(file.path)] !=
+                      file.modified.millisecondsSinceEpoch) ||
+              (known.isNotEmpty && !known.containsKey(nfcPath(file.path)))) &&
           !(exchanged[file.path]?.isBefore(file.modified) == false))
         file.path,
-    // Deleted here in this run.
+    // Deleted here.
     for (final path in pending)
-      if (owners(path) &&
-          !modified.containsKey(path) &&
-          !exchanged.containsKey(path))
-        path,
+      if (owners(path) && !here.contains(nfcPath(path))) path,
+    for (final path in known.keys)
+      if (owners(path) && !here.contains(path)) path,
   };
 }

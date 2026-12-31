@@ -5,6 +5,8 @@ import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/scanner.dart' show renameHelperCalls;
 import 'package:crypto/crypto.dart';
 
+import '../vault_id.dart';
+
 /// Merges two versions of a note that both gained lines since they split,
 /// or returns null when they really disagree.
 ///
@@ -428,6 +430,9 @@ Uint8List? mergeSettingsJson({
             a is bool &&
             b is bool
         ? a || b
+        // Two devices named the vault at once: both keep the same one.
+        : path == vaultIdPath && a is String && b is String
+        ? (a.compareTo(b) < 0 ? a : b)
         : a,
   );
   return Uint8List.fromList(

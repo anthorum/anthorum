@@ -13,6 +13,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Changed
 
+- "Synced" between two devices now means that the other device confirmed it. Until then the app says what is missing: "2 changes waiting", "Not confirmed by Pixel 8", or that the other device needs an app update. A device that was only reached for a moment, or stopped halfway, no longer counts as synced. A vault that only uses Nextcloud says "Saved to Nextcloud". Update every device: an older version can't confirm.
 - A decision that waits in Incoming says all of it: what was decided, why, your own words or the paragraph of your page it comes from, the day and who wrote it down, and what Accept and Reject lead to. Before, it was one line that was cut off. Agents can pass your words along with `remember` (`said`).
 
 ### Fixed
@@ -20,6 +21,7 @@ their history is in the commit log and the GitHub release notes.
 - `[[` in an editor that closes brackets itself no longer leaves `]]` behind the link.
 - Pages repair themselves also while Anthorum stays open in the background. Before, that happened only after you wrote something in the app yourself, and the background job stood back because the app was open.
 - A page you delete no longer comes back from a paired device that syncs before Nextcloud knows of the deletion. A page changed on the other device meanwhile is still kept. Update every device: both sides need this version.
+- Leaving or deleting a shared vault, or changing who may edit it, is told to a connected device at once, also when nothing else has changed.
 - The work note that is written when an agent's session ends names only the work of that session, not what others added meanwhile.
 
 ## 0.54.0+243

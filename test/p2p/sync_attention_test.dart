@@ -111,7 +111,7 @@ void main() {
       },
     );
     expect(data.devices.map((d) => d.pending), [1, 2]);
-    expect(data.filesWaiting, 2);
+    expect(data.filesWaiting(), 2);
   });
 
   test('a big sync comes first and says where to look', () {

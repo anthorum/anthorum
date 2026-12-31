@@ -56,6 +56,9 @@ Safety rules that look like "nothing happens" but are on purpose:
   first. After a day without it, or as soon as you type on the page, it asks you.
 - **"Your unsaved copy" is your own text.** The app was closed before it saved, and
   the page changed meanwhile. The newer page stays; tick what you want back.
+- **"Synced" needs a yes from the other device.** "Not confirmed yet" means that a sync did not
+  reach its end: keep both apps open for a moment. "Needs an app update" means that the
+  version there can't confirm; the files sync all the same.
 - **The other device can be off.** A conflict with a paired device is settled through
   Nextcloud when that device can't be reached. If Nextcloud has another text, Anthorum
   shows it first and asks again. If Nextcloud doesn't have the page, your choice is

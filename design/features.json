@@ -748,7 +748,8 @@
         "packages/typst_flutter/rust/src/p2p_stub.rs",
         "lib/widgets/settings/bluetooth_tiles.dart",
         "tool/bluetooth_two_phones.py",
-        "tool/two_emulators.sh"
+        "tool/two_emulators.sh",
+        "lib/vault_id.dart"
       ]
     },
     "sync_dash": {
