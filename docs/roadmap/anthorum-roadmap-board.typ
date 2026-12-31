@@ -575,7 +575,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "8", column: "later",),
+  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "7", column: "later",),
 )
 
 #tylog.task(
@@ -679,7 +679,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g7",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "50", column: "later",),
+  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "48", column: "later",),
 )
 
 #tylog.task(
