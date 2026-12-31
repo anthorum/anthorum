@@ -80,6 +80,9 @@ Future<List<LearnedRow>> _tagged(
           }
           var left = 0;
           for (final path in pages[tag]!) {
+            if (!identical(workspace.vault, vault)) {
+              return 'Another vault is open now';
+            }
             if (!await rejectTag(path, tag)) left++;
           }
           unawaited(workspace.refreshIndex(always: true));
@@ -89,9 +92,14 @@ Future<List<LearnedRow>> _tagged(
                     'Try again';
         },
         restore: () async {
-          if (!identical(workspace.vault, vault)) return;
+          if (!identical(workspace.vault, vault)) {
+            throw StateError('Another vault is open now');
+          }
           var left = 0;
           for (final path in pages[tag]!) {
+            if (!identical(workspace.vault, vault)) {
+              throw StateError('Another vault is open now');
+            }
             if (!await restoreTag(path, tag)) left++;
           }
           unawaited(workspace.refreshIndex(always: true));
