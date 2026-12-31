@@ -2,6 +2,7 @@
 // right, a refused write or a stop halfway takes nothing away.
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -145,6 +146,7 @@ class _Trouble extends LocalVaultStorage {
 void main() {
   late Directory folder;
   late LocalVaultStorage main, own;
+  late String id;
 
   setUp(() async {
     folder = await Directory.systemTemp.createTemp('project_vault_');
@@ -174,7 +176,7 @@ void main() {
     bool keep = false,
   }) async {
     final (index, choice) = await choose();
-    return moveProject(
+    final moved = await moveProject(
       main: from ?? main,
       target: to ?? own,
       index: index,
@@ -185,14 +187,12 @@ void main() {
       folder: '${folder.path}/own',
       keep: keep,
     );
+    id = moved.id ?? '';
+    return moved;
   }
 
-  Future<void> back() => putProjectBack(
-    main: main,
-    from: own,
-    id: 'title-kitchen',
-    device: 'here',
-  );
+  Future<void> back() =>
+      putProjectBack(main: main, from: own, id: id, device: 'here');
 
   test('bibliography merge waits for a write turn', () async {
     final entered = Completer<void>();
@@ -200,7 +200,10 @@ void main() {
     final held = inWriteTurn(own, '_system/bibliography.yml', () async {
       entered.complete();
       await release.future;
-      await own.writeText('_system/bibliography.yml', 'new2022:\n  title: New\n');
+      await own.writeText(
+        '_system/bibliography.yml',
+        'new2022:\n  title: New\n',
+      );
     });
     await entered.future;
     final moving = move(keep: true);
@@ -255,7 +258,7 @@ void main() {
   test('a project moves out and back with the main vault as before', () async {
     final before = await _all(main);
     final moved = await move();
-    expect(moved.id, 'title-kitchen');
+    expect(id, matches(RegExp(r'^title-kitchen-[a-z0-9]{8}$')));
     expect(moved.shared.keys, ['assets/logo.png']);
     expect(await main.exists('notes/plan.typ'), isFalse);
     expect(await main.exists('assets/plan.png'), isFalse);
@@ -272,10 +275,10 @@ void main() {
     )).notesByPath['notes/kitchen.typ']!;
     expect(
       [left.id, left.title, left.kind, ...left.aliases, ownVaultOf(left)],
-      ['kitchen', 'Title kitchen', 'project', 'Cook room', 'title-kitchen'],
+      ['kitchen', 'Title kitchen', 'project', 'Cook room', id],
     );
     expect((await readMounts(main)).single.source.path, '${folder.path}/own');
-    expect((await movedProjects(main)).keys, ['title-kitchen']);
+    expect((await movedProjects(main)).keys, [id]);
     expect(await readRemoved(main), hasLength(moved.moved.length - 1));
 
     await back();
@@ -288,7 +291,7 @@ void main() {
   test('the main vault finds the pages in the other one, each once', () async {
     await move();
     await own.writeText(_day, _page('2026-12-01', kind: 'daily', body: 'x'));
-    final both = CompositeVaultStorage(main, {'title-kitchen': own});
+    final both = CompositeVaultStorage(main, {id: own});
     final index = await scanVaultStorage(both);
     expect(sharedNoteIds(index.notes), isEmpty);
     expect(
@@ -326,7 +329,7 @@ void main() {
       throwsA(isA<ProjectNotMoved>()),
     );
     expect(await _all(main), before);
-    expect(await main.exists('.anthorum/undo/moved-title-kitchen'), isFalse);
+    expect(await main.list(path: '.anthorum/undo'), isEmpty);
   });
 
   test('a delete that is refused brings everything back', () async {
@@ -348,9 +351,9 @@ void main() {
   test('a move that a stop cut off is undone at the next start', () async {
     final before = await _all(main);
     await move();
-    await main.writeText('.anthorum/undo/moved-title-kitchen/working', '');
+    await main.writeText('.anthorum/undo/moved-$id/working', '');
     expect(await settleProjectMoves(main, device: 'here'), {
-      'title-kitchen': 'Title kitchen',
+      id: 'Title kitchen',
     });
     expect(await _all(main), before);
     expect(await settleProjectMoves(main, device: 'here'), isEmpty);
@@ -358,7 +361,7 @@ void main() {
 
   test('the kept copies go after 30 days, the project stays moved', () async {
     await move();
-    const kept = '.anthorum/undo/moved-title-kitchen';
+    final kept = '.anthorum/undo/moved-$id';
     await settleProjectMoves(main, device: 'here');
     expect(await main.exists(kept), isTrue);
     await settleProjectMoves(
@@ -442,16 +445,293 @@ void main() {
       ]),
     );
     final before = await _all(main);
-    final moved = await move();
-    expect(moved.id, 'title-kitchen-2');
+    await move();
     expect(await readMounts(main), hasLength(2));
-    await putProjectBack(
-      main: main,
-      from: own,
-      id: 'title-kitchen-2',
-      device: 'here',
-    );
+    await back();
     await _pageIsBack(main, before);
     expect(await _all(main), before);
+  });
+
+  test('two main vaults never give the same id', () async {
+    final before = await _all(main);
+    await move();
+    final first = id;
+    await back();
+    await _pageIsBack(main, before);
+    // As a second main vault with the same project: it knows nothing of it.
+    await move(to: LocalVaultStorage(Directory('${folder.path}/own2')));
+    expect(id, isNot(first));
+  });
+
+  test('a long title gives an id that a connected folder can have', () async {
+    final page = await main.readText('notes/kitchen.typ');
+    await main.writeText(
+      'notes/kitchen.typ',
+      page.replaceFirst('"Title kitchen"', '"${'long ' * 12}"'),
+    );
+    await move();
+    expect((await readMounts(main)).single.id, id);
+  });
+
+  test('a project moved under an old id still comes back', () async {
+    await move();
+    const old = 'title-kitchen';
+    for (final (storage, path) in [
+      (main, '$movedProjectsDir/$id.json'),
+      (main, mountsSettingsPath),
+      (main, 'notes/kitchen.typ'),
+      (own, projectVaultMarkerPath),
+    ]) {
+      final text = (await storage.readText(path)).replaceAll(id, old);
+      await storage.writeText(path.replaceAll(id, old), text);
+    }
+    await main.delete('$movedProjectsDir/$id.json');
+    id = old;
+    await back();
+    expect(await main.exists('notes/plan.typ'), isTrue);
+    expect(await main.exists(movedProjectsDir), isFalse);
+  });
+
+  test(
+    'what was set and answered there comes back, main entries stay',
+    () async {
+      Future<void> put(VaultStorage to, String path, Object json) =>
+          to.writeText('_system/$path', jsonEncode(json));
+      Future<Object?> got(String path) async =>
+          jsonDecode(await main.readText('_system/$path'));
+      String row(String at, String item) => '{"at":"$at","item":"$item"}\n';
+      await put(main, 'settings/kinds.json', {
+        'tile': {
+          'icon': 'square',
+          'fields': ['size'],
+        },
+      });
+      await put(main, 'settings/ontology/user.json', {
+        'schema': 1,
+        'id': 'user',
+        'classes': {
+          'tile': {
+            'fields': ['size'],
+          },
+        },
+        'slots': {
+          'size': {'type': 'number'},
+        },
+      });
+      await move();
+      await put(own, 'settings/kinds.json', {
+        'tile': {
+          'icon': 'circle',
+          'label': 'Tile',
+          'fields': ['size', 'maker'],
+        },
+        'tap': {'icon': 'drop'},
+      });
+      await put(own, 'settings/ontology/user.json', {
+        'schema': 1,
+        'id': 'user',
+        'classes': {
+          'tile': {
+            'fields': ['size', 'maker'],
+          },
+        },
+        'slots': {
+          'size': {'type': 'string'},
+          'maker': {'type': 'entity'},
+        },
+      });
+      Object views(List<List<String>> all) => {
+        'schema': 1,
+        'views': [
+          for (final [id, name] in all) {'id': id, 'name': name},
+        ],
+      };
+      await put(
+        main,
+        'databases/tile.views.json',
+        views([
+          ['all', 'Main'],
+        ]),
+      );
+      await put(
+        own,
+        'databases/tile.views.json',
+        views([
+          ['all', 'Own'],
+          ['v2', 'Large'],
+        ]),
+      );
+      await put(
+        own,
+        'databases/tap.views.json',
+        views([
+          ['all', 'All'],
+        ]),
+      );
+      await put(main, 'favorites.json', {
+        'schema': 1,
+        'ids': ['other'],
+      });
+      await put(own, 'favorites.json', {
+        'schema': 1,
+        'ids': ['plan', 'other'],
+      });
+      await put(main, 'saved-searches.json', {
+        'schema': 1,
+        'searches': [
+          {'name': 'Tiles', 'query': 'main'},
+        ],
+      });
+      await put(own, 'saved-searches.json', {
+        'schema': 1,
+        'searches': [
+          {'name': 'Tiles', 'query': 'own'},
+          {'name': 'Taps', 'query': 'tap'},
+        ],
+      });
+      for (final log in ['flashcards/here', 'decisions/here']) {
+        await main.writeText(
+          '_system/$log.jsonl',
+          row('2026-12-01T10:00:00Z', 'a') + row('2026-12-03T10:00:00Z', 'c'),
+        );
+        await own.writeText(
+          '_system/$log.jsonl',
+          row('2026-12-02T10:00:00Z', 'b') + row('2026-12-03T10:00:00Z', 'c'),
+        );
+      }
+      await own.writeText(
+        '_system/decisions/phone.jsonl',
+        row('2026-12-02T10:00:00Z', 'd'),
+      );
+      // Of the device or of that vault only.
+      await put(own, 'index/here.json', {});
+      await put(own, 'settings/ai.local.json', {});
+      await put(own, 'settings/vault-id.json', {'id': 'x'});
+      await put(own, 'reading/here.json', {});
+
+      await back();
+      expect(await got('settings/kinds.json'), {
+        'tile': {
+          'icon': 'square',
+          'fields': ['size', 'maker'],
+          'label': 'Tile',
+        },
+        'tap': {'icon': 'drop'},
+      });
+      expect(await got('settings/ontology/user.json'), {
+        'schema': 1,
+        'id': 'user',
+        'classes': {
+          'tile': {
+            'fields': ['size', 'maker'],
+          },
+        },
+        'slots': {
+          'size': {'type': 'number'},
+          'maker': {'type': 'entity'},
+        },
+      });
+      expect(
+        await got('databases/tile.views.json'),
+        views([
+          ['all', 'Main'],
+          ['v2', 'Large'],
+        ]),
+      );
+      expect(
+        await got('databases/tap.views.json'),
+        views([
+          ['all', 'All'],
+        ]),
+      );
+      expect((await got('favorites.json') as Map)['ids'], ['other', 'plan']);
+      expect((await got('saved-searches.json') as Map)['searches'], [
+        {'name': 'Tiles', 'query': 'main'},
+        {'name': 'Taps', 'query': 'tap'},
+      ]);
+      for (final log in ['flashcards/here', 'decisions/here']) {
+        expect(
+          await main.readText('_system/$log.jsonl'),
+          row('2026-12-01T10:00:00Z', 'a') +
+              row('2026-12-02T10:00:00Z', 'b') +
+              row('2026-12-03T10:00:00Z', 'c'),
+        );
+      }
+      expect(await main.exists('_system/decisions/phone.jsonl'), isTrue);
+      for (final path in [
+        projectVaultMarkerPath,
+        '_system/index/here.json',
+        '_system/settings/ai.local.json',
+        '_system/settings/vault-id.json',
+        '_system/reading/here.json',
+      ]) {
+        expect(await main.exists(path), isFalse, reason: path);
+      }
+    },
+  );
+
+  test('a damaged settings file stops the way back before the pages', () async {
+    await move();
+    await main.writeText('_system/favorites.json', '{');
+    await own.writeText('_system/favorites.json', '{"schema":1,"ids":["a"]}');
+    await expectLater(back(), throwsA(isA<UnreadableSettings>()));
+    expect(await main.readText('_system/favorites.json'), '{');
+    expect(await main.exists('notes/plan.typ'), isFalse);
+    expect(await movedProjects(main), hasLength(1));
+  });
+
+  group('the settings of a table', () {
+    const alone = 'assets/tiles.csv', both = 'assets/prices.csv';
+
+    setUp(() async {
+      for (final csv in [alone, both]) {
+        await main.writeText(csv, 'a,b\n1,2\n');
+        await main.writeText('$csv.table.json', '{"types":{"a":"number"}}');
+      }
+      await main.writeText(
+        'notes/plan.typ',
+        _page(
+          'plan',
+          partOf: ['kitchen'],
+          body: '#csv("/$alone") #csv("/$both")',
+        ),
+      );
+      await main.writeText('notes/loose.typ', _page('loose', body: '"/$both"'));
+    });
+
+    test('go with it and come back', () async {
+      final before = await _all(main);
+      final moved = await move();
+      expect(moved.moved.keys, contains('$alone.table.json'));
+      expect(moved.shared.keys, unorderedEquals([both, '$both.table.json']));
+      expect(await main.exists('$alone.table.json'), isFalse);
+      expect(await own.exists('$alone.table.json'), isTrue);
+      await back();
+      await _pageIsBack(main, before);
+      expect(await _all(main), before);
+    });
+
+    test('left behind by an older move, the newer ones win', () async {
+      await move();
+      await main.writeText('$alone.table.json', '{}');
+      await back();
+      expect(await main.readText('$alone.table.json'), contains('number'));
+    });
+  });
+
+  test('a vault that is not all here yet puts nothing back', () async {
+    await move();
+    final before = await _all(main);
+    await own.delete('notes');
+    await expectLater(back(), throwsA(isA<ProjectNotAllHere>()));
+    expect(await _all(main), before);
+  });
+
+  test('a project page that was deleted there takes the short one', () async {
+    await move();
+    await own.delete('notes/kitchen.typ');
+    await back();
+    expect(await main.exists('notes/kitchen.typ'), isFalse);
+    expect(await main.exists('notes/plan.typ'), isTrue);
   });
 }

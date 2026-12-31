@@ -8,6 +8,8 @@ import 'package:anthorum/things.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/workspace_controller.dart';
+import 'package:anthorum_core/anthorum_core.dart'
+    show GroupMember, GroupSpace, createGroupSpace;
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum_core/project_vault.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,7 +37,7 @@ class _Host implements ProjectVaultHost {
   final VaultRegistry vaultRegistry;
 
   final switched = <String>[], removed = <String>[], opened = <String>[];
-  var mayLeave = true;
+  var mayLeave = true, removes = true;
 
   @override
   bool get mounted => context.mounted;
@@ -52,11 +54,15 @@ class _Host implements ProjectVaultHost {
   @override
   Future<int> giveVault(String vaultId, List<String> nodeIds) async => 0;
   @override
-  Future<void> removeVault(
+  Future<bool> removeVault(
     VaultEntry entry, {
     Future<void> Function()? onBack,
     bool quiet = false,
-  }) async => removed.add(entry.name);
+  }) async {
+    if (removes) removed.add(entry.name);
+    return removes;
+  }
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -174,6 +180,19 @@ void main() {
     await tester.pump();
   }
 
+  Future<void> putBack(WidgetTester tester) async {
+    ScaffoldMessenger.of(host.context).removeCurrentSnackBar();
+    final done = await begin(tester, () => flow.putBack(page(_shed)));
+    await until(
+      tester,
+      () => find.text('Put Garden shed back?').evaluate().isNotEmpty,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Put back'));
+    await until(tester, done);
+    await tester.pump();
+  }
+
   testWidgets('a project moves out, is found from here, and comes back', (
     tester,
   ) async {
@@ -206,14 +225,8 @@ void main() {
     File(
       '${folder.path}/Garden shed/$_roof',
     ).writeAsStringSync('$before\nSlate.\n');
-    final done = await begin(tester, () => flow.putBack(stub));
-    await until(
-      tester,
-      () => find.text('Put Garden shed back?').evaluate().isNotEmpty,
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Put back'));
-    await until(tester, done);
+    await putBack(tester);
+    expect(find.textContaining('stays in Recently deleted'), findsOne);
     expect(inMain(_roof).readAsStringSync(), '$before\nSlate.\n');
     expect(host.removed, ['Garden shed']);
     await tester.runAsync(() => workspace.refreshIndex(always: true));
@@ -257,6 +270,58 @@ void main() {
     await tester.pump();
     expect(find.textContaining('is not on this device'), findsOne);
     expect(host.removed, isEmpty);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a vault that could not be deleted is not called deleted', (
+    tester,
+  ) async {
+    await start(tester);
+    await move(tester);
+    host.removes = false;
+    await putBack(tester);
+    expect(find.textContaining('could not be deleted'), findsOne);
+    expect(find.textContaining('Recently deleted'), findsNothing);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a vault that is not all here yet says so', (tester) async {
+    await start(tester);
+    await move(tester);
+    Directory('${folder.path}/Garden shed/notes').deleteSync(recursive: true);
+    await putBack(tester);
+    expect(find.textContaining('Let the vault sync first'), findsOne);
+    expect(ownVaultOf(page(_shed)), isNotNull);
+    expect(host.removed, isEmpty);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a project does not leave a vault of several people', (
+    tester,
+  ) async {
+    await start(tester);
+    expect(workspace.groupShared, isFalse);
+    await tester.runAsync(() async {
+      await createGroupSpace(
+        registry.active.storage,
+        const GroupSpace(
+          id: 'g1',
+          name: 'Main',
+          members: [
+            GroupMember(id: 'ann', name: 'Ann'),
+            GroupMember(id: 'ben', name: 'Ben'),
+          ],
+        ),
+      );
+      await workspace.reloadGroupRole();
+    });
+    expect(workspace.groupShared, isTrue);
+    final done = await begin(tester, () => flow.moveOut(page(_shed)));
+    await until(tester, done);
+    await tester.pump();
+    expect(find.textContaining('cannot move out of a shared vault'), findsOne);
+    expect(registry.entries, hasLength(1));
+    expect(inMain(_roof).existsSync(), isTrue);
     await tester.pumpAndSettle();
   });
 }

@@ -1011,7 +1011,7 @@ class _HomeHost
   Future<void> lookGroupEnded() => _s._group.lookGroupEnded();
 
   @override
-  Future<void> removeVault(
+  Future<bool> removeVault(
     VaultEntry entry, {
     Future<void> Function()? onBack,
     bool quiet = false,

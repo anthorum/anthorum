@@ -574,6 +574,9 @@ class WorkspaceController extends ChangeNotifier {
   /// The owner of the open shared vault lets this person only read it.
   bool groupReadOnly = false;
 
+  /// Other people are in the open vault.
+  bool groupShared = false;
+
   /// Reads who may edit the open vault, after its list of people changed.
   Future<void> reloadGroupRole() async {
     final opened = vault;
@@ -581,6 +584,11 @@ class WorkspaceController extends ChangeNotifier {
     final space = await readGroupSpace(opened.storage);
     final reads =
         space != null && space.readsOnly(await readGroupMe(opened.storage));
+    final shared = space != null && space.people.length > 1;
+    if (shared != groupShared && identical(vault, opened)) {
+      groupShared = shared;
+      notifyListeners();
+    }
     if (reads == groupReadOnly || !identical(vault, opened)) return;
     // Words typed until now are saved while the page still takes them.
     if (reads) {
