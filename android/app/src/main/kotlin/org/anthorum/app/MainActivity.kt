@@ -80,6 +80,24 @@ class MainActivity : FlutterActivity() {
         file.name.startsWith(SHARES) && file.name.endsWith(".json")
     }.orEmpty().toList()
 
+    /// The files of shares. Not in the cache either: a kept one may wait for long.
+    private val sharedFolder get() = File(noBackupFilesDir, "shared")
+
+    /// Deletes files copied more than a day ago that no share waits for. Older
+    /// versions of the app copied them into the cache.
+    private fun clearOldShares() {
+        val waiting = shares.files
+        shareWorker.execute {
+            val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
+            // Also what another activity waits for: its file names the folder.
+            val kept = sharesFiles().joinToString { runCatching { it.readText() }.getOrDefault("") }
+            listOf(sharedFolder, File(cacheDir, "shared")).flatMap { it.listFiles().orEmpty().toList() }
+                .filter { old ->
+                    old.lastModified() < cutoff && old.name !in kept && waiting.none { it.startsWith(old) }
+                }.forEach { it.deleteRecursively() }
+        }
+    }
+
     /// False when the intent that started the app was dealt with before.
     private var newIntent = true
 
@@ -125,15 +143,9 @@ class MainActivity : FlutterActivity() {
         val copy = shares.copyStarted(files = streams.isNotEmpty())
         // Of a share that is read again after the app was closed.
         val answered = shares.answered
-        val waiting = shares.files
+        clearOldShares()
         shareWorker.execute {
-            val root = File(cacheDir, "shared")
-            val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
-            // Also what another activity waits for: its file names the folder.
-            val kept = sharesFiles().joinToString { runCatching { it.readText() }.getOrDefault("") }
-            root.listFiles()?.filter { old ->
-                old.lastModified() < cutoff && old.name !in kept && waiting.none { it.startsWith(old) }
-            }?.forEach { it.deleteRecursively() }
+            val root = sharedFolder
             var copied = 0
             for ((part, uri) in streams.withIndex()) {
                 if (part in answered) {
@@ -229,6 +241,8 @@ class MainActivity : FlutterActivity() {
             if (((intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) newIntent = false
         }
         sharesInUse.add(sharesFile)
+        // Android doesn't empty this folder by itself.
+        clearOldShares()
         super.onCreate(savedInstanceState)
     }
 
