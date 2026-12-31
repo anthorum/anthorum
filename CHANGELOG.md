@@ -19,6 +19,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- In a shared vault, a device of a person who may only read can no longer change who may edit when this device fetches its list of people, nor delete that list here. When the list is missing or broken here, the last known rights also decide what this device fetches, and the list comes back from the other device.
 - Details of a page keep what you write. A detail you typed and did not confirm is saved when you hide Details or open another page, and always on the page you typed it on. Changing a line such as `team:: [[Ada]] (lead), [[Bo]]` keeps its links, and taking away the last tag of a `tags::` line leaves the other words of that line. A table cell whose value stands in the text of a page can be changed twice in a row without "changed on disk".
 - In a shared vault that you may only read, Delete on a trip, project or book in the Library says so and deletes nothing.
 - A page in a project's own vault is found from the main vault also when a different page there has the same file name.

@@ -366,6 +366,13 @@ Future<GroupSpace?> readGroupSpace(VaultStorage storage) async {
   }
 }
 
+/// The group record of [storage]. When it is gone or can't be read, the last one
+/// this device saw: a list that got lost gives nobody more rights. Null for a
+/// vault that never was shared.
+Future<GroupSpace?> lastGroupSpace(VaultStorage storage) async =>
+    await readGroupSpace(storage) ??
+    GroupSpace.fromJson(await _readJson(storage, groupRolesPath));
+
 /// Makes [storage] a group space: writes the record and takes the files
 /// already there as the agreed state, so the first bundle carries only
 /// later edits. Throws [StateError] when it already is one.
@@ -896,7 +903,7 @@ enum GroupSide { both, mineReads, theirsReads, neither }
 /// Whose changes count between this device and the one with network id [nodeId]
 /// in the vault [storage]. Two devices of one person share everything.
 Future<GroupSide> groupSideOf(VaultStorage storage, String nodeId) async {
-  final space = await readGroupSpace(storage);
+  final space = await lastGroupSpace(storage);
   if (space == null || !space.rolesOn) return GroupSide.both;
   final me = await readGroupMe(storage);
   final other = space.personOf(groupDeviceId(nodeId))?.id;

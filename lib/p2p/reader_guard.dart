@@ -2,22 +2,8 @@
 import 'dart:convert';
 
 import 'package:anthorum_core/anthorum_core.dart'
-    show
-        GroupSpace,
-        groupDeviceId,
-        groupRolesPath,
-        readGroupMe,
-        readGroupSpace;
+    show GroupSpace, groupDeviceId, lastGroupSpace, readGroupMe;
 import 'package:anthorum_ui/vault_storage.dart';
-
-/// The list of people of [storage]. When it is gone or can't be read, the last
-/// one this device saw: a list that got lost gives nobody more rights. Null
-/// for a vault that never was shared.
-Future<GroupSpace?> _people(VaultStorage storage) async {
-  if (await readGroupSpace(storage) case final space?) return space;
-  if (!await storage.exists(groupRolesPath)) return null;
-  return _parse(await storage.readBytes(groupRolesPath));
-}
 
 GroupSpace? _parse(List<int> bytes) {
   try {
@@ -37,7 +23,7 @@ bool _onlyReads(GroupSpace space, String? me, String nodeId) {
 /// Whether the paired device [nodeId] only reads the shared vault [storage],
 /// so that nothing it changes may count here.
 Future<bool> peerOnlyReads(VaultStorage storage, String nodeId) async {
-  final space = await _people(storage);
+  final space = await lastGroupSpace(storage);
   return space != null && _onlyReads(space, await readGroupMe(storage), nodeId);
 }
 
@@ -52,7 +38,7 @@ Future<bool> mayPutPeople(
   String nodeId,
   List<int> sent,
 ) async {
-  final space = await _people(storage);
+  final space = await lastGroupSpace(storage);
   if (space == null) return true;
   final me = await readGroupMe(storage);
   if (!_onlyReads(space, me, nodeId)) return true;

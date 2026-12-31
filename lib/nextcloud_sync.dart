@@ -14,7 +14,8 @@ import 'package:anthorum_core/anthorum_core.dart'
         groupSpacePath,
         loadProgramTexts,
         mergeGroupRecords,
-        programWritesDir;
+        programWritesDir,
+        readGroupSpace;
 import 'package:anthorum_core/image_identity.dart';
 import 'package:anthorum_core/safe_file_name.dart';
 import 'package:anthorum_core/scanner.dart' show recoverStrandedWrites;
@@ -36,6 +37,7 @@ import 'nextcloud_sync/dav_xml.dart';
 import 'nextcloud_sync/line_merge.dart';
 import 'nfc.dart';
 import 'p2p/partial_files.dart';
+import 'p2p/reader_guard.dart' show mayPutPeople;
 import 'p2p/sync_history.dart';
 import 'p2p/sync_record.dart' show syncRecordPath;
 import 'p2p/vault_dav_server.dart' show VaultDavServer;
@@ -64,6 +66,7 @@ part 'nextcloud_sync/big_sync.dart';
 part 'nextcloud_sync/capitals.dart';
 part 'nextcloud_sync/conflicts.dart';
 part 'nextcloud_sync/path_sync.dart';
+part 'nextcloud_sync/readers_people.dart';
 part 'nextcloud_sync/sync_run.dart';
 part 'nextcloud_sync/sync_state.dart';
 part 'nextcloud_sync/webdav_client.dart';
