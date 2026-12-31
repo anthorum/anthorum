@@ -47,7 +47,9 @@ jobs:
           key-password: ${{ secrets.ANDROID_KEY_PASSWORD }}
           store-password: ${{ secrets.ANDROID_STORE_PASSWORD }}
           sign: ${{ github.event_name != 'pull_request' }}
-      - run: flutter build appbundle --release --target-platform android-arm64 --dart-define=ANTHORUM_PLAY=true
+      - run: flutter build appbundle --release --target-platform android-arm64 --dart-define=ANTHORUM_PLAY=true --dart-define=ANTHORUM_REPORTS_DSN="$ANTHORUM_REPORTS_DSN"
+        env:
+          ANTHORUM_REPORTS_DSN: ${{ secrets.ANTHORUM_REPORTS_DSN }}
       - run: cp build/app/outputs/bundle/release/app-release.aab anthorum-play.aab
       - run: python3 tool/play_bundle.py anthorum-play.aab
       - run: python3 tool/assert_tutorial_packed.py anthorum-play.aab
