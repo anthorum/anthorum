@@ -869,6 +869,12 @@ Body
     }
 
     await menu('Page, person or place');
+    // The row says what the page is, never its id.
+    expect(
+      find.descendant(of: find.byType(ListTile), matching: find.text('page')),
+      findsOneWidget,
+    );
+    expect(find.text('n'), findsNothing);
     await tester.tap(find.text('Chosen note'));
     await tester.pump(const Duration(milliseconds: 400));
     await menu('Task');

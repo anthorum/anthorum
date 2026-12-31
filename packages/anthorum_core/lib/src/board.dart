@@ -487,8 +487,27 @@ Board parseBoard(String text) {
   return Board.fromJson(decoded);
 }
 
-String encodeBoard(Board b) =>
-    const JsonEncoder.withIndent('  ').convert(b.toJson());
+/// Indented JSON, but the points of a pen stroke on one line: a line for each
+/// number makes a drawn board many times larger.
+String encodeBoard(Board b) {
+  final json = b.toJson();
+  if (b.strokes.isNotEmpty) {
+    // A marker holds the place of each stroke's points until the rest is laid out.
+    json['strokes'] = [
+      for (final (i, stroke) in b.strokes.indexed)
+        {...stroke.toJson(), 'points': '\u0000$i'},
+    ];
+  }
+  final text = const JsonEncoder.withIndent('  ').convert(json);
+  return b.strokes.isEmpty
+      ? text
+      : text.replaceAllMapped(
+          RegExp(r'"points": "\\u0000(\d+)"'),
+          (m) => '"points": ${jsonEncode([
+            for (final p in b.strokes[int.parse(m[1]!)].points) p.toJson(),
+          ])}',
+        );
+}
 
 Future<Board?> readBoard(VaultStorage storage, String id) async {
   final path = boardPath(id);
