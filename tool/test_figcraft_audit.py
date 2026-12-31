@@ -6,6 +6,8 @@ import subprocess
 import sys
 import zipfile
 
+import pytest
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILD = os.path.join(ROOT, "design", "figcraft", "build.py")
 
@@ -113,3 +115,11 @@ def test_a_full_build_forgets_the_frame_ids_of_the_last_one(tmp_path, monkeypatc
 def test_a_full_build_fails_when_the_saved_file_lacks_a_frame(tmp_path, monkeypatch):
     failed, _ = _full_build(_build(), tmp_path, monkeypatch, saved_stamp="0" * 16)
     assert failed == 1
+
+
+def test_a_spacing_name_is_a_height():
+    """FigCraft takes a number there, and the offline check must stop a name that is not one."""
+    b = _build()
+    assert b.size_props({"h": "s8", "w": "fill"}, "v") == {"height": 8, "sizingV": "fixed", "sizingH": "fill"}
+    with pytest.raises(ValueError, match="s9"):
+        b.size_props({"h": "s9"}, "v")

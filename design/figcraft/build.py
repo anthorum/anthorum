@@ -344,16 +344,18 @@ def pref(x):
 
 
 def size_props(node, pdir):
-    """w/h -> sizingH/V. A number is fixed px, "tap" is size.minTapTarget, else fill|hug."""
+    """w/h -> sizingH/V. A number or a spacing name is fixed px, "tap" is size.minTapTarget, else fill|hug."""
     out = {}
     for key, axis in (("w", "H"), ("h", "V")):
         v = node.get(key)
         if v is None:
             continue
-        v = TAP if v == "tap" else v
+        v = TAP if v == "tap" else SPACING.get(v, v)
         if isinstance(v, (int, float)):
             out["width" if key == "w" else "height"] = v
             out["sizing" + axis] = "fixed"
+        elif v not in ("fixed", "hug", "fill"):
+            raise ValueError(f"{key} takes a number, a spacing name, tap, fill or hug, got {v!r}")
         else:
             out["sizing" + axis] = v
     return out
