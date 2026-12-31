@@ -46,7 +46,7 @@ test-rust:
 	@cargo test --manifest-path packages/anthorum_engine/Cargo.toml
 	@cd packages/anthorum_scan && dart test
 	@cd packages/button_walk && flutter test
-	@cd packages/button_walk/example && flutter test && dart run button_walk test build/walk | grep -E '^Finished: ([0-9]+) of \1 '
+	@cd packages/button_walk/example && flutter test && dart run button_walk test build/walk | grep '^Finished: \([0-9]*\) of \1 '
 	@cargo test --manifest-path packages/anthorum_import_core/Cargo.toml
 	@cargo test --manifest-path packages/typst_flutter/rust/Cargo.toml --lib
 	@cd packages/anthorum_audio && flutter test
