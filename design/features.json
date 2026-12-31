@@ -1964,6 +1964,7 @@
         "tool/mac_build.sh",
         "tool/mac_integration.sh",
         "tool/mac_release.py",
+        "tool/plan_check.py",
         "tool/universe.py",
         "tool/release_check.py",
         "tool/mac_workers.py"

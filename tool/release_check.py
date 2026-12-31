@@ -21,6 +21,8 @@ that `tool/brief.py` names.
 - The packages on Typst Universe: `tool/universe.py check`.
 - The extensions for VS Code and Zed: files changed and the version did not, or
   a store shows an older one than the last version of Anthorum had.
+- The plan: were its open tasks read beside the code since the last version
+  (tool/plan_check.py)?
 - On the owner's Mac: does the job that syncs the roadmap still run?
 
 The agent skill and the website's extension pages are held in every pull
@@ -48,6 +50,7 @@ TEXT = r"((?:\s*(?:'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"))+)"
 FEATURES = "design/features.json"
 QUEUE = "design/figcraft/rebuild-queue.txt"
 DESIGN = "design/figcraft/anthorum-screens.figcraft"
+PLAN = "docs/roadmap/plan-check.json"
 LAGS = 100
 STRICT = (0, 54)  # releases after this version wait for all of it; before, it is only said
 ROADMAP_PAGE = "https://anthorum.org/roadmap/"
@@ -161,6 +164,16 @@ def frames(queue):
     waiting = [x for x in queue.splitlines() if x and not x.startswith("#")]
     return [("design file", f"{len(waiting)} frames of the saved FigCraft file are missing or old; "
              "on the Mac: python3 tool/release_check.py --fix")] if waiting else []
+
+
+def plan(last):
+    """Was the plan read beside the code after [last]?"""
+    path = ROOT / PLAN
+    at = json.loads(path.read_text(encoding="utf-8")).get("round") if path.exists() else None
+    if at and subprocess.run(["git", "merge-base", "--is-ancestor", at, last], cwd=ROOT,
+                             capture_output=True).returncode == 1:
+        return []
+    return [("plan", f"its open tasks were not read beside the code since {last}; on the Mac: python3 tool/plan_check.py")]
 
 
 def fetch(url):
@@ -313,7 +326,10 @@ def fix(last):
     good = True
     for folder in raised(last):
         raise_version(folder)
+    # First of all: the roadmap's copies follow what it writes. Its readers are signed in on the Mac only.
+    readers = [([sys.executable, "tool/plan_check.py"], ".")] if sys.platform == "darwin" and plan(last) else []
     for words, folder in (
+        *readers,
         (["dart", "run", "tool/screen_lists.dart"], "."),
         (["dart", "run", "tool/command_docs.dart"], "packages/anthorum_core"),
         ([sys.executable, "tool/roadmap.py", "sync"], "."),
@@ -335,6 +351,7 @@ def main(argv):
     faults, said = doors(git("show", f"{last}:{DOORS}"), (ROOT / DOORS).read_text(encoding="utf-8"))
     behind, bare = guides(last)
     behind += frames((ROOT / QUEUE).read_text(encoding="utf-8"))
+    behind += plan(last)
     behind += [(EXTENSIONS[folder][0], f"{folder} changed since {last} and is still {version_at('HEAD', folder)}: "
                 "python3 tool/release_check.py --fix") for folder in raised(last)]
     if release:
