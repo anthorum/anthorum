@@ -2559,6 +2559,39 @@ Set<String> _legacyTags(String source) {
   return result;
 }
 
+/// [source] without the tags [gone] (as the index has them) in its `tags::`
+/// lines, the ones [_legacyTags] reads; a line left without a tag goes.
+String removeBodyTags(String source, Set<String> gone) {
+  final start = _noteHeader(source)?.end ?? 0;
+  bool goes(String tag) => gone.contains(normalizeTag(unescapeMarkup(tag)));
+  final lines = <String>[];
+  for (final line in source.substring(start).split('\n')) {
+    final tags = _legacyTags(line);
+    if (!tags.any((tag) => gone.contains(normalizeTag(tag)))) {
+      lines.add(line);
+      continue;
+    }
+    if (tags.every((tag) => gone.contains(normalizeTag(tag)))) continue;
+    final at = line.indexOf('::') + 2;
+    final value = line.substring(at);
+    final String left;
+    if (_tagLinks.hasMatch(value)) {
+      left = value.replaceAllMapped(_tagLinks, (m) => goes(m[1]!) ? '' : m[0]!);
+    } else if (_tagHash.matchAsPrefix(value.trimLeft()) != null) {
+      left = value.replaceAllMapped(_hashTag, (m) => goes(m[1]!) ? '' : m[0]!);
+    } else {
+      left = value.split(',').where((tag) => !goes(tag)).join(',');
+    }
+    lines.add('${line.substring(0, at)} ${left.trim()}');
+  }
+  return source.substring(0, start) + lines.join('\n');
+}
+
+// An import writes the brackets and `#` escaped.
+final _tagLinks = RegExp(r'\\?\[\\?\[(.+?)\\?\]\\?\]\s*');
+final _tagHash = RegExp(r'\\?#');
+final _hashTag = RegExp(r'\\?#((?:(?!\\?#).)*)');
+
 /// Tags a Logseq-style `tags:: …` [line] (or text holding such lines) names.
 Set<String> legacyTagValues(String line) => _legacyTags(line);
 

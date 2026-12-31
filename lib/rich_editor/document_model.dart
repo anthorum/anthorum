@@ -1561,6 +1561,30 @@ class AnthorumDocument {
     return covered.any(isTask) && !blocks[first!.index].isProtected;
   }
 
+  /// Whether copied parts can go in at [at]: not where that would take a
+  /// special block away.
+  bool _takesParts(TextRange at) {
+    if (!at.isValid) return false;
+    final first = _blockAt(at.start, preferPrevious: true);
+    final last = _blockAt(at.end, preferPrevious: true);
+    if (first == null || last == null) return false;
+    return at.isCollapsed ||
+        _coversTask(at) ||
+        first.index == last.index && !blocks[first.index].isProtected ||
+        !blocks
+            .sublist(first.index, last.index + 1)
+            .any((b) => b.isProtected || b.style == .taskLine);
+  }
+
+  /// Makes room at [at] for copied parts: a paragraph beside a special block,
+  /// or one letter in place of what was selected in several paragraphs.
+  TextRange _roomForParts(TextRange at) {
+    if (at.isCollapsed) return _ownParagraph(at);
+    if (_inlineFragment(at) != null || _coversTask(at)) return at;
+    replace(at.start, at.end, 'x');
+    return TextRange(start: at.start, end: at.start + 1);
+  }
+
   List<AnthorumInline>? _inlineFragment(TextRange selection) {
     if (!selection.isValid) return null;
     final start = _blockAt(selection.start, preferPrevious: true);

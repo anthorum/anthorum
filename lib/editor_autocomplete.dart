@@ -332,6 +332,25 @@ List<String> detailNames(Iterable<NoteRef> notes, String word) {
   });
 }
 
+/// Whether [word], typed before `::`, is a whole detail name: one of [names],
+/// or one that a page has without using it as a detail.
+bool isDetailName(String word, List<String> names) {
+  final name = word.toLowerCase().replaceAll('-', '_');
+  return names.contains(name) ||
+      const {
+        'alias',
+        'aliases',
+        'date',
+        'id',
+        'journal_day',
+        'kind',
+        'part_of',
+        'source',
+        'tags',
+        'title',
+      }.contains(name);
+}
+
 /// Detects an open `[[` wiki-link the caret sits inside, e.g. `[[Home Ass`.
 /// Unlike `@`/`/`, the query may contain spaces and Unicode (`[[игровые движки`),
 /// so it is delimited structurally, not by a word-char class.
