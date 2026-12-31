@@ -3,6 +3,7 @@ library;
 
 import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/values.dart';
+import 'package:anthorum_ui/error_text.dart' show OtherVaultOpen;
 
 import '../vault.dart';
 import '../workspace_controller.dart';
@@ -13,12 +14,14 @@ Future<String> createPaperPage(
   Vault vault,
   String path,
 ) async {
+  if (!identical(workspace.vault, vault)) throw const OtherVaultOpen();
   final title = path.split('/').last.replaceFirst(RegExp(r'\.[^.]*$'), '');
   final page = await workspace.createPage(
     title,
     kind: 'paper',
     exclusive: true,
   );
+  if (!identical(workspace.vault, vault)) throw const OtherVaultOpen();
   final attached = await workspace.mutateNote(
     page,
     (source) =>
