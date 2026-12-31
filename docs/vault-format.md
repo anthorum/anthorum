@@ -414,7 +414,7 @@ moves a damaged file to `<name>.corrupt-<time>` beside it.
 
 [Moving a project out](project-vaults.md) leaves this in the main vault:
 
-- `_system/moved-projects/<id>.json`: the record of the move. It is deleted when the project is put back.
+- `_system/moved-projects/<id>.json`: the record of the move: its files with their hashes, and in `settings` the kinds and fields the new vault began with, so that one deleted here later does not come back. It is deleted when the project is put back.
 - The project's page with the same id, title, kind and aliases, and the property `own_vault: <id>`. The app opens such a page read-only.
 - A `folder` mount `<id>` in `_system/settings/mounts.json` with `projectVault: true` in its `source`. Its `path` is only right on the device that made it: every device looks for the vault with the marker below. A page of `ext/<id>/` with the path of a page in the main vault is left out, and so are its journal days.
 

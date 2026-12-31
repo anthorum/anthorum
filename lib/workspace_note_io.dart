@@ -54,6 +54,8 @@ extension _WorkspaceNoteIo on WorkspaceController {
       }
       if (!_owns(opened, generation)) return false;
       if (dirty || editRevision != revision) return false;
+      // Renamed meanwhile: written here, the old page would be back.
+      if (!there && note != path) return true;
       if (!dirty && (there || isPristineStarterNote(path, value))) {
         if (there && syncAfter) queueCloudSync();
         return true;

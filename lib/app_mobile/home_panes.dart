@@ -247,6 +247,7 @@ extension _HomePanes on _HomeScreenState {
   }
 
   Future<void> _deleteThing(NoteRef thing) async {
+    if (toldReader(context, workspace)) return;
     if (dirty && !await _save()) return;
     if (!mounted) return;
     await deleteThing(
@@ -1294,11 +1295,13 @@ extension _HomePanes on _HomeScreenState {
           : (id: linked.id, title: linked.title);
     }
 
+    void save(String Function(String source) change) =>
+        unawaited(saveDetail(context, workspace, v, currentNote, change));
     void changeField(
       String key,
       String Function(String source, TableColumn column) change,
     ) {
-      if (toldReader(context, workspace)) return;
+      if (!mounted) return;
       if (headerLock != null) {
         showSnack(context, 'This record is locked.');
         return;
@@ -1307,9 +1310,7 @@ extension _HomePanes on _HomeScreenState {
           .where((column) => column.name == key)
           .firstOrNull;
       if (column == null) return;
-      unawaited(
-        _mutateNoteHeader(currentNote, (source) => change(source, column)),
-      );
+      save((source) => change(source, column));
     }
 
     documentContent = LayoutBuilder(
@@ -1327,6 +1328,8 @@ extension _HomePanes on _HomeScreenState {
               ),
               child: SingleChildScrollView(
                 child: EntityHeader(
+                  // A field that is open belongs to its page, not to the next.
+                  key: ValueKey(currentNote.path),
                   note: currentNote,
                   onAddParent: _magic.addParent,
                   onAddFamilyParent:
@@ -1417,8 +1420,10 @@ extension _HomePanes on _HomeScreenState {
                             ),
                           ),
                         ),
-                  onGithubChanged: (value) =>
-                      _setNoteProperty(currentNote, 'github', value.trim()),
+                  onGithubChanged: (value) => save(
+                    (source) =>
+                        replaceNoteProperty(source, 'github', value.trim()),
+                  ),
                   onEditDetails: _editCurrentMetadata,
                   onFillInfo: !workspace.shows(Surface.entityFillInfo)
                       ? null
@@ -1483,7 +1488,6 @@ extension _HomePanes on _HomeScreenState {
                             projectKind,
                           }.contains(currentNote.kind) &&
                           mayLeaveWithProject(currentNote.path) &&
-                          !workspace.groupShared &&
                           !workspace.noteIsExtension
                       ? () => unawaited(_projectVaults.moveOut(currentNote))
                       : null,

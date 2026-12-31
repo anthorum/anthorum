@@ -312,6 +312,7 @@
     "DigitisationScreen": "moreDigitisation",
     "DiskSpacePage": "maintenanceDisk",
     "ExtensionDetailPage": "settingsExtensions",
+    "ExtensionsPage": "settingsExtensions",
     "FamilyTablePage": "moreFamilyTree",
     "FlashcardsScreen": "moreFlashcards",
     "FolderLockPage": "settingsSync",

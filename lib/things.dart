@@ -61,10 +61,11 @@ class Things {
   /// A chapter shown inside its book, not as a row of its own.
   bool inside(NoteRef note) => _inside.contains(note.id);
 
-  /// The trips and projects, by title: what the chip offers.
+  /// The trips and projects, by title: what the chip offers. Not one in its own
+  /// vault: a new page would be made here, not there.
   late final List<NoteRef> groups = [
     for (final thing in _things.values)
-      if (!isBook(thing)) thing,
+      if (!isBook(thing) && !inside(thing) && ownVaultOf(thing) == null) thing,
   ]..sort((a, b) => a.title.compareTo(b.title));
 
   /// Everything below [thing], chapters of a book in a trip too.

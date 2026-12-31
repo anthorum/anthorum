@@ -189,6 +189,41 @@ Future<bool> answerSyncReview(
   return same;
 }
 
+String _putBackKey(String? remote) => 'put back ${remote ?? _server}';
+
+/// Deleted files that the person chose to keep and that [remote] and this
+/// device do not both have yet. They outlive the list they were chosen in.
+Future<Set<String>> readPutBack(VaultStorage storage, String? remote) async {
+  final paths = (await _read(
+    await deviceLocalStorage(storage),
+  ))[_putBackKey(remote)];
+  return paths is List ? {...paths.whereType<String>()} : {};
+}
+
+/// Writes [paths] in place of what [readPutBack] gives.
+Future<void> savePutBack(
+  VaultStorage storage,
+  String? remote,
+  Set<String> paths,
+) async {
+  final local = await deviceLocalStorage(storage);
+  await inWriteTurn(local, _path, () async {
+    final all = await _read(local);
+    paths.isEmpty
+        ? all.remove(_putBackKey(remote))
+        : all[_putBackKey(remote)] = [...paths];
+    await _write(local, all);
+  });
+}
+
+Future<void> _write(VaultStorage local, Map<String, Object?> all) async {
+  if (all.isNotEmpty) {
+    await local.writeText(_path, jsonEncode(all));
+  } else if (await local.exists(_path)) {
+    await local.delete(_path);
+  }
+}
+
 Future<void> _change(
   VaultStorage storage,
   String? remote,
@@ -207,10 +242,6 @@ Future<void> _change(
     } else {
       all[key] = after.toJson();
     }
-    if (all.isEmpty) {
-      await local.delete(_path);
-    } else {
-      await local.writeText(_path, jsonEncode(all));
-    }
+    await _write(local, all);
   });
 }

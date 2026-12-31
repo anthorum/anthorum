@@ -630,6 +630,17 @@ score:: 32/40
       expect((await readExtensionChoices(storage))['family'], isFalse);
     });
 
+    test('a pack of an older version leaves no choice behind', () async {
+      await installModule(storage, needing('a', ['family']), DateTime(2026));
+      await changeModuleRecord(storage, moduleRecordPath('a'), (record) {
+        record.remove('priorChoices');
+        return true;
+      });
+      await installModule(storage, needing('a', ['family']), DateTime(2026));
+      await uninstallModule(storage, 'a');
+      expect(await readExtensionChoices(storage), isEmpty);
+    });
+
     test('uninstall keeps a changed extension choice', () async {
       await installModule(storage, needing('a', ['family']), DateTime(2026));
       await writeExtensionChoice(storage, 'family', false);

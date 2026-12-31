@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:archive/archive.dart';
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:test/test.dart';
 
 /// Roles in a shared vault's list of people (OV.1).
@@ -178,6 +180,88 @@ void main() {
       setGroupRole(reader, 'teo', GroupRole.read, now: now),
       throwsStateError,
     );
+  });
+
+  test('a file of changes from a reader says only what is their own', () async {
+    final real = edited(withAna(GroupRole.read), (json) {
+      ((json['members'] as List)[0] as Map)['devices'] = {'a': 'Phone'};
+    });
+    Map<String, dynamic> member(Map<String, dynamic> json, int at) =>
+        (json['members'] as List)[at] as Map<String, dynamic>;
+    Future<GroupApplyResult> open(
+      VaultStorage owner,
+      void Function(Map<String, dynamic> json) change,
+    ) async {
+      final reader = await vault(real, 'ana');
+      await write(reader, edited(real, change));
+      final sent = await buildGroupBundle(reader, memberId: 'ana', now: now);
+      return applyGroupBundle(owner, sent.zip, now: now);
+    }
+
+    for (final MapEntry(key: what, value: change)
+        in <String, void Function(Map<String, dynamic>)>{
+          'its role, as newer': (json) {
+            member(json, 1)['role'] = 'edit';
+            json['rolesAt'] = 9000000000000;
+          },
+          'a new person': (json) => (json['members'] as List).add({
+            'id': 'eve',
+            'name': 'Eve',
+            'knowsRoles': true,
+          }),
+          "the owner's device": (json) =>
+              (member(json, 0)['devices'] as Map)['e'] = 'Tablet',
+          'that the owner left': (json) => member(json, 0)['leftAt'] = 9,
+          'the end': (json) => json['endedAt'] = 9,
+        }.entries) {
+      // As it was agreed, and with news here that is joined.
+      for (final news in [false, true]) {
+        final owner = await vault(real, 'teo');
+        if (news) await settleGroupRoles(owner, device: (id: 'b', name: 'Mac'));
+        final before = await owner.readText(groupSpacePath);
+        final result = await open(owner, change);
+        expect(result.refused, [groupSpacePath], reason: what);
+        expect(result.kept, isEmpty, reason: what);
+        expect(await owner.readText(groupSpacePath), before, reason: what);
+      }
+    }
+
+    // Nor does it take the list away.
+    final owner = await vault(real, 'teo');
+    final before = await owner.readText(groupSpacePath);
+    final gone = GroupChange(
+      path: groupSpacePath,
+      base: sha256.convert(utf8.encode(before)).toString(),
+      digest: null,
+      author: 'ana',
+      at: '',
+    );
+    final manifest = utf8.encode(
+      jsonEncode({
+        'schema': 1,
+        'kind': 'anthorumsync',
+        'space': 'trip',
+        'from': 'ana',
+        'changes': [gone.toJson()],
+      }),
+    );
+    final zip = ZipEncoder().encode(
+      Archive()
+        ..addFile(ArchiveFile('manifest.json', manifest.length, manifest)),
+    );
+    final result = await applyGroupBundle(owner, zip, now: now);
+    expect(result.refused, [groupSpacePath]);
+    expect(await owner.readText(groupSpacePath), before);
+
+    // What is its own counts.
+    final own = await open(owner, (json) {
+      member(json, 1)['devices'] = {'c': 'Tablet'};
+      member(json, 1)['leftAt'] = 9;
+    });
+    expect(own.refused, isEmpty);
+    final ana = (await readGroupSpace(owner))!.member('ana')!;
+    expect(ana.devices, {'c': 'Tablet'});
+    expect(ana.left, isTrue);
   });
 
   test('fields of a newer app stay, and the owner stays the owner', () {

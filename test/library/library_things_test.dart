@@ -278,6 +278,20 @@ void main() {
     expect(page, contains('Coast'));
     await tester.tap(mainPlace('Library'));
     await tester.pumpAndSettle();
+    // A title that is taken opens that page and says what did not happen.
+    await create('New page', 'Packing', 'Create');
+    expect(find.text('Opened existing page Packing'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await tester.tap(mainPlace('Library'));
+    await tester.pumpAndSettle();
+    await create('New page', 'Coast', 'Create');
+    expect(
+      find.text('Opened existing page Coast. It was not added to Coast.'),
+      findsOneWidget,
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await tester.tap(mainPlace('Library'));
+    await tester.pumpAndSettle();
     expect(find.text('Trip · 1 page'), findsNothing, reason: 'inside the trip');
     await tester.tap(find.byKey(const Key('thing-chip')));
     await tester.pumpAndSettle();

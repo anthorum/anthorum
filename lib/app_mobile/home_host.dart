@@ -596,21 +596,7 @@ class _HomeHost
   GlobalKey<EditorState> get sourceEditorKey => _s.sourceEditorKey;
 
   @override
-  void trackSave(
-    String label,
-    String path,
-    Future<void> work, {
-    VoidCallback? retry,
-    String? vaultId,
-    String? done,
-  }) => _s._audio.trackSave(
-    label,
-    path,
-    work,
-    retry: retry,
-    vaultId: vaultId,
-    done: done,
-  );
+  AudioFlow get audio => _s._audio;
 
   @override
   Map<String, Uint8List> typstFiles() => _s._typstFiles();

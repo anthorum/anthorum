@@ -18,12 +18,15 @@ import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/dialogs.dart';
 import 'package:anthorum_ui/ds/snack.dart';
+
 import '../free_asset.dart';
 import '../import/kept_book.dart';
 import '../import/outside_file.dart';
 import '../import/readable_files.dart';
 import '../import_error.dart';
+
 import 'package:anthorum_core/models.dart';
+
 import '../pdf/paper_link.dart';
 import '../pdf/pdf_convert.dart';
 import '../play_build.dart';
@@ -128,8 +131,8 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
     if (!context.mounted) return (taken: false, why: null);
     final read = Completer<String?>();
     VoidCallback? release;
-    Future<bool>? keeping;
-    var over = false;
+    Future<void>? keeping;
+    var over = false, failed = false;
     void end() {
       over = true;
       release?.call();
@@ -143,15 +146,19 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
         if (!read.isCompleted) read.complete(problem);
       },
       onKept: end,
-      onKeeping: (work) => keeping = work,
+      onKeeping: (work) => keeping = work.then((kept) {
+        if (kept == false) failed = true;
+      }),
     );
     unawaited(
       navigator.push<void>(route).then((_) async {
         // Closed by the person, perhaps while it was still opening.
         if (!read.isCompleted) read.complete(null);
-        // Or while it was still being kept: when that fails, the phone has it
-        // again at the next start.
-        if (await (keeping ?? Future.value(true))) end();
+        // Or while it was still being kept.
+        await keeping;
+        // Not in a vault though the person wanted it: the phone has it again
+        // at the next start.
+        if (!failed) end();
       }),
     );
     // Until then the phone has the share as one without an answer.
@@ -185,12 +192,12 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
     OutsideFile file, {
     void Function(String? problem)? onRead,
     VoidCallback? onKept,
-    void Function(Future<bool>? keeping)? onKeeping,
+    void Function(Future<bool?> keeping)? onKeeping,
   }) {
-    Future<bool> told(Future<bool> keeping) async {
+    // Null when the person said no after all.
+    Future<bool> told(Future<bool?> keeping) async {
       onKeeping?.call(keeping);
-      final kept = await keeping;
-      onKeeping?.call(null);
+      final kept = await keeping ?? false;
       if (kept) onKept?.call();
       return kept;
     }
@@ -216,13 +223,16 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
     );
   }
 
-  /// The vault [id], opened if another one is; null when it did not open.
+  /// The vault [id], opened if another one is; null when it did not open or
+  /// the person may only read it, which is said.
   Future<Vault?> _useVault(String id) async {
     final entry = vaultRegistry?.entries.where((e) => e.id == id).firstOrNull;
     if (entry == null) return null;
     if (vaultRegistry!.activeId != id) await home.switchVault(entry);
     if (!mounted || vaultRegistry?.activeId != id) return null;
     if (dirty && !await save(syncAfter: false)) return null;
+    // A share stays with the phone then: nothing is kept.
+    if (!context.mounted || toldReader(context, workspace)) return null;
     return vault;
   }
 
@@ -232,8 +242,8 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
       if (opened == null) return false;
       if (file.isPdf) {
         await _keepPdf(opened, file);
-      } else {
-        await _keepBook(opened, file);
+      } else if (!await _keepBook(opened, file)) {
+        return false;
       }
       queueCloudSync();
       return true;
@@ -262,9 +272,11 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
     return page;
   }
 
-  /// The e-book's file on a page of its own, not turned into pages.
-  Future<void> _keepBook(Vault opened, OutsideFile file) async {
+  /// The e-book's file on a page of its own, not turned into pages. False when
+  /// another vault was opened while the book was read.
+  Future<bool> _keepBook(Vault opened, OutsideFile file) async {
     final pages = await _readBook(file.bytes, file.name);
+    if (vault != opened) return false;
     final original = await writeFreeAsset(
       opened.storage,
       (number) => numberedPath(pages.originalPath(file.extension), number),
@@ -288,9 +300,11 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
       throw StateError('${book.title} could not be saved');
     }
     await workspace.refreshIndex(updateStatus: false, always: true);
+    return true;
   }
 
-  Future<bool> _turnIntoPages(
+  /// Whether it is kept; null when the person said no to the pages.
+  Future<bool?> _turnIntoPages(
     OutsideFile file,
     String id,
     VoidCallback closeReader,
@@ -341,7 +355,7 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
     return false;
   }
 
-  Future<bool> _importBook(
+  Future<bool?> _importBook(
     Vault opened,
     OutsideFile file, {
     VoidCallback? beforeOpen,
@@ -363,8 +377,9 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
     PdfDocument document, {
     required VoidCallback closeReader,
   }) async {
+    if (toldReader(context, workspace)) return false;
     final opened = vault!;
-    return _addBook(
+    final written = await _addBook(
       opened,
       paper.title,
       (progress) async => (
@@ -383,11 +398,12 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
           'Tables and drawings can come out wrong: '
           'compare them with the PDF, which stays as it is.',
     );
+    return written ?? false;
   }
 
   /// Reads a book with [read] behind a progress dialog, asks, and writes its
-  /// pages. Whether they were written.
-  Future<bool> _addBook(
+  /// pages. Whether they were written; null when the person said no.
+  Future<bool?> _addBook(
     Vault opened,
     String name,
     Future<
@@ -404,33 +420,40 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
     VoidCallback? beforeOpen,
   }) async {
     final progress = ValueNotifier('Reading $name');
-    var waiting = true;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    Route<void>? waiting;
+    // Its own dialog only: a reader may have opened over it meanwhile.
     void close() {
-      if (!waiting) return;
-      waiting = false;
-      if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
+      final route = waiting;
+      waiting = null;
+      if (route != null && route.isActive) navigator.removeRoute(route);
     }
 
     void wait() {
-      waiting = true;
       unawaited(
-        // No frame: progress only: it closes by itself when the work ends
-        showDialog<void>(
-          context: context,
-          barrierDismissible: false,
-          builder: (context) => PopScope(
-            canPop: false,
-            child: AlertDialog(
-              title: Text('${verb}ing'),
-              content: ValueListenableBuilder<String>(
-                valueListenable: progress,
-                builder: (context, message, _) => Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const LinearProgressIndicator(),
-                    const SizedBox(height: kSpace16),
-                    Text(message),
-                  ],
+        navigator.push(
+          // No frame: progress only: it closes by itself when the work ends
+          waiting = DialogRoute<void>(
+            context: context,
+            themes: InheritedTheme.capture(
+              from: context,
+              to: navigator.context,
+            ),
+            barrierDismissible: false,
+            builder: (context) => PopScope(
+              canPop: false,
+              child: AlertDialog(
+                title: Text('${verb}ing'),
+                content: ValueListenableBuilder<String>(
+                  valueListenable: progress,
+                  builder: (context, message, _) => Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const LinearProgressIndicator(),
+                      const SizedBox(height: kSpace16),
+                      Text(message),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -473,7 +496,8 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
         confirmLabel: verb,
         confirmKey: const ValueKey('book-import-confirm'),
       );
-      if (!confirmed || !context.mounted || vault != opened) return false;
+      if (!context.mounted || vault != opened) return false;
+      if (!confirmed) return null;
 
       progress.value = 'Writing pages';
       wait();

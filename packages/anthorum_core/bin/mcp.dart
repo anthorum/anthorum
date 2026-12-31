@@ -759,6 +759,11 @@ Map<String, Object> _textPage(String text, int offset, String what) {
   };
 }
 
+/// The last health report by vault folder: a cursor fits only that text.
+/// shortcut: `anthorum call` is a new process each time and builds it anew;
+/// keep it in a file if someone pages with that.
+final _reports = <String, String>{};
+
 /// Runs one `tools/call` request; `params` holds `name` and `arguments`.
 /// [cache] keeps explore's data between calls of one server (MCP.7);
 /// [lookup] keeps the ids of the notes;
@@ -1122,7 +1127,8 @@ Future<Object> callMcpTool(
         say: said.add,
         complain: failed.add,
       );
-      if (code != 0) {
+      final waits = code == pageStillWorking;
+      if (code != 0 && !waits) {
         return reply(
           failed.isEmpty ? 'Invalid arguments' : failed.join('\n'),
           error: true,
@@ -1131,10 +1137,16 @@ Future<Object> callMcpTool(
       await logAgentWrite(
         LocalVaultStorage(root),
         item: id,
-        action: 'renamed-page',
+        action: waits ? 'asked-to-rename-page' : 'renamed-page',
         target: path,
         context: title.trim(),
       );
+      if (waits) {
+        return reply(
+          'Asked, not finished yet: Anthorum is still working on it. Do not '
+          'ask again; look at the page later.',
+        );
+      }
       return reply(jsonEncode({'path': said.join('\n'), 'id': id}));
     } catch (error) {
       return reply('Unable to rename page: $error', error: true);
@@ -1591,6 +1603,9 @@ Future<Object> callMcpTool(
       return reply('Invalid arguments', error: true);
     }
     try {
+      if (_reports[root.path] case final kept? when offset > 0) {
+        return _textPage(kept, offset, 'Report');
+      }
       final refresh = args['refresh'] == true;
       if (refresh) {
         for (final (path, expected) in [
@@ -1613,11 +1628,9 @@ Future<Object> callMcpTool(
         checkPages: refresh,
         budget: const Duration(minutes: 1),
       );
-      return _textPage(
-        '${const JsonEncoder.withIndent('  ').convert(report)}\n',
-        offset,
-        'Report',
-      );
+      final text = _reports[root.path] =
+          '${const JsonEncoder.withIndent('  ').convert(report)}\n';
+      return _textPage(text, offset, 'Report');
     } catch (error) {
       return reply('Unable to read health report: $error', error: true);
     }

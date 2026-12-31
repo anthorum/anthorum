@@ -21,6 +21,17 @@ import '../support/dav.dart';
 import '../support/temp_dir.dart';
 import '../sync/support/webdav_server.dart' show nextcloudConfig;
 
+/// A folder that does not answer for one file.
+class _OneUnread extends LocalVaultStorage {
+  _OneUnread(super.root);
+  String? unread;
+
+  @override
+  Future<bool> exists(String path) => path == unread
+      ? throw FileSystemException('No answer', path)
+      : super.exists(path);
+}
+
 String _page(
   String id, {
   String kind = 'note',
@@ -194,6 +205,38 @@ void main() {
     },
   );
 
+  test(
+    'the page of a project in its own vault stays, with what is in it',
+    () async {
+      final vault = Vault(root);
+      await _fill(vault);
+      await vault.saveNote(
+        'notes/shed.typ',
+        _page(
+          'shed',
+          kind: 'project',
+          partOf: _in('trip'),
+        ).replaceFirst('properties: (', 'properties: ("own_vault": "v1", '),
+      );
+      await vault.saveNote(
+        'notes/roof.typ',
+        _page('roof', partOf: _in('shed')),
+      );
+      final index = await scanVaultStorage(vault.storage);
+      expect(ownVaultOf(index.notesByPath['notes/shed.typ']!), 'v1');
+      final plan = await planThingDelete(
+        vault,
+        index.notes,
+        index.notesByPath['notes/trip.typ']!,
+      );
+      expect(plan.pages, isNot(contains('notes/shed.typ')));
+      expect(plan.pages, isNot(contains('notes/roof.typ')));
+      expect(plan.pages, contains('notes/days.typ'));
+      // With the two of the other project.
+      expect(plan.stay, 4);
+    },
+  );
+
   test('a page refused halfway leaves everything as it was', () async {
     final (vault, notes, trip) = await _open(root);
     final before = await _snapshot(vault);
@@ -284,6 +327,31 @@ void main() {
         expect(await _snapshot(a), await _snapshot(b));
         await server.close();
       }
+    },
+  );
+
+  test(
+    'one file that can not be looked up does not hold back the rest',
+    () async {
+      final storage = _OneUnread(root);
+      final (_, notes, trip) = await _open(root);
+      final vault = Vault.withStorage(storage);
+      final plan = await planThingDelete(vault, notes, trip);
+      final removed = await deleteThingFiles(
+        vault,
+        plan,
+        device: 'here',
+        deletePage: (path, seen) => _delete(vault, path, seen),
+      );
+      storage.unread = 'notes/days.typ';
+
+      expect(await removed.restore(), ['notes/days.typ']);
+      storage.unread = null;
+      for (final path in removed.paths) {
+        expect(await storage.exists(path), path != 'notes/days.typ');
+      }
+      expect(await removed.restore(), isEmpty);
+      expect(await storage.exists('notes/days.typ'), isTrue);
     },
   );
 

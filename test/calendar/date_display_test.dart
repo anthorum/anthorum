@@ -49,13 +49,15 @@ TableData _data(String value) => TableData(
 void main() {
   testWidgets('date picker preserves other updated lines', (tester) async {
     final changes = <String>[];
-    Widget field(String value) => _app(PropertyField(
-      column: _date,
-      value: value,
-      lines: value.split(', '),
-      detail: true,
-      onChanged: changes.add,
-    ));
+    Widget field(String value) => _app(
+      PropertyField(
+        column: _date,
+        value: value,
+        lines: value.split(', '),
+        detail: true,
+        onChanged: changes.add,
+      ),
+    );
     await tester.pumpWidget(field('2026-03-12, 2026-03-13'));
     await tester.tap(find.text('12 Mar 2026'));
     await tester.pumpAndSettle();
@@ -67,15 +69,57 @@ void main() {
     expect(changes.single, isNot(contains('2026-03-13')));
   });
 
+  testWidgets('date picker leaves another date that took the place', (
+    tester,
+  ) async {
+    final changes = <String>[];
+    Widget field(String value) => _app(
+      PropertyField(
+        column: _date,
+        value: value,
+        lines: value.split(', '),
+        detail: true,
+        onChanged: changes.add,
+      ),
+    );
+    await tester.pumpWidget(field('2026-03-12, 2026-03-13'));
+    await tester.tap(find.text('12 Mar 2026'));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(field('2026-03-01, 2026-03-12, 2026-03-13'));
+    await tester.tap(find.text('20').last);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(changes, isEmpty);
+  });
+
+  testWidgets('the date picker opens on a date of the year 0', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        PropertyField(
+          column: _date,
+          value: '0000-03-12',
+          detail: true,
+          onChanged: (_) {},
+        ),
+      ),
+    );
+    await tester.tap(find.text('0000-03-12'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+  });
+
   testWidgets('date picker ignores a removed line', (tester) async {
     final changes = <String>[];
-    Widget field(String value) => _app(PropertyField(
-      column: _date,
-      value: value,
-      lines: value.split(', '),
-      detail: true,
-      onChanged: changes.add,
-    ));
+    Widget field(String value) => _app(
+      PropertyField(
+        column: _date,
+        value: value,
+        lines: value.split(', '),
+        detail: true,
+        onChanged: changes.add,
+      ),
+    );
     await tester.pumpWidget(field('2026-03-12, 2026-03-13'));
     await tester.tap(find.text('13 Mar 2026'));
     await tester.pumpAndSettle();

@@ -34,6 +34,7 @@ String applyTypedProperty(
     source,
     column.name,
     value == removeProperty ? null : value,
+    path: path,
   );
 }
 
@@ -73,5 +74,6 @@ String applyListChange(
     source,
     column.name,
     value == removeProperty ? null : value,
+    path: path,
   );
 }

@@ -42,11 +42,18 @@ Future<List<AgentFact>> readFactRecords(VaultStorage storage) async {
   return facts;
 }
 
-/// Human decisions on facts, oldest first.
-Future<List<FactDecision>> readFactDecisions(VaultStorage storage) async =>
-    await storage.exists(factDecisionsPath)
-    ? parseFactDecisions(await storage.readText(factDecisionsPath))
-    : [];
+/// Human decisions on facts, oldest first. By their time, not by their place
+/// in the file: rows that came from another vault or device stand at the end.
+Future<List<FactDecision>> readFactDecisions(VaultStorage storage) async {
+  if (!await storage.exists(factDecisionsPath)) return [];
+  final rows = parseFactDecisions(await storage.readText(factDecisionsPath));
+  final order = [for (var i = 0; i < rows.length; i++) i]
+    ..sort((a, b) {
+      final byTime = rows[a].at.compareTo(rows[b].at);
+      return byTime != 0 ? byTime : a.compareTo(b);
+    });
+  return [for (final i in order) rows[i]];
+}
 
 /// Appends a human decision row on [fact]'s current content: the same row
 /// `anthorum facts accept|retract|supersede` writes.

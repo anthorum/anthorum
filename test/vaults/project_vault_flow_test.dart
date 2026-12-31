@@ -4,12 +4,14 @@ import 'dart:io';
 
 import 'package:anthorum/app_mobile/project_vault_flow.dart';
 import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum/app_mobile/note_text.dart' show canDeletePage;
+import 'package:anthorum/thing_delete.dart' show canDeleteThing;
 import 'package:anthorum/things.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/anthorum_core.dart'
-    show GroupMember, GroupSpace, createGroupSpace;
+    show GroupMember, GroupSpace, createGroupSpace, markGroupLeft, writeGroupMe;
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum_core/project_vault.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -213,6 +215,12 @@ void main() {
     expect(notes['ext/$id/$_roof']?.title, 'Roof ideas');
     final things = Things(notes.values);
     expect(things.holds(stub), 'Project · in its own vault');
+    // Deleting this page would leave the vault with no way back.
+    expect(canDeleteThing(stub), isFalse);
+    expect(canDeletePage(stub), isFalse);
+    expect(canDeletePage(notes['ext/$id/$_roof']!), isFalse);
+    // No place for a new page here: its pages are in its own vault.
+    expect(things.groups, isEmpty);
 
     workspace.replaceNote(_shed, inMain(_shed).readAsStringSync());
     expect(workspace.ownVault?.here, isTrue);
@@ -231,6 +239,7 @@ void main() {
     expect(host.removed, ['Garden shed']);
     await tester.runAsync(() => workspace.refreshIndex(always: true));
     expect(ownVaultOf(page(_shed)), isNull);
+    expect(canDeletePage(page(_shed)), isTrue);
     expect(workspace.mounts, isEmpty);
     await tester.pumpAndSettle();
   });
@@ -285,6 +294,34 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('a vault that others are in says how the project comes back', (
+    tester,
+  ) async {
+    await start(tester);
+    await move(tester);
+    await tester.runAsync(
+      () => createGroupSpace(
+        registry.entries.firstWhere((e) => e.name == 'Garden shed').storage,
+        const GroupSpace(
+          id: 'g1',
+          name: 'Garden shed',
+          members: [
+            GroupMember(id: 'ann', name: 'Ann'),
+            GroupMember(id: 'ben', name: 'Ben'),
+          ],
+        ),
+      ),
+    );
+    ScaffoldMessenger.of(host.context).removeCurrentSnackBar();
+    final done = await begin(tester, () => flow.putBack(page(_shed)));
+    await until(tester, done);
+    await tester.pump();
+    // Leaving it moves the copy here, too.
+    expect(find.textContaining('back from Recently deleted'), findsOne);
+    expect(host.removed, isEmpty);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('a vault that is not all here yet says so', (tester) async {
     await start(tester);
     await move(tester);
@@ -321,6 +358,34 @@ void main() {
     await tester.pump();
     expect(find.textContaining('cannot move out of a shared vault'), findsOne);
     expect(registry.entries, hasLength(1));
+    expect(inMain(_roof).existsSync(), isTrue);
+
+    // Ann leaves and keeps the vault: it is her own now.
+    await tester.runAsync(() async {
+      await writeGroupMe(registry.active.storage, 'ann');
+      await markGroupLeft(registry.active.storage, 'ann', now: DateTime.now());
+    });
+    ScaffoldMessenger.of(host.context).removeCurrentSnackBar();
+    await move(tester);
+    expect(inMain(_roof).existsSync(), isFalse);
+    final own = registry.entries.last.storage;
+    Future<void> share() => createGroupSpace(
+      own,
+      const GroupSpace(
+        id: 'g2',
+        name: 'Garden shed',
+        members: [
+          GroupMember(id: 'ann', name: 'Ann'),
+          GroupMember(id: 'ben', name: 'Ben'),
+        ],
+      ),
+    );
+    await tester.runAsync(() async {
+      await share();
+      await writeGroupMe(own, 'ann');
+      await markGroupLeft(own, 'ann', now: DateTime.now());
+    });
+    await putBack(tester);
     expect(inMain(_roof).existsSync(), isTrue);
     await tester.pumpAndSettle();
   });

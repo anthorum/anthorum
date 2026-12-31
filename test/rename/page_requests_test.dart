@@ -8,6 +8,7 @@ import 'package:anthorum/scanner.dart';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/anthorum_core.dart'
@@ -32,6 +33,15 @@ class _LinkInspector extends ScanInspector {
         value: {'schema': 1, 'entity': 'link', 'target': link},
       ),
   ];
+}
+
+class _Log extends AppLog {
+  _Log(this.lines) : super(File('unused'));
+  final List<String> lines;
+
+  @override
+  Future<void> record(String source, Object error, StackTrace? stack) async =>
+      lines.add('$source: $error');
 }
 
 void main() {
@@ -167,6 +177,77 @@ void main() {
     expect(changed.message, contains('another id'));
   });
 
+  test('a refusal that nobody waits for is in the app log, and kept', () async {
+    final logged = <String>[];
+    final before = AppLog.instance;
+    final log = _Log(logged);
+    AppLog.instance = log;
+    addTearDown(() => AppLog.instance = before);
+    final old = File('${root.path}/$pageRequestsDir/1.done');
+    await old.create(recursive: true);
+    await old.setLastModified(DateTime.now().subtract(const Duration(days: 3)));
+    final request = await ask(
+      const PageRequest.rename(id: 'id-a', path: 'notes/a.typ', title: 'Beta'),
+    );
+    final other = await ask(
+      const PageRequest.rename(id: 'id-x', path: 'notes/a.typ', title: 'New'),
+    );
+    final broken = File('${root.path}/$pageRequestsDir/2.json');
+    await broken.writeAsString('{"path": "notes/a.typ", Beta');
+    await open();
+    expect(
+      (await answer(request)).message,
+      allOf(contains('notes/a.typ to "Beta"'), contains('already exists')),
+    );
+    expect((await answer(other)).message, contains('notes/a.typ has another'));
+    await answer(broken);
+    final requests = logged.where((line) => line.startsWith('page-requests'));
+    expect(
+      requests,
+      containsAll([
+        allOf(contains('rename a page'), contains('already exists')),
+        contains('rename a page: The page at … has another id'),
+        contains('read a page request: FormatException'),
+      ]),
+    );
+    // The person may send the log to somebody.
+    for (final name in ['notes/', 'Beta', 'New', 'id-']) {
+      expect(requests, everyElement(isNot(contains(name))));
+    }
+    expect(await old.exists(), isTrue);
+  });
+
+  test('a request waits when its vault is left before it is done', () async {
+    final index = await scanVaultStorage(storage);
+    var current = true;
+    final did = <String>[];
+    PageRequests requests() => PageRequests(root, (
+      current: () => current,
+      refresh: () async => current = false,
+      index: () => index,
+      readOnly: () async => false,
+      rename: (path, title) async {
+        did.add('$path $title');
+        return (ok: true, message: 'Renamed', path: path);
+      },
+      join: (_, _) async {},
+    ));
+    final request = await ask(rename);
+    final leaving = requests();
+    await leaving.run();
+    leaving.close();
+    expect(did, isEmpty);
+    final claim = File(request.path.replaceFirst('.json', '.running'));
+    expect(await claim.exists(), isTrue);
+    expect(
+      await File(request.path.replaceFirst('.json', '.done')).exists(),
+      isFalse,
+    );
+    // The next opening of the vault takes it up.
+    await open();
+    expect((await answer(request)).path, 'notes/Delta.typ');
+  });
+
   test('a claim of a stopped app is carried out again', () async {
     await page('notes/a.typ', 'id-a', 'Delta', 'Alpha body.\n');
     final request = await ask(rename);
@@ -215,17 +296,21 @@ void main() {
     PageRequests.firstPause = const Duration(milliseconds: 1);
     addTearDown(() => PageRequests.firstPause = before);
     final watches = <StreamController<FileSystemEvent>>[];
-    final requests = PageRequests(root, (
-      current: () => true,
-      refresh: () async {},
-      index: () => null,
-      readOnly: () async => true,
-      rename: (_, _) => throw UnimplementedError(),
-      join: (_, _) => throw UnimplementedError(),
-    ), watchFolder: (_) {
-      watches.add(StreamController());
-      return watches.last.stream;
-    });
+    final requests = PageRequests(
+      root,
+      (
+        current: () => true,
+        refresh: () async {},
+        index: () => null,
+        readOnly: () async => true,
+        rename: (_, _) => throw UnimplementedError(),
+        join: (_, _) => throw UnimplementedError(),
+      ),
+      watchFolder: (_) {
+        watches.add(StreamController());
+        return watches.last.stream;
+      },
+    );
     addTearDown(requests.close);
     requests.start(watch: true);
     await requests.run();

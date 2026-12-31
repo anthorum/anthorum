@@ -271,8 +271,7 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
 
   List<(NoteRef note, double progress)> recentNotes() {
     final notesByPath = index?.notesByPath;
-    if (notesByPath == null ||
-        !workspace.shows(Surface.todayContinueReading)) {
+    if (notesByPath == null || !workspace.shows(Surface.todayContinueReading)) {
       return const [];
     }
     final result = <(NoteRef, double)>[];
@@ -374,7 +373,7 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
   /// Deletes a regular page after a confirm that says how many pages link
   /// to it (AU.4). Moves the editor to Today first, like [deleteArticle].
   Future<void> deletePage(NoteRef ref) async {
-    if (vault == null || !canDeletePage(ref.path)) return;
+    if (vault == null || !canDeletePage(ref)) return;
     final messenger = ScaffoldMessenger.of(context);
     final linking = {
       ...?index?.backlinksByTarget[ref.path],

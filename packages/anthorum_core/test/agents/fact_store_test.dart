@@ -85,4 +85,17 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test('a later answer wins, also when an older row stands below it', () async {
+    // Rows joined from another vault are appended after the newer ones.
+    String row(String at, String decision) =>
+        '${jsonEncode({'at': at, 'fact': 'f1', 'decision': decision, 'hash': 'h', 'by': 'human'})}\n';
+    await storage.writeText(
+      factDecisionsPath,
+      row('2026-12-30T10:00:00.000Z', 'retracted') +
+          row('2026-12-29T10:00:00.000Z', 'accepted'),
+    );
+    final rows = await readFactDecisions(storage);
+    expect([for (final r in rows) r.decision], ['accepted', 'retracted']);
+  });
 }

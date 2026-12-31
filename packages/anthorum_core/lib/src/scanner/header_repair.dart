@@ -543,9 +543,15 @@ String removeNoteProperty(String source, String key) {
 /// [source] with its detail [key] set to [value] (null takes it away) where the
 /// page has it: in the `name:: value` lines of the text, else in the header.
 /// Never in both: the header wins when the page is read, so the line on the
-/// page would say something else than Details.
-String replaceDetail(String source, String key, Object? value) {
-  if (replaceBodyDetail(source, key, value) case final changed?) {
+/// page would say something else than Details. [path] is the page's: it says
+/// which lines are read ([_detailsAtTopOnly]).
+String replaceDetail(
+  String source,
+  String key,
+  Object? value, {
+  String path = '',
+}) {
+  if (replaceBodyDetail(source, key, value, path: path) case final changed?) {
     return _noteHeader(changed) == null
         ? changed
         : removeNoteProperty(changed, key);
@@ -558,15 +564,23 @@ String replaceDetail(String source, String key, Object? value) {
 /// [source] with its lines `key:: …` changed to say [value], a text or several
 /// (null takes them away). A line whose value stays is not touched. Null when
 /// the page has no such line, or a line can't hold the value.
-String? replaceBodyDetail(String source, String key, Object? value) {
+String? replaceBodyDetail(
+  String source,
+  String key,
+  Object? value, {
+  String path = '',
+}) {
   final header = _noteHeader(source);
   final start = header?.end ?? 0;
   final lines = source.substring(start).split('\n');
   String read(String value) => _wikiTitle(unescapeMarkup(value).trim());
+  // One link alone reads as its text or its page.
+  String typed(String item) =>
+      read(parsePropertyLine('$key:: $item')?.value ?? item);
   final all = [
     for (final (i, parsed) in _detailLines(
       lines,
-      topOnly: _detailsAtTopOnly('', header?.source),
+      topOnly: _detailsAtTopOnly(path, header?.source),
     ))
       if (parsed.key == key) (i, read(parsed.value)),
   ];
@@ -582,14 +596,14 @@ String? replaceBodyDetail(String source, String key, Object? value) {
     if (item.contains('\n') ||
         back == null ||
         back.value.isEmpty ||
-        read(back.value) != read(item)) {
+        read(back.value) != typed(item)) {
       return null;
     }
     wanted.add(item);
   }
   final changed = <int>[];
   for (final (i, now) in held) {
-    final same = wanted.indexWhere((item) => read(item) == now);
+    final same = wanted.indexWhere((item) => typed(item) == now);
     same < 0 ? changed.add(i) : wanted.removeAt(same);
   }
   String line(String like, String value) =>
@@ -613,13 +627,50 @@ String? replaceBodyDetail(String source, String key, Object? value) {
   return source.substring(0, start) + lines.join('\n');
 }
 
-/// [value] as a detail line of a page's text has it; a link stays a link.
-String _detailText(String value) =>
-    _wikiLinkValue.hasMatch(value) ? value : escapeMarkup(value);
+/// [value] as a detail line of a page's text has it; a link stays a link, also
+/// between other words.
+String _detailText(String value) => value.splitMapJoin(
+  _detailLink,
+  onMatch: _linkText,
+  onNonMatch: escapeMarkup,
+);
+
+/// The link [m] as Typst can compile it: `[[id|C#]]` alone would break the page.
+/// A target that is markup itself makes the whole link text.
+String _linkText(Match m) {
+  final link = m[0]!;
+  if (m[3] case final target? when !_plainMarkup(target)) {
+    return escapeMarkup(link);
+  }
+  final label = m[2] ?? m[4] ?? m[5];
+  if (label == null || _plainMarkup(label)) return link;
+  final end = m[3] == null ? ']' : ']]';
+  return link.substring(0, link.length - end.length - label.length) +
+      escapeMarkup(unescapeMarkup(label)) +
+      end;
+}
+
+/// Whether [text] stands for itself in Typst. A `_` or `*` inside a word does.
+bool _plainMarkup(String text) {
+  final rest = text.replaceAll(_markInWord, '');
+  return escapeMarkup(rest) == rest;
+}
+
+final _markInWord = RegExp('(?<=[A-Za-z0-9])[_*](?=[A-Za-z0-9])');
+
+final _detailLink = RegExp(
+  '$_refNoteSrc|$_wikiSrc|'
+  // Text with a bracket or a markup call of its own is not read as a link.
+  r'#link\("(?:[^"\\]|\\.)*"\)(?:\[((?:[^\[\]\\\n]|\\.)*)\]|(?!\[))',
+);
 
 /// [source] without [names] in its `alias::` lines; a line left empty goes.
-String removeBodyAliases(String source, Set<String> names) =>
-    _removeBodyNames(source, const {'alias', 'aliases'}, names.contains);
+String removeBodyAliases(
+  String source,
+  Set<String> names, {
+  String path = '',
+}) =>
+    _removeBodyNames(source, const {'alias', 'aliases'}, names.contains, path);
 
 /// [dict], or an empty dictionary when nothing but comments is left in it:
 /// `()` is an empty array in Typst.
