@@ -102,8 +102,7 @@ extension _WorkspaceHeal on WorkspaceController {
       );
       final outcome = await applyHealRecord(
         record,
-        read: (path) async =>
-            await opened.storage.exists(path) ? opened.readText(path) : null,
+        read: (path) => _healRead(opened, path),
         write: (path, transform) => _healWrite(opened, path, transform),
         append: (rows) => _appendHeal(opened, rows),
         status: 'accepted',
@@ -134,8 +133,7 @@ extension _WorkspaceHeal on WorkspaceController {
     if (opened == null) return HealOutcome.failed;
     final outcome = await undoHealRecord(
       record,
-      read: (path) async =>
-          await opened.storage.exists(path) ? opened.readText(path) : null,
+      read: (path) => _healRead(opened, path),
       write: (path, transform) => _healWrite(opened, path, transform),
       append: (rows) => _appendHeal(opened, rows),
       device: deviceId ?? 'unknown',
@@ -165,6 +163,19 @@ extension _WorkspaceHeal on WorkspaceController {
     }
   }
 
+  /// Whether [path] is open here with text that its file does not have yet.
+  bool _heldInEditor(Vault opened, String path) =>
+      dirty && note == path && !noteIsExtension && identical(vault, opened);
+
+  /// The page as a repair finds it: a refused save leaves the repair in the
+  /// editor, which saves again by itself, so that text counts and not the file.
+  Future<String?> _healRead(Vault opened, String path) async =>
+      _heldInEditor(opened, path)
+      ? source
+      : await opened.storage.exists(path)
+      ? opened.readText(path)
+      : null;
+
   /// A create record writes a new file and never overwrites; everything else goes through [mutateNote].
   Future<bool> _healWrite(
     Vault opened,
@@ -172,7 +183,7 @@ extension _WorkspaceHeal on WorkspaceController {
     String Function(String current) transform, {
     String? program,
   }) async {
-    if (await opened.storage.exists(path)) {
+    if (_heldInEditor(opened, path) || await opened.storage.exists(path)) {
       return mutateNote(path, transform, program: program);
     }
     try {
@@ -270,8 +281,7 @@ extension _WorkspaceHeal on WorkspaceController {
       await logRun(refused: error.reason);
       return 0;
     }
-    Future<String?> read(String path) async =>
-        await opened.storage.exists(path) ? opened.readText(path) : null;
+    Future<String?> read(String path) => _healRead(opened, path);
     final applied = <HealRecord>[];
     // Last text first, so one fix does not move the next. Formatting on the
     // open page waits: the owner may still be typing the line.
