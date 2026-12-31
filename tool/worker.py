@@ -116,7 +116,7 @@ def used_vault(folder):
 
 
 def ask_claude(text, cwd, write, args, log):
-    server, mcp, tools = vault_server(), [], []
+    server, mcp, tools = vault_server() if getattr(args, "vault", True) else None, [], []
     if server:
         mcp = ["--mcp-config", json.dumps({"mcpServers": {"anthorum": {"command": server[0], "args": server[1]}}})]
         tools = [f"mcp__anthorum__{t}" for t in (VAULT_WRITE if write else VAULT_READ)]
@@ -140,7 +140,7 @@ def ask_claude(text, cwd, write, args, log):
 
 
 def ask_codex(text, cwd, write, args, log):
-    server, mcp = vault_server(), []
+    server, mcp = vault_server() if getattr(args, "vault", True) else None, []
     if server:  # nobody is there to approve a call, so exactly the listed tools are approved
         mine = {"command": server[0], "args": server[1], "enabled_tools": VAULT_WRITE if write else VAULT_READ,
                 "default_tools_approval_mode": "approve"}

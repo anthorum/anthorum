@@ -124,6 +124,14 @@ void main() {
       await app.vault!.saveNote(path, _page(path.split('/').last, kind));
     }
     await _look(app);
+    // The app marks the vault as looked at in the background: a test that
+    // writes the same file before that would lose its text.
+    final waited = Stopwatch()..start();
+    while (!await extensionsInferred(app.vault!.storage)) {
+      if (waited.elapsed > const Duration(seconds: 20)) fail('never looked at');
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    await pumpEventQueue();
   });
   tearDown(() async {
     app.dispose();
