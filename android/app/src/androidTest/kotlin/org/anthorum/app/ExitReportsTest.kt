@@ -9,6 +9,15 @@ import org.junit.runner.RunWith
 /** What of a trace goes into a report: code only, never names of files or memory. */
 @RunWith(AndroidJUnit4::class)
 class ExitReportsTest {
+    /** Android lists the newest first; the app wants it last. */
+    @Test
+    fun ofManyEndsTheNewestStay() {
+        assertEquals(
+            listOf(3L, 4L, 5L, 6L, 7L),
+            ExitReports.newest(listOf(7L, 6L, 5L, 4L, 3L, 2L, 1L)) { it },
+        )
+    }
+
     @Test
     fun anAnrKeepsOnlyTheFramesOfTheMainThread() {
         val trace = """

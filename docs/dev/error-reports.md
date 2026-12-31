@@ -16,6 +16,7 @@ A tester says yes once, then the app tells us by itself what went wrong. The cod
 - The first word of a log source goes out (`read $path` becomes `read`), so a source never begins with a value. A test holds that.
 - A button is named by its class, its icon's number, the class around it and its place in tenths of the window. Its label can be the name of a page.
 - Nothing is written or sent before Agree. Off stops everything and deletes what waits.
+- **The answer holds for one computer.** It lies in `System/error_reports/<id>/` with the code, the mark and the waiting reports. The id is the command line's `cli-device-id` in the machine folder ([app-folders.md](../app-folders.md)), so it never travels with a copied or synced Anthorum folder. Another computer asks for itself and deletes the reports and marks that came along. A phone has no such folder: a new iPhone set up from a backup of the old one keeps the answer.
 - No network is not an error: it is counted.
 - The same trouble goes out three times a day, all together 60 reports a day.
 
@@ -27,10 +28,12 @@ A tester says yes once, then the app tells us by itself what went wrong. The cod
 | first word of the source, such as `sync` or `read` | an error the app caught and logged |
 | `freeze` | the app did not answer for more than 2 seconds |
 | `slow` | opening the vault up to today's page took more than 8 seconds |
-| `ended` | the last run crashed, was ended by the system, or stopped without closing |
+| `ended` | the last run crashed, was ended by the system (`fatal`), or stopped without closing (`EndedWithoutClosing`, a `warning`: it can also be a power cut) |
 | `daily` | once a day: that it works, and the counts of the day before |
 
 `numbers` holds memory, space, the steps of the start in milliseconds and the counts of the vault. The tag `tester` is the code from Settings > About. Reading the stack of a Mac: [crash-symbols.md](../crash-symbols.md).
+
+Closing the app, an update that restarts it, and on Linux and macOS the signals of a log-out or shutdown (SIGTERM, SIGINT) take the mark away, so they are no `ended`. Android gives the newest five ends since the last look.
 
 Not seen: a crash of the native code on Windows, Linux and iOS says only `EndedWithoutClosing`, with the trail; an error in Android's background sync.
 

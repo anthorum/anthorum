@@ -65,18 +65,17 @@ class ExitReports(private val context: Context, messenger: BinaryMessenger) {
         )
     }
 
-    /// The oldest [MAX_EXITS] after [since], so asking again from the last one
-    /// gets the rest.
+    /// The newest [MAX_EXITS] after [since], the newest last: the app asks for
+    /// each time only once, and gives the last run's trail to the last one.
     @RequiresApi(30)
     private fun exits(since: Long): List<Map<String, Any>> {
         val activity = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-        return activity.getHistoricalProcessExitReasons(context.packageName, 0, 0)
+        val ends = activity.getHistoricalProcessExitReasons(context.packageName, 0, 0)
             .filter {
                 it.timestamp > since && it.processName == context.applicationInfo.processName &&
                     reasonName(it.reason) != null
             }
-            .sortedBy { it.timestamp }
-            .take(MAX_EXITS)
+        return newest(ends) { it.timestamp }
             .map {
                 mapOf(
                     "at" to it.timestamp,
@@ -143,6 +142,9 @@ class ExitReports(private val context: Context, messenger: BinaryMessenger) {
             Regex("""[\w+.!=@-]*\.(so|apk|oat|odex|vdex|jar|dex|art)|app_process(32|64)?|linker(64)?""")
         private val HEX = Regex("[0-9a-fA-F]+")
         private val SIGNAL = Regex("[A-Z0-9_?]+")
+
+        internal fun <T> newest(ends: List<T>, at: (T) -> Long): List<T> =
+            ends.sortedBy(at).takeLast(MAX_EXITS)
 
         /// The stack of the thread "main" in an ANR trace, rebuilt from its parts.
         internal fun anrFrames(lines: Sequence<String>): List<String> = lines

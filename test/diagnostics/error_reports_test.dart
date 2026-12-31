@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:anthorum/desktop_updater.dart' show quitForUpdate;
 import 'package:anthorum/diagnostics/error_reports.dart';
 import 'package:anthorum/diagnostics/report_queue.dart';
 import 'package:anthorum/diagnostics/report_text.dart';
@@ -49,13 +51,14 @@ const _private = [
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  late Directory support;
+  late Directory support, machines;
   late _Server server;
 
   setUp(() async {
     // The test binding answers every request with 400 otherwise.
     HttpOverrides.global = null;
     support = await Directory.systemTemp.createTemp('reports');
+    machines = await Directory.systemTemp.createTemp('machines');
     server = _Server();
     await server.open();
   });
@@ -63,10 +66,16 @@ void main() {
     AppLog.listener = null;
     await server.close();
     await support.delete(recursive: true);
+    await machines.delete(recursive: true);
   });
 
-  Future<ErrorReports> open({bool? answer}) async {
-    final reports = ErrorReports(link: server.link);
+  Future<ErrorReports> open({bool? answer, String? computer}) async {
+    final reports = ErrorReports(
+      link: server.link,
+      deviceId: computer == null
+          ? null
+          : () => '${machines.path}/$computer/cli-device-id',
+    );
     addTearDown(reports.dispose);
     await reports.start(Future.value(support), Future.value('1.2.3+4'));
     if (answer != null) await reports.answer(answer);
@@ -231,6 +240,73 @@ Dear diary (package:anthorum/top-secret-token.dart:1:1)
     expect(server.kinds, isNot(contains('ended')));
   });
 
+  test('the answer of one computer does not count on another', () async {
+    server.status = 503;
+    final first = await open(answer: true, computer: 'one');
+    first.error('save', StateError('x'), StackTrace.empty);
+    await first.sendNow();
+    server.status = 201;
+    // The Anthorum folder is copied or synced; the machine folder is not.
+    final second = await open(computer: 'two');
+    expect((second.shouldAsk, second.on, second.code), (true, false, ''));
+    await second.sendNow();
+    expect(server.bodies, isEmpty);
+    expect(await onDisk(), isNot(contains('StateError')));
+    await second.answer(true);
+    await second.sendNow();
+    expect(server.kinds, ['daily'], reason: 'the other one did not crash');
+    expect(server.events.single['tester'], second.code);
+    // The first one still has its own answer.
+    final again = await open(computer: 'one');
+    expect((again.on, again.code), (true, first.code));
+  });
+
+  test(
+    'an answer from before each computer had a folder is asked again',
+    () async {
+      await open(answer: true);
+      final next = await open(computer: 'one');
+      expect(next.shouldAsk, isTrue);
+      expect(await onDisk(), isEmpty);
+    },
+  );
+
+  test('a power cut is no crash; a signal closes the mark', () async {
+    final first = await open(answer: true);
+    await first.sendNow();
+    server.bodies.clear();
+    final second = await open();
+    await second.sendNow();
+    final ended = server.events.singleWhere((e) => e['kind'] == 'ended');
+    expect(ended['level'], 'warning');
+    server.bodies.clear();
+    // The process gets a real signal; each app in here would end it.
+    final done = Completer<ProcessSignal>();
+    first.endBy = (_) {};
+    second.endBy = done.complete;
+    Process.killPid(pid, ProcessSignal.sigterm);
+    expect(await done.future, ProcessSignal.sigterm);
+    final third = await open();
+    await third.sendNow();
+    expect(server.kinds, isNot(contains('ended')));
+    await third.answer(false);
+  }, skip: Platform.isWindows ? 'Windows has no such signal' : false);
+
+  test('an update that quits the app is no crash', () async {
+    final before = ErrorReports.instance;
+    addTearDown(() => ErrorReports.instance = before);
+    ErrorReports.instance = await open(answer: true);
+    await ErrorReports.instance.sendNow();
+    await expectLater(
+      IOOverrides.runZoned(quitForUpdate, exit: (code) => throw _Quit(code)),
+      throwsA(isA<_Quit>()),
+    );
+    server.bodies.clear();
+    final next = await open();
+    await next.sendNow();
+    expect(server.kinds, isNot(contains('ended')));
+  });
+
   test('a freeze and a slow start are reported', () async {
     final reports = await open(answer: true);
     reports.froze(const Duration(seconds: 6));
@@ -292,6 +368,11 @@ Dear diary (package:anthorum/top-secret-token.dart:1:1)
     // Its first value is the constant kSaveFailed.
     expect(found, ['lib/workspace_note_io.dart']);
   });
+}
+
+class _Quit implements Exception {
+  _Quit(this.code);
+  final int code;
 }
 
 class FlutterErrorLike implements Exception {
