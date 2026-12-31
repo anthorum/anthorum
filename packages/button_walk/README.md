@@ -1,6 +1,17 @@
 # button_walk
 
-Presses every button of a Flutter app, holds every button that can be held and types into every field, from inside the app. The report says what was pressed, what was not and why, which pages were never seen, and which errors came up after which press.
+A test set for any Flutter app. Its parts work alone or together:
+
+| Part | Answers | Needs from the app |
+|---|---|---|
+| The walk | does every button work? | a connector, made-up data |
+| The review by roles | what would 11 testers and designers say of each page? | nothing more; better with its own people |
+| The newcomer | does a new person get one job done? | a connector, jobs in a person's words |
+| Feature maps | is what a person expects there at all? | one YAML file per feature |
+
+`example/` is a small app with all four connected: copy from it. What changed between versions: `CHANGELOG.md`.
+
+The walk presses every button of the app, holds every button that can be held and types into every field, from inside the app. The report says what was pressed, what was not and why, which pages were never seen, and which errors came up after which press.
 
 Anthorum runs it on a phone. FlowGroove runs it in `flutter test`, without a phone, on made-up data: about 700 different buttons and fields in 3 minutes (24 December 2026).
 
@@ -70,7 +81,7 @@ The rest of `WalkApp` is optional: `doors` (places that no button leads to, and 
 
 `roles <out-dir>` reads the pictures of a walk (`shots/shots.jsonl`) and asks a model closed questions, once per page for all roles. `trial <out-dir>` shows it made-up pages with and without a planted fault (`trial/trial.jsonl`). `daily <folder>` does the walk and the review in a folder per day and compares with the run before.
 
-`--model ollama:gemma4:12b` (the default) or `claude:sonnet`, which uploads the pictures and refuses a folder with a file `PRIVATE` in it or above it. `--questions 12` per request. Both are asked through `tool/persona_audit/model_client.py` of this repository, so `python3` has to be there.
+`--model ollama:gemma4:12b` (the default) or `claude:sonnet`, which uploads the pictures and refuses a folder with a file `PRIVATE` in it or above it. `--questions 12` per request. Both are asked through the package's `tool/model_client.py`, so `python3` has to be there. Claude is the `claude` program of this computer, with the login in `~/.claude-personal` when that folder exists.
 
 `agents:sonnet` is for an agent that runs the command and has helpers of its own: the questions are written into a folder (`REVIEW_DESK`), one `<id>.md` with its picture and its rules file, and the run ends as "waiting". Give each helper about 20 ids, never both pages of a trial pair, and let it write `<id>.json`; the same command then picks the answers up (`daily <folder> --again` for a day). With `--questions 40` a page is one request.
 
@@ -90,21 +101,31 @@ Roles are YAML files with `run: lens`, in the package's `roles/` and in the app'
 "roles": {"team": ["test/personas/team"], "personas": "test/personas", "known": "test/personas/known.json", "about": "a notes app"}
 ```
 
+The package's 11: the first day, one month in, years of use; flows, data, reach (QA); system, interaction, words and picky (design); privacy. A file in `team` adds a role, or replaces one with the same `id`. `personas` is a folder with the app's people, one YAML file each: `id`, `who`, `words_to_avoid`. A shared role that names people the app doesn't have asks for all of the app's.
+
 A check with `measured: M-CUT` is answered by code and not asked. `M-WORD` finds a persona's `words_to_avoid` in buttons, headers and text. A check with `still: false` is never asked, because one picture can't answer it. `known.json` holds verdicts, `{"<finding id>": {"verdict": "real" | "false", "why": "...", "date": "..."}}`; false ones are only counted.
 
 The trial's pages are built in `trial/pages.dart`, two pairs for each question that is asked. After a change, photograph them again: `TRIAL_OUT=trial flutter test test/trial_pages_test.dart` (or `--dart-define=TRIAL_OUT=trial`).
 
 ## The newcomer
 
-`newcomer <job> <out-dir>` lets a model try one job on the running app, seeing only the picture and the visible words of the screen. An app adds a `NewcomerApp` (start, the phone's back and home, and `reached`, which reads from the app's data whether the goal is reached), a test that calls `newcomerIn`, a YAML file with `player`, `steps` and `jobs`, and in `button_walk.json`:
+`newcomer <job> <out-dir>` lets a model try one job on the running app, seeing only the picture and the visible words of the screen. An app adds a `NewcomerApp` (start, the phone's back and home, and `reached`, which reads from the app's data whether the goal is reached), a test that calls `newcomerIn`, a YAML file with `jobs` (`id` and `goal`), and in `button_walk.json`:
 
 ```json
-"newcomer": {"test": "test/app_shell/newcomer_test.dart", "role": "test/personas/team/newcomer.yaml"}
+"newcomer": {"test": "test/app_shell/newcomer_test.dart", "jobs": "test/newcomer/jobs.yaml", "app": "My App"}
 ```
 
-The role file may list `types`, kinds of people: `id`, `how` (added to `player`), `steps` (their patience) and `sees`, what of a screen's words reaches them: `{words: 2}` the first two words of each thing, `{long: 8}` no word longer than eight letters, `{pale: false}` nothing grey, `{reach: 22}` nothing in the top 22 % of the screen, `{finger: 44}` things smaller than 44 points are marked as hit one time in two, `{hears: true}` no picture, each thing by the name a screen reader says. `--as <id>` picks one; the report has it in the column "As". The picture stays whole, so `sees` is a strong hint, not a wall.
+`{app}` in a goal becomes the app's name. Never name a button or one of the app's own words in a goal: with a hint the player finds everything.
+
+`package:button_walk/newcomer_phone.dart` is a made-up phone around the app: a chat with a file in it, a file list, "Open with" and Share, which offer the app as its `AndroidManifest.xml` says. The app's file picker and share plugin are connected on the app's side (Anthorum: `test/support/newcomer_phone.dart`), so that the package needs no version of them.
+
+The 21 kinds of people are in the package's `roles/newcomer.yaml`. The file with the jobs may have `types` too: one with a known `id` replaces it, others are added. Replace `versed` in an app that is not for notes: it stands for someone who knows such apps' words. A kind has: `id`, `how` (added to `player`), `steps` (their patience) and `sees`, what of a screen's words reaches them: `{words: 2}` the first two words of each thing, `{long: 8}` no word longer than eight letters, `{pale: false}` nothing grey, `{reach: 22}` nothing in the top 22 % of the screen, `{finger: 44}` things smaller than 44 points are marked as hit one time in two, `{hears: true}` no picture, each thing by the name a screen reader says. `--as <id>` picks one; the report has it in the column "As". The picture stays whole, so `sees` is a strong hint, not a wall.
 
 `--by-hand` waits for `move <out-dir> tap 3` instead of asking a model, for an agent whose helpers play. `newcomer report <folder>` writes one table of all runs. Looked at for the method: AppAgent (MIT) and Mobile-Agent (MIT) number the things on a screen for a model and act on them, but aim to finish the task with learned notes about the app; here the point is where a person without notes stops, so only visible words are given and nothing is kept between runs.
+
+## Feature maps
+
+One YAML file per feature lists what a person expects to do with it (add, view, edit, remove, undo, empty, error), written before looking at the code, and on which screens the text for it must show. `testFeatureMaps` of `package:button_walk/feature_maps.dart` checks that in a plain `flutter test`: a missing button fails also when the code is consistent without it. `known_gaps` is a ratchet: what is missing today is listed there, and has to be taken out when it is there. The app says which screens exist and which texts each shows: from its rendered designs (Anthorum) or from the running screens (`example/test/feature_maps_test.dart`).
 
 ## What a run leaves
 
