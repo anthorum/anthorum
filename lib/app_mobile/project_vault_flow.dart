@@ -2,7 +2,6 @@
 // Surface: entityOwnVault
 import 'dart:async';
 
-import 'package:anthorum_core/anthorum_core.dart' show readGroupSpace;
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum_core/project_vault.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
@@ -72,9 +71,9 @@ class ProjectVaultFlow extends HomeFlow<ProjectVaultHost> {
     try {
       // Its pages would go from everyone's vault, and only this person would
       // have the new one.
-      final group = await readGroupSpace(opened.storage);
+      final shared = await othersInVault(opened.storage);
       if (!context.mounted || vault != opened) return;
-      if (group != null && group.people.length > 1) {
+      if (shared) {
         showSnack(
           context,
           'Other people are in the vault ${registry.active.name}. A project '
@@ -204,9 +203,9 @@ class ProjectVaultFlow extends HomeFlow<ProjectVaultHost> {
         );
         return;
       }
-      final group = await readGroupSpace(entry.storage);
+      final shared = await othersInVault(entry.storage);
       if (!context.mounted || vault != opened) return;
-      if (group != null && group.people.length > 1) {
+      if (shared) {
         showSnack(
           context,
           'Other people are in the vault ${entry.name}. Leave it or delete it '

@@ -16,12 +16,15 @@ import '../sync_paths.dart' show isSyncableVaultPath;
 import 'annotations.dart' show reviewNotePaths;
 import 'attention.dart' show decisionsDir;
 import 'board.dart';
+import 'corrections.dart' show readDeletionReceipts;
 import 'daily_note.dart';
 import 'enrich_feedback.dart' show enrichFeedbackDir;
 import 'flashcards.dart' show flashcardsDir;
+import 'group_space.dart' show readGroupMe, readGroupSpace;
 import 'models.dart';
 import 'mounts.dart';
 import 'ontology.dart' show ontologyDir;
+import 'passages.dart' show passageSha, readNotesById;
 import 'pictures.dart';
 import 'removed_by_hand.dart';
 import 'scanner.dart';
@@ -331,12 +334,22 @@ class ProjectNotMoved implements Exception {
       : '$cause. Not back yet: ${lost.join(', ')}. The next start tries again';
 }
 
+/// Whether other people are in the vault [storage]: not once sharing has ended
+/// or this person has left, though the list still names them.
+Future<bool> othersInVault(VaultStorage storage) async {
+  final space = await readGroupSpace(storage);
+  if (space == null || space.ended || space.people.length < 2) return false;
+  final me = await readGroupMe(storage);
+  return me == null || !(space.member(me)?.left ?? false);
+}
+
 /// Moves the pages and boards [paths] of [index], with the files they use, from
 /// [main] into [target], an empty vault. [folder] is where [target] is on this
 /// device; the main vault shows its pages from there, read-only.
 ///
 /// With [keep] they are only copied and [main] is not changed at all.
-/// Whoever made [target] removes it when this throws [ProjectNotMoved].
+/// Whoever made [target] removes it when this throws [ProjectNotMoved], as for
+/// a project that would leave a vault that other people are in.
 Future<MovedProject> moveProject({
   required VaultStorage main,
   required VaultStorage target,
@@ -352,6 +365,12 @@ Future<MovedProject> moveProject({
 }) async {
   if (ownVaultOf(project) != null) {
     throw StateError('${project.title} is in its own vault already');
+  }
+  if (!keep && await othersInVault(main)) {
+    throw const ProjectNotMoved(
+      'Other people are in this vault. A project cannot move out of a shared '
+      'vault',
+    );
   }
   final leaving = {...paths, project.path};
   for (final path in leaving) {
@@ -402,6 +421,7 @@ Future<MovedProject> moveProject({
   final all = [...leaving, ...here];
   final id = keep ? null : await _freeId(main, project);
   final undo = id == null ? null : _undoDir(id);
+  final Map<String, Object?> settings;
   try {
     for (final (at, path) in all.indexed) {
       onProgress?.call(at, all.length);
@@ -418,6 +438,7 @@ Future<MovedProject> moveProject({
       (goes ? moved : shared)[path] = hash;
     }
     await _copySettings(main, target, cited);
+    settings = await _settingsOf(target);
     // Read again from both sides, after everything was written.
     for (final MapEntry(key: path, value: hash) in {
       ...moved,
@@ -469,6 +490,7 @@ Future<MovedProject> moveProject({
     'movedAt': (now ?? DateTime.now()).toUtc().toIso8601String(),
     'files': moved,
     'shared': shared,
+    'settings': settings,
     'mounts': ?mountsBefore,
   };
   final first = removingIn.add(main.syncIdentity);
@@ -621,9 +643,40 @@ Future<void> _copySettings(
   await _addReferences(from, to, only: cited);
 }
 
+const _kindsPath = '_system/settings/kinds.json';
+const _ownOntologyPath = '$ontologyDir/user.json';
+
+/// The kinds and fields a new project's vault begins with, by file: the content
+/// of those that [_bringSettings] joins, the hash of any other.
+Future<Map<String, Object?>> _settingsOf(VaultStorage target) async => {
+  for (final path in [
+    _kindsPath,
+    for (final entry in await target.list(path: ontologyDir))
+      if (!entry.isDirectory && entry.path.endsWith('.json')) entry.path,
+  ])
+    if (await target.exists(path))
+      path: path == _kindsPath || path == _ownOntologyPath
+          ? _jsonOrNull(await target.readText(path))
+          : await target.hash(path),
+};
+
+Object? _jsonOrNull(String text) {
+  try {
+    return jsonDecode(text);
+  } on FormatException {
+    return null;
+  }
+}
+
 /// Adds to [main] what the person set and answered in [from]. An entry that is
-/// in [main] stays as it is. docs/project-vaults.md names what is not brought.
-Future<void> _bringSettings(VaultStorage from, VaultStorage main) async {
+/// in [main] stays as it is, and one of [atMove] ([_settingsOf]) that is not
+/// there any more was deleted there: it stays away. docs/project-vaults.md
+/// names what is not brought.
+Future<void> _bringSettings(
+  VaultStorage from,
+  VaultStorage main,
+  Map<String, Object?> atMove,
+) async {
   for (final entry in await from.list(path: '_system', recursive: true)) {
     final path = entry.path;
     if (entry.isDirectory || !isSyncableVaultPath(path)) continue;
@@ -636,13 +689,24 @@ Future<void> _bringSettings(VaultStorage from, VaultStorage main) async {
       await _addRows(from, main, path);
       continue;
     }
+    final known = switch (atMove[path]) {
+      final Map<String, Object?> known => known,
+      _ => const <String, Object?>{},
+    };
     final void Function(Map<String, Object?> here, Map<String, Object?> there)?
     add = switch (path) {
-      '_system/settings/kinds.json' => _addKinds,
-      '$ontologyDir/user.json' => (here, there) {
-        _addKinds(_part(here, 'classes'), _part(there, 'classes'));
-        final slots = _part(here, 'slots');
-        _part(there, 'slots').forEach((k, v) => slots.putIfAbsent(k, () => v));
+      _kindsPath => (here, there) => _addKinds(here, there, known),
+      _ownOntologyPath => (here, there) {
+        _addKinds(
+          _part(here, 'classes'),
+          _part(there, 'classes'),
+          _part({...known}, 'classes'),
+        );
+        _addNew(
+          _part(here, 'slots'),
+          _part(there, 'slots'),
+          _part({...known}, 'slots'),
+        );
       },
       '_system/favorites.json' => (here, there) => _addItems(
         here,
@@ -672,13 +736,17 @@ Future<void> _bringSettings(VaultStorage from, VaultStorage main) async {
         path.startsWith('$ontologyDir/') && path.endsWith('.json');
     if (!whole) continue;
     await inWriteTurn(main, path, () async {
-      if (!await main.exists(path)) {
+      final gone = !await main.exists(path);
+      if (gone && known.isEmpty) {
+        if (atMove[path] == await from.hash(path)) return;
         await main.writeBytes(path, await from.readBytes(path));
         return;
       }
       if (add == null) return;
       final there = await readSettingsMap(from, path);
-      final here = await readSettingsMap(main, path);
+      final here = gone
+          ? <String, Object?>{'schema': ?there?['schema'], 'id': ?there?['id']}
+          : await readSettingsMap(main, path);
       if (there == null || here == null) return;
       if (here['schema'] != there['schema']) {
         throw UnreadableSettings(from, path, newer: true);
@@ -701,16 +769,35 @@ Map<String, Object?> _part(Map<String, Object?> document, String key) =>
       _ => document[key] = <String, Object?>{},
     };
 
+/// Entries of [there] that are neither [here] nor [known].
+void _addNew(Map here, Map there, Map known) => there.forEach((key, value) {
+  if (!known.containsKey(key)) here.putIfAbsent(key, () => value);
+});
+
 /// Kinds that are not [here]; to one that is, what it does not say yet and its
-/// missing fields.
-void _addKinds(Map<String, Object?> here, Map<String, Object?> there) {
+/// missing fields. What is [known] is left out.
+void _addKinds(
+  Map<String, Object?> here,
+  Map<String, Object?> there,
+  Map<String, Object?> known,
+) {
+  _addNew(here, there, known);
   there.forEach((kind, entry) {
-    final mine = here.putIfAbsent(kind, () => entry);
+    final mine = here[kind];
     if (mine is! Map || entry is! Map || identical(mine, entry)) return;
+    final old = switch (known[kind]) {
+      final Map old => old,
+      _ => const <String, Object?>{},
+    };
     final fields = mine['fields'], more = entry['fields'];
-    entry.forEach((key, value) => mine.putIfAbsent(key, () => value));
+    final oldFields = old['fields'];
+    _addNew(mine, entry, old);
     if (fields is List && more is List) {
-      mine['fields'] = {...fields, ...more}.toList();
+      mine['fields'] = {
+        ...fields,
+        for (final field in more)
+          if (oldFields is! List || !oldFields.contains(field)) field,
+      }.toList();
     }
   });
 }
@@ -732,42 +819,23 @@ void _addItems(
   ];
 }
 
-/// Adds the rows of the log [path] that are not in [to], in order of time where
-/// every row has one: of two answers to one thing the later counts.
+/// Adds the rows of the log [path] that are not in [to], at its end: other
+/// programs append to it meanwhile. Who reads a log goes by the time in it.
 Future<void> _addRows(VaultStorage from, VaultStorage to, String path) =>
     inWriteTurn(to, path, () async {
-      Future<List<String>> rows(VaultStorage storage) async => [
-        for (final row in const LineSplitter().convert(
-          utf8.decode(await storage.readBytes(path), allowMalformed: true),
-        ))
-          if (row.trim().isNotEmpty) row,
-      ];
-      final here = await to.exists(path) ? await rows(to) : const <String>[];
-      final known = here.toSet();
+      Future<String> text(VaultStorage storage) async =>
+          utf8.decode(await storage.readBytes(path), allowMalformed: true);
+      final here = await to.exists(path) ? await text(to) : '';
+      final known = const LineSplitter().convert(here).toSet();
       final add = [
-        for (final row in await rows(from))
-          if (known.add(row)) row,
+        for (final row in const LineSplitter().convert(await text(from)))
+          if (row.trim().isNotEmpty && known.add(row)) '$row\n',
       ];
       if (add.isEmpty) return;
-      DateTime? time(String row) {
-        try {
-          final json = jsonDecode(row);
-          return json is Map ? DateTime.tryParse('${json['at']}') : null;
-        } on FormatException {
-          return null;
-        }
-      }
-
-      final all = [
-        for (final (at, row) in [...here, ...add].indexed) (at, row, time(row)),
-      ];
-      if (all.every((row) => row.$3 != null)) {
-        all.sort((a, b) {
-          final byTime = a.$3!.compareTo(b.$3!);
-          return byTime != 0 ? byTime : a.$1.compareTo(b.$1);
-        });
-      }
-      await to.writeText(path, [for (final row in all) '${row.$2}\n'].join());
+      // Not behind a row that was cut off.
+      if (here.isNotEmpty && !here.endsWith('\n')) add.insert(0, '\n');
+      await to.createDirectory(path.substring(0, path.lastIndexOf('/')));
+      await to.appendBytes(path, utf8.encode(add.join()));
     });
 
 /// The entries of a bibliography, each with its lines, by key.
@@ -949,17 +1017,78 @@ class ProjectClash implements Exception {
       'the same, or remove one of the two, then put it back again.';
 }
 
-/// The project's page and most of its files are not in its vault, as on a device
-/// that has not received them all yet. Nothing was written.
+/// Files of the project are not in its vault and nothing says that they were
+/// deleted there, as on a device that has not received them all yet. Nothing
+/// was written.
 class ProjectNotAllHere implements Exception {
-  const ProjectNotAllHere(this.title);
+  const ProjectNotAllHere(this.title, this.missing);
 
   final String title;
+  final List<String> missing;
 
   @override
   String toString() =>
-      'Most pages of $title are not in its vault on this device. Let the vault '
-      'sync first, or put it back on the device that has them.';
+      'Not all of $title is in its vault on this device: '
+      '${missing.take(3).join(', ')}'
+      '${missing.length > 3 ? ' and ${missing.length - 3} more' : ''}. Let the '
+      'vault sync first, or put it back on the device that has them. For a '
+      'file you deleted there yourself, put any file with that name in its '
+      'place, and delete it here afterwards.';
+}
+
+/// Those of the moved [files] that may not have reached [from] yet. Left out is
+/// what was taken away there: a page deleted, renamed or joined with another,
+/// what went with a deleted trip or book, and a picture or file that nothing
+/// there names any more. The deletion of a board alone leaves no trace.
+Future<List<String>> _notArrived(
+  VaultStorage from,
+  Iterable<String> files,
+) async {
+  final gone = [
+    for (final path in files)
+      if (!await from.exists(path)) path,
+  ];
+  if (gone.isEmpty) return gone;
+  final removed = await readRemoved(from);
+  final deleted = {
+    for (final receipt in (await readDeletionReceipts(from)).values)
+      receipt.path,
+  };
+  gone.removeWhere(
+    (path) =>
+        deleted.contains(passageSha(path)) ||
+        removed.any((key) => key.startsWith(removedKey(path, ''))),
+  );
+  // A renamed page is found by its old name, when no other page had it.
+  String stem(String path) =>
+      path.split('/').last.replaceFirst(RegExp(r'\.typ$'), '');
+  final names = <String, int>{};
+  for (final path in files) {
+    names.update(stem(path), (n) => n + 1, ifAbsent: () => 1);
+  }
+  final renamed = await readNotesById(from, {
+    for (final path in gone)
+      if (path.endsWith('.typ') && names[stem(path)] == 1) stem(path),
+  });
+  gone.removeWhere(
+    (path) => path.endsWith('.typ') && renamed.containsKey(stem(path)),
+  );
+  // The settings of a table are named by no page: they went with the table.
+  String named(String path) => path.endsWith(_tableSettings)
+      ? path.substring(0, path.length - _tableSettings.length)
+      : path;
+  final unnamed = await unnamedFiles(from, {
+    for (final path in gone)
+      if (!path.endsWith('.typ') && !path.endsWith('.board.json')) named(path),
+  });
+  final kept = <String>[];
+  for (final path in gone) {
+    if (!unnamed.contains(named(path)) ||
+        named(path) != path && await from.exists(named(path))) {
+      kept.add(path);
+    }
+  }
+  return kept;
 }
 
 /// What a journal page holds below its header and its date.
@@ -974,7 +1103,7 @@ String _dayText(String source) => source
 ///
 /// A journal page of [from] is added below the one of the same day. Throws
 /// [ProjectClash], before anything is written, for a file changed in both, and
-/// [ProjectNotAllHere] when [from] has not received the project yet.
+/// [ProjectNotAllHere] when [from] has not received all of it yet.
 Future<void> putProjectBack({
   required VaultStorage main,
   required VaultStorage from,
@@ -989,15 +1118,12 @@ Future<void> putProjectBack({
   }
   final page = record['page'] as String;
   final shared = (record['shared'] as Map).cast<String, String>();
-  if (!await from.exists(page)) {
-    final files = (record['files'] as Map).cast<String, String>().keys;
-    var missing = 0;
-    for (final path in files) {
-      if (!await from.exists(path)) missing++;
-    }
-    if (missing * 2 >= files.length) {
-      throw ProjectNotAllHere('${record['title']}');
-    }
+  final missing = await _notArrived(
+    from,
+    (record['files'] as Map).cast<String, String>().keys,
+  );
+  if (missing.isNotEmpty) {
+    throw ProjectNotAllHere('${record['title']}', missing);
   }
   // What to write, with the hash expected here now; null for a file that must
   // not be there.
@@ -1049,7 +1175,10 @@ Future<void> putProjectBack({
   if (clashes.isNotEmpty) throw ProjectClash(clashes);
 
   // Before the pages: a settings file that can't be read stops it here.
-  await _bringSettings(from, main);
+  await _bringSettings(from, main, {
+    // Not in the record of a move made by 0.54.0 or older.
+    ...?record['settings'] as Map<String, Object?>?,
+  });
 
   for (final (at, (path, expected)) in writes.indexed) {
     onProgress?.call(at, writes.length);

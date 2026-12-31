@@ -20,6 +20,43 @@ Future<bool> _logged(HealAppend append, List<HealRecord> rows) async {
   }
 }
 
+/// Writes the page at [path], which read [before], through [change]. A write
+/// that throws or says no can still have changed it, as when someone typed
+/// meanwhile: it is read again, and [holds] says whether the change is there.
+Future<HealOutcome> _written(
+  String path,
+  String? before,
+  String? Function(String current) change, {
+  required HealRead read,
+  required HealWrite write,
+  required bool Function(String text) holds,
+}) async {
+  String? made;
+  var stale = false;
+  try {
+    final written = await write(path, (c) {
+      made = change(c);
+      if (made == null) stale = true;
+      return made ?? c;
+    });
+    if (stale) return HealOutcome.outdated;
+    if (written) return HealOutcome.done;
+  } on Exception catch (_) {
+    // Looked at below.
+  } on StateError catch (_) {
+    // As when the vault was changed meanwhile.
+  }
+  try {
+    final text = await read(path);
+    if (text != null && text != before && (text == made || holds(text))) {
+      return HealOutcome.done;
+    }
+  } on Exception catch (_) {
+    // Not known to be there.
+  }
+  return HealOutcome.failed;
+}
+
 enum HealOutcome { done, outdated, cannotUndo, failed }
 
 /// [status] is 'applied' (tier 1) or 'accepted' (a card the user accepted).
@@ -46,38 +83,36 @@ Future<HealOutcome> applyHealRecord(
     await _logged(append, [row.copyWith(status: 'outdated')]);
     return HealOutcome.outdated;
   }
-  final logged = await _logged(append, [
-    row.copyWith(
-      status: status,
-      shaBefore: {path: healSha(current ?? '')},
-      shaAfter: {path: healSha(next)},
-      evidence: {
-        ...r.evidence,
-        if (done!.lines.isNotEmpty) 'lines': done.lines,
-      },
-    ),
-  ]);
-  if (!logged) return HealOutcome.failed;
-  var stale = false;
-  final written = await write(path, (c) {
-    final result = applyEdits(c, r);
-    if (result == null) stale = true;
-    return result ?? c;
-  });
-  if (stale || !written) {
+  final applied = row.copyWith(
+    status: status,
+    shaBefore: {path: healSha(current ?? '')},
+    shaAfter: {path: healSha(next)},
+    evidence: {...r.evidence, if (done!.lines.isNotEmpty) 'lines': done.lines},
+  );
+  if (!await _logged(append, [applied])) return HealOutcome.failed;
+  final outcome = await _written(
+    path,
+    current,
+    (c) => applyEdits(c, r),
+    read: read,
+    write: write,
+    holds: (text) => revertEdits(text, applied) != null,
+  );
+  if (outcome != HealOutcome.done) {
     // Nothing was repaired: the row above must not keep it from being offered.
     await _logged(append, [
       row.copyWith(
         status: 'proposed',
         evidence: {
           ...r.evidence,
-          'reason': stale ? 'page-changed' : 'write-failed',
+          'reason': outcome == HealOutcome.outdated
+              ? 'page-changed'
+              : 'write-failed',
         },
       ),
     ]);
-    return stale ? HealOutcome.outdated : HealOutcome.failed;
   }
-  return HealOutcome.done;
+  return outcome;
 }
 
 Future<HealOutcome> undoHealRecord(
@@ -101,13 +136,16 @@ Future<HealOutcome> undoHealRecord(
     shaAfter: {path: healSha(next)},
   );
   if (!await _logged(append, [row])) return HealOutcome.failed;
-  var stale = false;
-  final written = await write(path, (c) {
-    final result = revertEdits(c, r);
-    if (result == null) stale = true;
-    return result ?? c;
-  });
-  if (stale || !written) {
+  final outcome = await _written(
+    path,
+    current,
+    (c) => revertEdits(c, r),
+    read: read,
+    write: write,
+    holds: (text) =>
+        revertEdits(text, r) == null && applyEdits(text, r) != null,
+  );
+  if (outcome != HealOutcome.done) {
     // The repair is still on the page, so it can still be undone.
     await _logged(append, [
       r.copyWith(
@@ -116,9 +154,8 @@ Future<HealOutcome> undoHealRecord(
         device: device,
       ),
     ]);
-    return stale ? HealOutcome.outdated : HealOutcome.failed;
   }
-  return HealOutcome.done;
+  return outcome;
 }
 
 /// [status] is 'rejected' (Decline) or 'ignored' (Later).

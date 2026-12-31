@@ -10,7 +10,7 @@ Open the project's page and choose **More > Move to its own vault**. A list show
 - **Tick what should go too**: pages that are also in something else, pages that only link to it or that it links to, and boards that also show other pages.
 - **Stays**: journal days, people, places and organizations, tasks written on a page that stays, and pages under `projects/thesis/`. A picture that another page uses too is copied and also stays.
 
-A shared vault with other people in it does not offer the move: the pages would leave everyone's vault, and only you would have the new one.
+A project cannot move out of a shared vault while other people are in it: the pages would leave everyone's vault, and only you would have the new one. After you left it and kept your copy, or after it was deleted for everyone, it can.
 
 **Keep the original here too** makes a copy. The copy and the original then know nothing of each other.
 
@@ -33,10 +33,11 @@ On the project's page choose **More > Put back from its own vault**. The project
 
 - A journal day that was written in the project's vault is added at the end of the same day in the main vault.
 - When the same page was made or changed in both vaults, nothing is moved and the message names the page. Rename or move one of the two, then try again.
-- When other people are in the project's vault, leave it or delete it for everyone first.
-- Settings and answers made in the project's vault are added to the main vault: kinds and their fields, table views, favorites, saved searches, references, flashcard answers, and decisions with the old names of renamed pages. What the main vault has already stays as it is there, for example a view or saved search that is in both.
+- While other people are in the project's vault, leave it or delete it for everyone first.
+- Settings and answers made in the project's vault are added to the main vault: kinds and their fields, table views, favorites, saved searches, references, flashcard answers, and decisions with the old names of renamed pages. What the main vault has already stays as it is there, for example a view or saved search that is in both. A kind or field that you deleted in the main vault after the move stays deleted (a project moved out by 0.54.0 or older brings it back).
 - These do not return: reading positions, extension, AI and calendar settings, connected folders, the theme, tag synonyms, waiting suggestions of agents, the history of repairs, and page versions. They stay in the project's vault, which you can bring back from Recently deleted for 30 days.
-- When the project's page and at least half of its files are missing in its vault on this device, nothing is put back. Let that vault sync first, or put it back on the device that has them.
+- When a file of the project is missing in its vault on this device, nothing is put back and the message names it. Let that vault sync first, or put it back on the device that has it. Pages that you deleted, renamed or merged there, and pictures that nothing there uses any more, do not count as missing.
+- Anthorum cannot tell a board that you deleted there, or a page deleted outside the app, from one that has not arrived. Put any file with that name in its place, put the project back, and delete the file in the main vault.
 - When the project's vault cannot be deleted afterwards, the message says so and it stays in your list of vaults.
 - Another device keeps its copy of the project's vault. Delete it there yourself.
 

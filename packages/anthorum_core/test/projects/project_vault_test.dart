@@ -143,6 +143,24 @@ class _Trouble extends LocalVaultStorage {
   }
 }
 
+/// Another program adds a row to [log] just after it was read.
+class _AnswersOnRead extends LocalVaultStorage {
+  _AnswersOnRead(super.root, this.log);
+
+  final String log;
+  var _done = false;
+
+  @override
+  Future<Uint8List> readBytes(String path) async {
+    final bytes = await super.readBytes(path);
+    if (path == log && !_done) {
+      _done = true;
+      await super.appendBytes(path, utf8.encode('{"n":3}\n'));
+    }
+    return bytes;
+  }
+}
+
 void main() {
   late Directory folder;
   late LocalVaultStorage main, own;
@@ -193,6 +211,13 @@ void main() {
 
   Future<void> back() =>
       putProjectBack(main: main, from: own, id: id, device: 'here');
+
+  /// Deletes a page in the project's vault as the app does.
+  Future<void> deleteThere(String path) async {
+    final source = await own.readText(path);
+    await own.delete(path);
+    await recordDeletion(own, path: path, source: source, device: 'here');
+  }
 
   test('bibliography merge waits for a write turn', () async {
     final entered = Completer<void>();
@@ -379,7 +404,7 @@ void main() {
     await move();
     await own.writeText('notes/plan.typ', _page('plan', body: 'Changed there'));
     await own.writeText('notes/new.typ', _page('new', body: 'New there'));
-    await own.delete('notes/field.typ');
+    await deleteThere('notes/field.typ');
     await own.writeText(
       _day,
       _page(
@@ -653,8 +678,8 @@ void main() {
         expect(
           await main.readText('_system/$log.jsonl'),
           row('2026-12-01T10:00:00Z', 'a') +
-              row('2026-12-02T10:00:00Z', 'b') +
-              row('2026-12-03T10:00:00Z', 'c'),
+              row('2026-12-03T10:00:00Z', 'c') +
+              row('2026-12-02T10:00:00Z', 'b'),
         );
       }
       expect(await main.exists('_system/decisions/phone.jsonl'), isTrue);
@@ -727,9 +752,213 @@ void main() {
     expect(await _all(main), before);
   });
 
+  test('one file that has not arrived is enough to put nothing back', () async {
+    await move();
+    final before = await _all(main);
+    for (final path in [
+      'notes/below.typ',
+      'assets/plan.png',
+      'boards/k.board.json',
+    ]) {
+      final bytes = await own.readBytes(path);
+      await own.delete(path);
+      await expectLater(
+        back(),
+        throwsA(isA<ProjectNotAllHere>().having((e) => e.missing, '', [path])),
+      );
+      expect(await _all(main), before, reason: path);
+      await own.writeBytes(path, bytes);
+    }
+    await back();
+  });
+
+  test('what was taken away there does not stop the way back', () async {
+    await move();
+    // Renamed: the old name opens the page.
+    final plan = await own.readText('notes/plan.typ');
+    await own.delete('notes/plan.typ');
+    await own.writeText(
+      'notes/layout.typ',
+      plan.replaceFirst('#image("/assets/plan.png")', ''),
+    );
+    // No page names it now.
+    await own.delete('assets/plan.png');
+    // Joined with another page.
+    await own.delete('notes/field.typ');
+    await appendDecisions(own, 'here', [
+      const Decision(
+        at: '2026-12-02T10:00:00Z',
+        device: 'here',
+        item: 'field',
+        source: redirectDecisionSource,
+        action: 'accepted',
+        target: 'below',
+        context: 'merge',
+      ),
+    ]);
+    // Deleted with a trip or book.
+    const board = 'boards/k.board.json';
+    await recordRemoved(own, 'here', {board: await own.hash(board)});
+    await own.delete(board);
+    await back();
+    expect(await main.exists('notes/layout.typ'), isTrue);
+    for (final path in ['notes/plan.typ', 'notes/field.typ', board]) {
+      expect(await main.exists(path), isFalse, reason: path);
+    }
+  });
+
+  test('an answer given while the logs are joined is kept', () async {
+    const log = '_system/flashcards/here.jsonl';
+    await move();
+    await main.writeText(log, '{"n":1}\n{"cut');
+    await own.writeText(log, '{"n":2}\n');
+    // The MCP server or the command line, which take no turn.
+    final busy = _AnswersOnRead(Directory('${folder.path}/main'), log);
+    await putProjectBack(main: busy, from: own, id: id, device: 'here');
+    expect(await main.readText(log), '{"n":1}\n{"cut{"n":3}\n\n{"n":2}\n');
+  });
+
+  test('a kind deleted here after the move stays deleted', () async {
+    Future<void> put(VaultStorage to, String path, Object json) =>
+        to.writeText('_system/settings/$path', jsonEncode(json));
+    Future<Object?> got(String path) async =>
+        jsonDecode(await main.readText('_system/settings/$path'));
+    Map<String, Object?> ontology(
+      Map<String, List<String>> classes,
+      List<String> slots,
+    ) => {
+      'schema': 1,
+      'id': 'user',
+      'classes': {
+        for (final MapEntry(:key, :value) in classes.entries)
+          key: {'fields': value},
+      },
+      'slots': {
+        for (final slot in slots) slot: {'type': 'string'},
+      },
+    };
+    const user = 'ontology/user.json', old = 'ontology/old.json';
+    await put(main, 'kinds.json', {
+      'tile': {
+        'icon': 'square',
+        'fields': ['size', 'glaze'],
+      },
+      'tap': {'icon': 'drop'},
+    });
+    await put(
+      main,
+      user,
+      ontology(
+        {
+          'tile': ['size', 'glaze'],
+          'tap': [],
+        },
+        ['size', 'glaze'],
+      ),
+    );
+    await put(main, old, {'id': 'old'});
+    await move();
+    await put(main, 'kinds.json', {
+      'tile': {
+        'fields': ['size'],
+      },
+    });
+    await put(
+      main,
+      user,
+      ontology(
+        {
+          'tile': ['size'],
+        },
+        ['size'],
+      ),
+    );
+    await main.delete('_system/settings/$old');
+    await put(own, 'kinds.json', {
+      'tile': {
+        'icon': 'square',
+        'fields': ['size', 'glaze', 'maker'],
+      },
+      'tap': {'icon': 'drop'},
+      'pipe': {'icon': 'line'},
+    });
+    await put(
+      own,
+      user,
+      ontology(
+        {
+          'tile': ['size', 'glaze', 'maker'],
+          'tap': [],
+          'pipe': [],
+        },
+        ['size', 'glaze', 'maker'],
+      ),
+    );
+    await back();
+    expect(await got('kinds.json'), {
+      'tile': {
+        'fields': ['size', 'maker'],
+      },
+      'pipe': {'icon': 'line'},
+    });
+    expect(
+      await got(user),
+      ontology(
+        {
+          'tile': ['size', 'maker'],
+          'pipe': [],
+        },
+        ['size', 'maker'],
+      ),
+    );
+    expect(await main.exists('_system/settings/$old'), isFalse);
+  });
+
+  test('a project does not leave a vault that others are in', () async {
+    final now = DateTime.utc(2026, 12, 2);
+    Future<void> share(VaultStorage storage) async {
+      await createGroupSpace(
+        storage,
+        const GroupSpace(
+          id: 'g1',
+          name: 'Main',
+          members: [
+            GroupMember(id: 'ann', name: 'Ann', role: GroupRole.owner),
+            GroupMember(id: 'ben', name: 'Ben'),
+            GroupMember(id: 'cleo', name: 'Cleo'),
+          ],
+        ),
+      );
+      await writeGroupMe(storage, 'ann');
+    }
+
+    expect(await othersInVault(main), isFalse);
+    await share(main);
+    expect(await othersInVault(main), isTrue);
+    final before = await _all(main);
+    await expectLater(move(), throwsA(isA<ProjectNotMoved>()));
+    expect(await _all(main), before);
+    await move(
+      keep: true,
+      to: LocalVaultStorage(Directory('${folder.path}/c')),
+    );
+
+    await markGroupLeft(main, 'ben', now: now);
+    expect(await othersInVault(main), isTrue);
+    await markGroupLeft(main, 'ann', now: now);
+    expect(await othersInVault(main), isFalse, reason: 'this person left');
+    await markGroupLeft(main, 'ann', now: now, back: true);
+    await markGroupLeft(main, 'ben', now: now, back: true);
+    expect(await othersInVault(main), isTrue);
+    await endGroupSpace(main, now: now);
+    expect(await othersInVault(main), isFalse, reason: 'sharing has ended');
+    await move();
+    expect(await main.exists('notes/plan.typ'), isFalse);
+  });
+
   test('a project page that was deleted there takes the short one', () async {
     await move();
-    await own.delete('notes/kitchen.typ');
+    await deleteThere('notes/kitchen.typ');
     await back();
     expect(await main.exists('notes/kitchen.typ'), isFalse);
     expect(await main.exists('notes/plan.typ'), isTrue);
