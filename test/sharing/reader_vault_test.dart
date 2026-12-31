@@ -108,6 +108,48 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets(
+    'a text for today is kept when the role comes while it is added',
+    (tester) async {
+      const channel = MethodChannel('org.anthorum.app/share');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      final (home, _) = await openJournal(tester, days: {0: 'A day.'});
+      final calls = <String>[];
+      var pending = true;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add([call.method, ?call.arguments].join(' '));
+        if (call.method != 'getPendingShare' || !pending) return null;
+        pending = false;
+        return {'text': 'Ferry at nine'};
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      unawaited(
+        messenger.handlePlatformMessage(
+          channel.name,
+          const StandardMethodCodec().encodeMethodCall(
+            const MethodCall('shareAvailable'),
+          ),
+          (_) {},
+        ),
+      );
+      await tester.pumpAndSettle();
+      // The line with the time is there, the text is not yet.
+      home.richController.addListener(
+        () => home.workspace.groupReadOnly = true,
+      );
+      await tester.tap(find.text('Add to today'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('What you shared is kept'), findsOneWidget);
+      expect(home.richController.text, isNot(contains('Ferry')));
+      expect(calls, [
+        'getPendingShare',
+        'keepShare share-0',
+        'getPendingShare',
+      ]);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
   testWidgets('the details of a page say so and stay as they are', (
     tester,
   ) async {
@@ -151,9 +193,7 @@ void main() {
     home.mode = 'library';
     home.workspace.notifyListeners();
     await tester.pumpAndSettle();
-    tester
-        .widget<LibraryView>(find.byType(LibraryView))
-        .onCreateNote('note');
+    tester.widget<LibraryView>(find.byType(LibraryView)).onCreateNote('note');
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.widgetWithText(SnackBar, reads), findsOneWidget);

@@ -28,6 +28,14 @@ extension _BigSync on _SyncRun {
   /// only. A sync that is not big ends here. Else each file is looked at, and
   /// the run stops unless the person has answered for these files.
   Future<void> reviewBigSync() async {
+    // One with a cursor is back on both sides.
+    putBack = {
+      for (final path in await readPutBack(
+        vault.storage,
+        sync.config.pendingKey,
+      ))
+        if (!syncState.containsKey(path)) path,
+    };
     // The first sync of a vault has asked already, and a lost record can not
     // delete anything.
     if (initialMode != null || stateRecovered || syncState.isEmpty) return;
@@ -66,12 +74,21 @@ extension _BigSync on _SyncRun {
         cursorsDirty = true;
         return true;
       });
-      // Also those an earlier run did not come to.
-      putBack = {
-        for (final item in asked!.items)
-          if (keep.contains(item.key) && !syncState.containsKey(item.path))
-            item.path,
-      };
+      for (final item in asked!.items) {
+        if (!keep.contains(item.key)) continue;
+        // Too large for this line, so it is not among [gone].
+        if (item.here &&
+            !remote.containsKey(item.path) &&
+            sync._tooLarge(localEntries[item.path]?.size) &&
+            syncState[item.path]?.localSha256 == item.version) {
+          syncState.remove(item.path);
+          cursorsDirty = true;
+        }
+        // Also those an earlier run did not come to.
+        if (!syncState.containsKey(item.path)) putBack.add(item.path);
+      }
+      // A list that follows takes the place of this one.
+      await savePutBack(vault.storage, remoteKey, putBack);
     }
     changed = await _reallyChanged(changed);
     final (:moved, :added, :deleted) = await _moves(gone);
@@ -110,6 +127,21 @@ extension _BigSync on _SyncRun {
     } else if (asked != null) {
       await dropSyncReview(vault.storage, remoteKey);
     }
+  }
+
+  /// Keeps in mind only those that are still to be put back.
+  Future<void> forgetPutBack() async {
+    if (putBack.isEmpty) return;
+    final left = <String>{
+      for (final path in putBack)
+        if (!syncState.containsKey(path) &&
+            // Gone on both sides: nothing is left to put back.
+            (remote.containsKey(path) ||
+                await vault.storage.stat(localEntries[path]?.path ?? path) !=
+                    null))
+          path,
+    };
+    await savePutBack(vault.storage, sync.config.pendingKey, left);
   }
 
   /// Files that this run would delete on one side.

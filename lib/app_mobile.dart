@@ -1118,10 +1118,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           );
         } else if (choice == ShareIntake.attach && path != null) {
           if (!await _captureTimestamp()) {
+            if (_keptForOwn(data)) continue;
             throw StateError('No line was added to today');
           }
           if (!mounted || !identical(vault, targetVault)) continue;
+          if (_keptForOwn(data)) continue;
           final asset = await _addToNote.attachFile(File(path));
+          if (mounted && _keptForOwn(data)) continue;
           if (asset != null && isSharedAudio(asset, mime)) {
             await _audio.openAudioAsset(
               asset,
@@ -1137,9 +1140,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           }
         } else if (choice == ShareIntake.today) {
           if (!await _captureTimestamp()) {
+            if (_keptForOwn(data)) continue;
             throw StateError('No line was added to today');
           }
           if (!mounted || !identical(vault, targetVault)) continue;
+          if (_keptForOwn(data)) continue;
           // On the new line, which is not the last where the day has Reading.
           final page = richController.text;
           final caret = richController.selection.end;

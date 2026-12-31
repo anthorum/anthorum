@@ -144,10 +144,17 @@ class RemovedThing {
   }) async {
     final storage = vault.storage;
     final failed = <String>[];
-    await NextcloudSync.expectBack(vault, [
-      for (final path in only ?? paths)
-        if (!await storage.exists(path)) path,
-    ]);
+    final missing = <String>[];
+    for (final path in only ?? paths) {
+      try {
+        if (await storage.exists(path)) continue;
+      } catch (error, stack) {
+        // Perhaps missing. Whether it comes back is settled below, by file.
+        AppLog.instance?.record('look for a deleted file', error, stack);
+      }
+      missing.add(path);
+    }
+    await NextcloudSync.expectBack(vault, missing);
     for (final path in only ?? paths) {
       try {
         await inWriteTurn(storage, path, () async {

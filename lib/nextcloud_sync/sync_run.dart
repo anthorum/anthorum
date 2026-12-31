@@ -85,8 +85,9 @@ class _SyncRun {
   /// The person has seen the deletions of this run and said yes.
   var deletionsSeen = false;
 
-  /// Deleted files that the person chose to put back ([reviewBigSync]).
-  var putBack = const <String>{};
+  /// Deleted files that the person chose to put back ([reviewBigSync]), also
+  /// in an earlier run that did not come to all of them.
+  var putBack = <String>{};
 
   // The transfers.
 
@@ -1188,6 +1189,8 @@ class _SyncRun {
       folders: freshFolders,
     );
     await saveSteps();
+    // Before the list goes, which has them too.
+    await forgetPutBack();
     if (deletionsSeen) {
       await dropSyncReview(vault.storage, sync.config.pendingKey);
     }

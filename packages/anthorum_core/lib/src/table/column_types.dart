@@ -80,7 +80,7 @@ DateTime? parseTableDate(String value) {
   } else {
     return null;
   }
-  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  if (year < 1 || month < 1 || month > 12 || day < 1 || day > 31) return null;
   final date = DateTime(year, month, day);
   return date.year == year && date.month == month && date.day == day
       ? date
