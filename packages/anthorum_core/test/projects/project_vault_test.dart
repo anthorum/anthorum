@@ -1,11 +1,13 @@
 // A made-up project leaves the main vault and comes back; a copy that is not
 // right, a refused write or a stop halfway takes nothing away.
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/removed_by_hand.dart';
+import 'package:anthorum_core/write_turns.dart';
 import 'package:test/test.dart';
 
 String _page(
@@ -191,6 +193,28 @@ void main() {
     id: 'title-kitchen',
     device: 'here',
   );
+
+  test('bibliography merge waits for a write turn', () async {
+    final entered = Completer<void>();
+    final release = Completer<void>();
+    final held = inWriteTurn(own, '_system/bibliography.yml', () async {
+      entered.complete();
+      await release.future;
+      await own.writeText('_system/bibliography.yml', 'new2022:\n  title: New\n');
+    });
+    await entered.future;
+    final moving = move(keep: true);
+    try {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    } finally {
+      release.complete();
+    }
+    await held;
+    await moving;
+    final references = await own.readText('_system/bibliography.yml');
+    expect(references, contains('new2022'));
+    expect(references, contains('beta2021'));
+  });
 
   test('the list says what goes, what is offered and what stays', () async {
     final before = await _all(main);
