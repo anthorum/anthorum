@@ -152,6 +152,33 @@ void main() {
     });
   }
 
+  test('a word the keyboard ends late takes no letter of the other away', () {
+    for (final now in ['boots ab', 'boots! a']) {
+      final field = TextEditingController();
+      addTearDown(field.dispose);
+      final keys = LateKeys.of(field);
+      field.value = const TextEditingValue(
+        text: 'boots a',
+        selection: TextSelection.collapsed(offset: 5),
+        composing: TextRange(start: 0, end: 5),
+      );
+      // One letter of the other person: elsewhere, or right at the caret.
+      keys.othersTyped();
+      field.value = movedValue(field.value, now);
+      // The same text with the same caret, only no longer composed.
+      final value = keys.formatEditUpdate(
+        field.value,
+        const TextEditingValue(
+          text: 'boots a',
+          selection: TextSelection.collapsed(offset: 5),
+        ),
+      );
+      expect(value.text, now);
+      expect(value.selection, field.selection);
+      expect(value.composing, TextRange.empty);
+    }
+  });
+
   // A key pressed on 'boots' arrives after the other person's 'a torch and '.
   const late = TextEditingValue(
     text: 'boots!',

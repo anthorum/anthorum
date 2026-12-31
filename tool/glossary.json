@@ -58,6 +58,7 @@
     "meanings": {
       "Mend a broken link or formatting in a note, logged and with undo": [
         "lib/review_queue.dart",
+        "lib/enrich_support.dart",
         "lib/widgets/heal_cards.dart",
         "lib/widgets/settings/maintenance_page.dart",
         "lib/widgets/find_actions.dart :: ^[Rr]epair",

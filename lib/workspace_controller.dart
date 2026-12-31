@@ -66,6 +66,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         aiSettingsFile,
         extensionSettingsPath,
         extensionsUsed,
+        groupSpacePath,
         switchedExtensions,
         applyInferredExtensions,
         mountsSettingsPath,
@@ -574,6 +575,9 @@ class WorkspaceController extends ChangeNotifier {
   /// The owner of the open shared vault lets this person only read it.
   bool groupReadOnly = false;
 
+  /// Other people are in the open vault.
+  bool groupShared = false;
+
   /// Reads who may edit the open vault, after its list of people changed.
   Future<void> reloadGroupRole() async {
     final opened = vault;
@@ -581,6 +585,11 @@ class WorkspaceController extends ChangeNotifier {
     final space = await readGroupSpace(opened.storage);
     final reads =
         space != null && space.readsOnly(await readGroupMe(opened.storage));
+    final shared = space != null && space.people.length > 1;
+    if (shared != groupShared && identical(vault, opened)) {
+      groupShared = shared;
+      notifyListeners();
+    }
     if (reads == groupReadOnly || !identical(vault, opened)) return;
     // Words typed until now are saved while the page still takes them.
     if (reads) {
@@ -646,6 +655,10 @@ class WorkspaceController extends ChangeNotifier {
   /// The save of the open page that is being written ([save]).
   ({Vault vault, String path, int revision, String value, Future<void> write})?
   _runningSave;
+
+  /// The file that a rename is deleting. A save of that page waits for it, or
+  /// the old file would be there again.
+  ({String path, Future<void> gone})? _leavingFile;
   int indexedRevision = 0;
 
   /// The exact text this controller last wrote to disk, and the note it
@@ -777,6 +790,9 @@ class WorkspaceController extends ChangeNotifier {
   /// Leaves the open page, which another device deleted or moved, for the
   /// path it has now, if it was only renamed. Null: it stays, empty.
   void Function(String path, String? movedTo)? onPageGone;
+
+  /// A sync brought another list of the people of the open shared vault.
+  void Function()? onGroupChanged;
 
   /// Closes the open page [path] when its file is gone and nothing was typed.
   /// An empty page in its place would be written there as a new one.

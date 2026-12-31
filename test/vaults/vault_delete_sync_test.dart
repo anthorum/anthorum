@@ -136,7 +136,7 @@ void main() {
       final deleted = flow.removeVault(trip, quiet: true);
       await Future<void>.delayed(const Duration(milliseconds: 200));
       answer.complete();
-      await deleted;
+      expect(await deleted, isTrue);
       expect(await ended, isA<SyncCancelled>());
 
       expect(await Directory(trip.path).exists(), isFalse);
@@ -159,7 +159,7 @@ void main() {
       final ended = sync.then<Object?>((_) => null, onError: (e) => e);
       await asked.future;
       flow.stopSyncWithin = const Duration(milliseconds: 100);
-      await flow.removeVault(trip, quiet: true);
+      expect(await flow.removeVault(trip, quiet: true), isFalse);
       expect(await Directory(trip.path).exists(), isTrue);
       expect(registry.entries, hasLength(2));
       expect(workspace.status, contains('A sync of this vault is still'));

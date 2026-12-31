@@ -166,7 +166,10 @@ class MagicFlow extends HomeFlow<MagicHost> {
       ),
     );
     if (chosen is NoteRef) return chosen;
-    if (chosen != NotePickerSheet.createSentinel) return null;
+    if (chosen != NotePickerSheet.createSentinel || !context.mounted) {
+      return null;
+    }
+    if (toldReader(context, workspace)) return null;
     final title = await askText(
       'New ${kind ?? 'page'}',
       initialValue: _selectedText(),
@@ -217,6 +220,7 @@ class MagicFlow extends HomeFlow<MagicHost> {
     String? initialKind,
     List<String> partOf = const [],
   }) async {
+    if (toldReader(context, workspace)) return null;
     final title = TextEditingController(text: initialName);
     final kindField = TextEditingController(text: initialKind);
     final aliases = TextEditingController();
@@ -514,6 +518,7 @@ class MagicFlow extends HomeFlow<MagicHost> {
   }
 
   Future<void> addParent() async {
+    if (toldReader(context, workspace)) return;
     final path = note;
     final opened = vault;
     final parent = await chooseEntity();

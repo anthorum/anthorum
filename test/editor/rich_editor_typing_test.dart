@@ -415,4 +415,70 @@ void main() {
     await controller.paste();
     expect(saved.trim(), 'word\n\nThree');
   });
+
+  group('a copied link stays a link', () {
+    const link = '#link("https://example.org")[Shop]';
+    const table = '#table(columns: 1, [a])';
+
+    Future<(String, String)> pasted(
+      String rest,
+      TextSelection Function(String text) at,
+    ) async {
+      TestWidgetsFlutterBinding.ensureInitialized(); // for the clipboard
+      var saved = '';
+      final controller = AnthorumEditingController(
+        source: '$link\n\n$rest',
+        onSourceChanged: (value) => saved = value,
+        onError: (error) => fail('$error'),
+        onProtectedTap: (_) {},
+      );
+      addTearDown(controller.dispose);
+      controller.selection = const TextSelection(
+        baseOffset: 0,
+        extentOffset: 1,
+      );
+      await controller.copySelection();
+      controller.selection = at(controller.text);
+      await controller.paste();
+      final now = controller.text;
+      controller.undo();
+      expect(controller.document.toSource().trim(), '$link\n\n$rest'.trim());
+      return (saved, now);
+    }
+
+    test('right before and after a table, and on the empty line', () async {
+      for (final offset in [-1, 0, 1]) {
+        final (_, text) = await pasted(
+          'One\n\n$table\n\nTwo',
+          (text) => TextSelection.collapsed(
+            offset: text.lastIndexOf('\uFFFC') + offset,
+          ),
+        );
+        expect('\uFFFC'.allMatches(text), hasLength(3), reason: '$offset');
+        expect(text, isNot(contains('Shop')), reason: '$offset');
+      }
+    });
+
+    test('over two paragraphs', () async {
+      final (_, text) = await pasted(
+        'One word\n\nTwo words\n\nThree',
+        (text) => TextSelection(
+          baseOffset: text.indexOf('word'),
+          extentOffset: text.indexOf('words'),
+        ),
+      );
+      expect(text, '\uFFFC\n\nOne \uFFFCwords\n\nThree');
+    });
+
+    test('never takes a table away with the selection', () async {
+      final (_, text) = await pasted(
+        'One\n\n$table\n\nTwo',
+        (text) => TextSelection(
+          baseOffset: text.indexOf('One'),
+          extentOffset: text.length,
+        ),
+      );
+      expect(text, contains('\n\uFFFC\n'));
+    });
+  });
 }

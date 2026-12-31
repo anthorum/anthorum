@@ -530,6 +530,7 @@ class KnowledgeFlow extends HomeFlow<KnowledgeHost> {
     final v = vault;
     final ix = index;
     if (v == null || ix == null) return null;
+    if (toldReader(context, workspace)) return null;
     final targets = unresolvedLinkTargets(problems, {
       for (final note in ix.notes) ...note.tags,
     });

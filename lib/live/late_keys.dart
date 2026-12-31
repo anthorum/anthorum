@@ -76,7 +76,18 @@ class LateKeys extends TextInputFormatter {
   ) {
     _changed();
     if (_putAt == null) return newValue;
-    final base = _held.length == 1 || _madeHere(oldValue, newValue)
+    // The keyboard ends its word on an older text: no letter was taken away.
+    final ended = oldValue.composing.isValid
+        ? _held.lastIndexWhere(
+            (held) =>
+                held.text == newValue.text &&
+                held.caret == newValue.selection.extentOffset,
+            _held.length - 2,
+          )
+        : -1;
+    final base = ended >= 0
+        ? ended
+        : _held.length == 1 || _madeHere(oldValue, newValue)
         ? _held.length - 1
         : _pressedOn(newValue);
     if (base == _held.length - 1) {

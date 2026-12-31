@@ -92,6 +92,9 @@ class Learned extends ChangeNotifier {
 
   final WorkspaceController _workspace;
 
+  /// Whether what was done to pages can be undone here.
+  bool get mayUndo => !_workspace.groupReadOnly;
+
   /// Asked with the repairs, for what other parts of the app did.
   final List<DidByItself> did;
 
@@ -387,10 +390,12 @@ class LearnedRows extends StatelessWidget {
       title: row.title,
       subtitle: row.subtitle,
       onTap: open == null || path == null ? null : () => open(path),
-      trailing: TextButton(
-        onPressed: () => unawaited(_takeBack(context, learned, row)),
-        child: Text(row.group.done ? 'Undo' : 'Forget'),
-      ),
+      trailing: row.group.done && !learned.mayUndo
+          ? null
+          : TextButton(
+              onPressed: () => unawaited(_takeBack(context, learned, row)),
+              child: Text(row.group.done ? 'Undo' : 'Forget'),
+            ),
     );
   }
 }

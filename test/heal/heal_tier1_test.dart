@@ -155,8 +155,11 @@ void main() {
       ..flushEditor = () {
         if (!f.controller.noteIsExtension) f.controller.edit('last words');
       };
+    // A shared vault asks before it repairs, but not who only reads it.
+    expect((await f.controller.loadHealCards(now: now)).cards, hasLength(1));
     await f.controller.reloadGroupRole();
     expect(f.controller.groupReadOnly, isTrue);
+    expect((await f.controller.loadHealCards(now: now)).cards, isEmpty);
     expect(await f.storage.readText('notes/b.typ'), contains('last words'));
     expect(await f.controller.healTier1IfDue(now: now, host: 'mac-1'), 0);
     expect(

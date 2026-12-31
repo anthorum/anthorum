@@ -1102,8 +1102,9 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
   }
 
   /// Deletes [entry] without asking, into Recently deleted where it can be.
-  /// [onBack] runs after Undo; [quiet] leaves the message to the caller.
-  Future<void> removeVault(
+  /// [onBack] runs after Undo; [quiet] leaves the message to the caller. False
+  /// when the vault is still there; the status line then says why.
+  Future<bool> removeVault(
     VaultEntry entry, {
     Future<void> Function()? onBack,
     bool quiet = false,
@@ -1112,10 +1113,11 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
     if (entry.id == registry.activeId &&
         dirty &&
         !await save(syncAfter: false)) {
-      return;
+      return false;
     }
     final wasActive = registry.activeId == entry.id;
     final storage = entry.storage;
+    var removed = false;
     NextcloudSync.stopFor(storage);
     try {
       if (wasActive) {
@@ -1138,6 +1140,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
       }
       final bin = VaultBin.of(registry);
       final gone = await bin.remove(registry, entry);
+      removed = true;
       if (shouldCreateDefaultReplacementVault(
         entriesEmpty: registry.entries.isEmpty,
       )) {
@@ -1149,7 +1152,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
         _closeVault('Choose a vault folder to continue');
         await home.dropVaultDatabase(entry);
         await open();
-        return;
+        return removed;
       }
       if (wasActive && registry.entries.isNotEmpty) await _openActive();
       await home.dropVaultDatabase(entry);
@@ -1176,5 +1179,6 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
     } finally {
       NextcloudSync.allowAgain(storage);
     }
+    return removed;
   }
 }

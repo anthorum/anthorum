@@ -748,7 +748,8 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
     return done;
   }
 
-  // An action that answers false was not done: its card stays.
+  // An action that answers false was not done: its card stays. A text says
+  // why it was not done.
   void decide(
     Future<void> Function() action, {
     String? path,
@@ -766,7 +767,9 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
           problem = null;
           try {
             final Future<Object?> done = action();
-            notSaved = await done == false;
+            final said = await done;
+            notSaved = said == false || said is String;
+            if (said is String) failed = said;
           } catch (error, stack) {
             AppLog.instance?.record('incoming', error, stack);
             if (error is DecisionNotRecorded) failed = pageChangedText;
@@ -1124,6 +1127,17 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
       index?.notesByPath[path]?.title ??
       path.split('/').last.replaceFirst('.typ', '');
 
+  Future<Object> _repair(List<HealCard> cards) async {
+    final outcome = await workspace.acceptHealCards(cards);
+    if (outcome != HealOutcome.outdated) return outcome == HealOutcome.done;
+    // The next look offers what the page needs now.
+    healCards = [
+      for (final card in healCards)
+        if (!cards.contains(card)) card,
+    ];
+    return repairOutdatedText;
+  }
+
   /// Repairs.
   List<Widget> _heal(BuildContext context) => [
     if (healCards.isNotEmpty) ...[
@@ -1141,10 +1155,7 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
           }
           return null;
         },
-        onAccept: (cards) async => decide(
-          () async =>
-              await workspace.acceptHealCards(cards) == HealOutcome.done,
-        ),
+        onAccept: (cards) async => decide(() => _repair(cards)),
         onDecline: (cards) async =>
             decide(() => workspace.declineHealCards(cards)),
         onLater: (cards) async => decide(() => workspace.laterHealCards(cards)),

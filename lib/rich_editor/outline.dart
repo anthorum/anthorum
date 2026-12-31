@@ -1,27 +1,5 @@
 part of '../rich_editor.dart';
 
-/// One logical line in the document's visible text.
-class OutlineLine {
-  const OutlineLine({
-    required this.start,
-    required this.end,
-    required this.depth,
-    required this.text,
-    required this.isFoldable,
-    required this.blockIndex,
-  });
-
-  /// Offset of the line start in [AnthorumDocument.visibleText].
-  final int start;
-
-  /// Offset just after the line text, excluding its newline.
-  final int end;
-  final int depth;
-  final String text;
-  final bool isFoldable;
-  final int? blockIndex;
-}
-
 // The editor rebuilds its span per keystroke and asks several times per build,
 // so each document keeps its last outline. The key carries all that the lines
 // are made of: the text, and the place, style and task indent of every block.
@@ -98,42 +76,6 @@ List<OutlineLine> outlineOf(AnthorumDocument document) {
   return lines;
 }
 
-/// Fold keys of every foldable line, in one pass (start offset -> key).
-Map<int, String> foldKeysOf(String scope, List<OutlineLine> lines) {
-  final seen = <String, int>{};
-  return {
-    for (final line in lines)
-      if (line.isFoldable)
-        line.start:
-            'outline:$scope|${line.text}|${seen[line.text] = (seen[line.text] ?? -1) + 1}',
-  };
-}
-
-/// Each foldable line's subtree as a range: from the end of the parent line
-/// (its newline hidden too) to the end of its last descendant. One pass.
-Map<int, TextRange> subtreeRanges(List<OutlineLine> lines) {
-  final ranges = <int, TextRange>{};
-  final open = <OutlineLine>[];
-  void close(OutlineLine parent, OutlineLine last) {
-    if (parent.end < last.end) {
-      ranges[parent.start] = TextRange(start: parent.end, end: last.end);
-    }
-  }
-
-  OutlineLine? previous;
-  for (final line in lines) {
-    while (open.isNotEmpty && line.depth <= open.last.depth) {
-      close(open.removeLast(), previous!);
-    }
-    if (line.isFoldable) open.add(line);
-    previous = line;
-  }
-  while (open.isNotEmpty) {
-    close(open.removeLast(), previous!);
-  }
-  return ranges;
-}
-
 List<TextRange> hiddenRanges(
   AnthorumDocument document,
   Set<int> foldedParentLineStarts, {
@@ -153,9 +95,6 @@ List<TextRange> hiddenRanges(
   }
   return merged;
 }
-
-String foldKeyFor(String scope, OutlineLine line, List<OutlineLine> lines) =>
-    foldKeysOf(scope, lines)[line.start]!;
 
 int _leadingWhitespace(String text) {
   var count = 0;

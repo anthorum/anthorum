@@ -1827,21 +1827,19 @@ class AnthorumEditingController extends TextEditingController {
     final pasted = data?.text ?? _richClipboard?.plain;
     if (pasted == null) return;
     final rich = _richClipboard?.plain == pasted ? _richClipboard : null;
-    if (rich?.parts != null &&
-        (document._inlineFragment(selection) != null ||
-            document._coversTask(selection))) {
+    if (rich?.parts != null && document._takesParts(selection)) {
       final before = _snapshot();
       try {
+        final room = document._roomForParts(selection);
         document._replaceWithParts(
-          selection,
+          room,
           rich!.parts!.map((part) => part.copy()).toList(),
         );
-        final start = selection.isValid ? selection.start : text.length;
         final inserted = rich.parts!.fold<int>(
           0,
           (length, part) => length + part.text.length,
         );
-        _show(start + inserted);
+        _show(room.start + inserted);
         _lastValue = value;
         final source = document.toSource();
         _addUndo(before);

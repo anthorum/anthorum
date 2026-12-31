@@ -129,7 +129,10 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor>
   void _show(String source, {bool othersTyped = false}) {
     clearPageSelection();
     final next = source.split('\n');
-    final old = _controllers;
+    // Undo keeps the fields as they are: it puts the caret in place itself.
+    final old = othersTyped
+        ? [for (final field in _controllers) ..._oneLineEach(field)]
+        : _controllers;
     final shortest = min(old.length, next.length);
     var start = 0;
     while (start < shortest && old[start].text == next[start]) {
@@ -164,6 +167,40 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor>
         _drop(controller);
       }
     });
+  }
+
+  /// The lines of [field], which holds several after Enter. The one with the
+  /// caret keeps the field, and so the keyboard.
+  List<TextEditingController> _oneLineEach(TextEditingController field) {
+    final TextEditingValue(:text, :selection, :composing) = field.value;
+    if (!text.contains('\n')) return [field];
+    final parts = text.split('\n');
+    var mine = 0, start = 0;
+    while (mine < parts.length - 1 &&
+        selection.extentOffset > start + parts[mine].length) {
+      start += parts[mine++].length + 1;
+    }
+    final end = start + parts[mine].length;
+    LateKeys.of(field).othersTyped();
+    field.value = TextEditingValue(
+      text: parts[mine],
+      selection: selection.isValid
+          ? selection.copyWith(
+              baseOffset: selection.baseOffset.clamp(start, end) - start,
+              extentOffset: selection.extentOffset - start,
+            )
+          : selection,
+      composing: composing.start >= start && composing.end <= end
+          ? TextRange(
+              start: composing.start - start,
+              end: composing.end - start,
+            )
+          : TextRange.empty,
+    );
+    return [
+      for (final (i, part) in parts.indexed)
+        i == mine ? field : TextEditingController(text: part),
+    ];
   }
 
   void _drop(TextEditingController controller) {

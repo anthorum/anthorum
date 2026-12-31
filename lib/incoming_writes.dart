@@ -179,14 +179,18 @@ Future<bool> writeIncoming(
   if (note.path.startsWith('olt:')) {
     if (!planned) return true;
     // A page left by a try that failed half way is used, not made again.
+    final recent = workspace.recentNotePaths[note.id];
     final path =
-        workspace.recentNotePaths[note.id] ??
-        await workspace.createPage(
-          note.title,
-          kind: note.kind,
-          id: note.id,
-          exclusive: true,
-        );
+        recent != null &&
+            await workspace.vault!.storage.exists(recent) &&
+            scanNote(recent, await workspace.readNote(recent)).id == note.id
+        ? recent
+        : await workspace.createPage(
+            note.title,
+            kind: note.kind,
+            id: note.id,
+            exclusive: true,
+          );
     return workspace.mutateNote(
       path,
       (source) => replaceNoteHeader(

@@ -228,10 +228,21 @@ extension _NoteRename on WorkspaceController {
             if (note == path) flushEditor?.call();
             if (note == path && source != current) continue;
             if (newPath != path) {
-              marker ??= await opened.storage.markIndexDirty(path);
-              await _persistNote(opened, path, null, over: onDisk);
-              await opened.storage.commitIndexWrite(marker, path);
-              opened.restoreWriteMarkers(path, stale: true, pendingSync: true);
+              final gone = Completer<void>();
+              _leavingFile = (path: path, gone: gone.future);
+              try {
+                marker ??= await opened.storage.markIndexDirty(path);
+                await _persistNote(opened, path, null, over: onDisk);
+                await opened.storage.commitIndexWrite(marker, path);
+                opened.restoreWriteMarkers(
+                  path,
+                  stale: true,
+                  pendingSync: true,
+                );
+              } finally {
+                _leavingFile = null;
+                gone.complete();
+              }
             }
             break;
           } on _WrittenMeanwhile {
@@ -254,13 +265,19 @@ extension _NoteRename on WorkspaceController {
             return false;
           }
         }
+        if (note == path) flushEditor?.call();
         if (note == path) {
+          // Typed while the old file went: that is saved in the new one.
+          final typed = source == current
+              ? null
+              : _withTitle(newPath, source, title);
           note = newPath;
           source = updated;
           _setDirty(false);
           savedRevision = editRevision;
           _lastSavedPath = newPath;
           _lastSavedSource = updated;
+          if (typed != null) edit(typed);
         }
         _noteMutationVersions[path] = (_noteMutationVersions[path] ?? 0) + 1;
         _noteMutationVersions[newPath] =

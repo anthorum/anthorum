@@ -233,15 +233,18 @@ extension _HomePanes on _HomeScreenState {
     ];
   }
 
-  Future<void> _newInLibrary({NoteRef? within}) => newThingPage(
-    context,
-    workspace,
-    within: within,
-    open: (path) {
-      primaryDestination = 2;
-      unawaited(_openPath(path));
-    },
-  );
+  Future<void> _newInLibrary({NoteRef? within}) async {
+    if (toldReader(context, workspace)) return;
+    await newThingPage(
+      context,
+      workspace,
+      within: within,
+      open: (path) {
+        primaryDestination = 2;
+        unawaited(_openPath(path));
+      },
+    );
+  }
 
   Future<void> _deleteThing(NoteRef thing) async {
     if (dirty && !await _save()) return;
@@ -1271,6 +1274,8 @@ extension _HomePanes on _HomeScreenState {
     // pack note cannot be edited in the moment before its lock is known.
     final headerLock = !isEntity
         ? null
+        : workspace.groupReadOnly
+        ? WorkspaceController.readsOnlyLine
         : headerPacks == null
         ? 'checking'
         : noteLockReason(currentNote, headerPacks);
@@ -1293,6 +1298,7 @@ extension _HomePanes on _HomeScreenState {
       String key,
       String Function(String source, TableColumn column) change,
     ) {
+      if (toldReader(context, workspace)) return;
       if (headerLock != null) {
         showSnack(context, 'This record is locked.');
         return;
@@ -1477,6 +1483,7 @@ extension _HomePanes on _HomeScreenState {
                             projectKind,
                           }.contains(currentNote.kind) &&
                           mayLeaveWithProject(currentNote.path) &&
+                          !workspace.groupShared &&
                           !workspace.noteIsExtension
                       ? () => unawaited(_projectVaults.moveOut(currentNote))
                       : null,

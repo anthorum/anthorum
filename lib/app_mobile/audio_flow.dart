@@ -126,6 +126,7 @@ class AudioFlow extends HomeFlow<AudioHost> {
   );
 
   Future<void> recordAudioNote({bool inline = false}) async {
+    if (toldReader(context, workspace)) return;
     final spool = readyTakeSpool ?? await appTakeSpool();
     if (!context.mounted) return;
     final id = workspace.entry?.id;
@@ -159,7 +160,9 @@ class AudioFlow extends HomeFlow<AudioHost> {
   /// Saves the recordings the app was closed on before the vault had them.
   Future<void> saveLeftTakes() async {
     final id = workspace.entry?.id;
-    if (id == null) return;
+    // Who only reads the vault can't save them: they wait until that changes.
+    await workspace.reloadGroupRole();
+    if (id == null || workspace.groupReadOnly) return;
     var saved = 0, unreadable = 0;
     for (final left in await (await appTakeSpool())?.left(id) ?? const []) {
       if (!context.mounted || workspace.entry?.id != id) return;
@@ -406,6 +409,7 @@ class AudioFlow extends HomeFlow<AudioHost> {
       );
 
   Future<void> importAudioNote({bool inline = false}) async {
+    if (toldReader(context, workspace)) return;
     final picked = await FilePicker.pickFiles(type: FileType.audio);
     final source = picked.isEmpty ? null : picked.single.path;
     if (source == null || !context.mounted) return;

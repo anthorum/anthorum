@@ -43,6 +43,7 @@ class _BusyStorage extends LocalVaultStorage {
   _BusyStorage(super.root);
   Future<void> Function(String path)? afterWrite;
   Future<void> Function(String path)? beforeWrite;
+  Future<void> Function(String path)? beforeDelete;
   String? refused;
   bool Function(String path)? refuses;
 
@@ -58,6 +59,12 @@ class _BusyStorage extends LocalVaultStorage {
     await beforeWrite?.call(path);
     await super.writeText(path, text);
     await afterWrite?.call(path);
+  }
+
+  @override
+  Future<void> delete(String path) async {
+    await beforeDelete?.call(path);
+    await super.delete(path);
   }
 
   @override
@@ -474,6 +481,40 @@ void main() {
       expect(await copies(), contains(contains('Added outside')));
     });
   });
+
+  test(
+    'letters typed while the old file goes are kept in the new one',
+    () async {
+      final busyStorage = await busy();
+      const old = 'notes/old-stem.typ';
+      workspace.replaceNote(old, await storage.readText(old));
+      var held = '';
+      workspace.flushEditor = () {
+        final typed = held;
+        held = '';
+        if (typed.isNotEmpty) workspace.edit('${workspace.source}$typed');
+      };
+      Future<bool>? autosave;
+      busyStorage.beforeDelete = (path) async {
+        if (path != old) return;
+        workspace.edit('${workspace.source}Typed late\n');
+        // What the timer does when it ends now.
+        autosave = workspace.save(syncAfter: false);
+        held = 'Still in the keyboard\n';
+      };
+      final result = await workspace.renameNote(old, 'Corrected');
+      expect(result.succeeded, isTrue, reason: result.message);
+      expect(await autosave, isTrue);
+      expect(await workspace.save(syncAfter: false), isTrue);
+      expect(await storage.exists(old), isFalse);
+      final page = await storage.readText('notes/Corrected.typ');
+      expect(page, contains('Typed late\nStill in the keyboard\n'));
+      expect(scanNote('notes/Corrected.typ', page).title, 'Corrected');
+      expect(workspace.note, 'notes/Corrected.typ');
+      expect(workspace.source, page);
+      expect(await loadSyncConflicts(workspace.vault!), isEmpty);
+    },
+  );
 
   test('a page that never stops changing keeps its name', () async {
     final busyStorage = await busy();

@@ -448,6 +448,7 @@ extension _WorkspaceSync on WorkspaceController {
     var calendarsChanged = false;
     var kindsChanged = false;
     var mountsChanged = false;
+    var groupChanged = false;
     // Inside the try from here on. `_startSyncForeground` swallows its own
     // throws, but a platform channel that never *completes* would strand
     // `syncing` at true with no sync running — and every Sync-dashboard action
@@ -536,6 +537,7 @@ extension _WorkspaceSync on WorkspaceController {
             kindsChanged = true;
           }
           if (path == mountsSettingsPath) mountsChanged = true;
+          if (path == groupSpacePath) groupChanged = true;
         },
       );
       final result = await sync.sync(
@@ -552,6 +554,10 @@ extension _WorkspaceSync on WorkspaceController {
       if (calendarsChanged) unawaited(refreshCalendarFeeds(force: true));
       if (kindsChanged) await reloadKindRegistry();
       if (mountsChanged) await reloadMounts();
+      if (groupChanged) {
+        await reloadGroupRole();
+        onGroupChanged?.call();
+      }
       if (!_owns(opened, generation)) return false;
       final revisionConflicts = await _ingestRevisions(
         opened,

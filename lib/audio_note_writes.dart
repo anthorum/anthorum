@@ -71,6 +71,10 @@ Future<String> writeAudioNote(
   }
 
   sameVault();
+  // Before the sound: its page could not be written.
+  if (workspace.groupReadOnly) {
+    throw const ReadsOnlyVault(WorkspaceController.readsOnlyLine);
+  }
   // A shared file is copied from disk (natively on Android) so a long call
   // never sits in memory; duration and peaks are filled in on open.
   if (source != null) {

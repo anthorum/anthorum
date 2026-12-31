@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:anthorum_core/models.dart';
+import 'package:anthorum_ui/ds/snack.dart' show showSnack;
 import '../nextcloud_sync/conflict_choice.dart' show conflictRemoteName;
 import '../p2p/peer_entry.dart';
 import '../vault.dart';
@@ -40,6 +41,14 @@ abstract interface class HomeHost {
 
   /// Logs [error] and says on screen what could not be done.
   void failed(String doing, Object error, StackTrace stack);
+}
+
+/// Tells a person who may only read the open vault so. True when that is so:
+/// then nothing is to be asked or written.
+bool toldReader(BuildContext context, WorkspaceController workspace) {
+  if (!workspace.groupReadOnly) return false;
+  if (context.mounted) showSnack(context, WorkspaceController.readsOnlyLine);
+  return true;
 }
 
 /// One job of the home screen (record audio, import, share) with the state

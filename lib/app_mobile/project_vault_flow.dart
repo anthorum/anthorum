@@ -22,7 +22,8 @@ import 'home_flow.dart';
 abstract interface class ProjectVaultHost implements HomeHost {
   Future<void> switchVault(VaultEntry entry);
 
-  Future<void> removeVault(
+  /// False when it is still there.
+  Future<bool> removeVault(
     VaultEntry entry, {
     Future<void> Function()? onBack,
     bool quiet,
@@ -69,6 +70,18 @@ class ProjectVaultFlow extends HomeFlow<ProjectVaultHost> {
     final messenger = ScaffoldMessenger.of(context);
     VaultEntry? made;
     try {
+      // Its pages would go from everyone's vault, and only this person would
+      // have the new one.
+      final group = await readGroupSpace(opened.storage);
+      if (!context.mounted || vault != opened) return;
+      if (group != null && group.people.length > 1) {
+        showSnack(
+          context,
+          'Other people are in the vault ${registry.active.name}. A project '
+          'cannot move out of a shared vault.',
+        );
+        return;
+      }
       final choice = await withProgress(
         context,
         'Looking what belongs to it',
@@ -223,16 +236,23 @@ class ProjectVaultFlow extends HomeFlow<ProjectVaultHost> {
       );
       if (vault == opened) {
         await workspace.reloadMounts();
+        await workspace.reloadKindRegistry();
         workspace.queueCloudSync();
         await openPath(stub.path);
       }
-      await home.removeVault(entry, quiet: true);
+      final gone = await home.removeVault(entry, quiet: true);
       if (!context.mounted) return;
       showSnack(
         context,
-        '${stub.title} is back. The vault ${entry.name} stays in Recently '
-        'deleted for $deletedKeptDays days.',
+        gone
+            ? '${stub.title} is back. The vault ${entry.name} stays in '
+                  'Recently deleted for $deletedKeptDays days.'
+            : '${stub.title} is back. The vault ${entry.name} could not be '
+                  'deleted and is still in your list of vaults.',
       );
+    } on ProjectNotAllHere catch (notHere) {
+      // Its text is written for the person.
+      if (context.mounted) showSnack(context, notHere.toString());
     } catch (error, stack) {
       showError(messenger, 'put ${stub.title} back', error, stack: stack);
     }

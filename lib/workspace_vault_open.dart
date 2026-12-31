@@ -92,10 +92,12 @@ extension _WorkspaceVaultOpen on WorkspaceController {
   /// What was derived from the vault that was open: the next one must not
   /// show it, nor count its own as done.
   void _forgetShown() {
+    recentNotePaths.clear();
     projectBibsUnread = false;
     // Not earlier: a page of one is still saved through it.
     mounts = const [];
     groupReadOnly = false;
+    groupShared = false;
     _mountPaths = const {};
     _autoClusterStarted = false;
     _clusterSnapshot = null;

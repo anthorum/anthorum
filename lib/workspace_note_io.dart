@@ -60,6 +60,11 @@ extension _WorkspaceNoteIo on WorkspaceController {
       }
     }
     try {
+      if (_leavingFile case final leaving? when leaving.path == path) {
+        await _withinSaveLimit(leaving.gone);
+        if (!_owns(opened, generation)) return false;
+        return await _saveNow(syncAfter: syncAfter);
+      }
       // Leaving the app asks for a save two or three times. A second write of
       // the same text would only wipe what a sync put there after the first.
       final running = _runningSave;
@@ -167,6 +172,10 @@ extension _WorkspaceNoteIo on WorkspaceController {
       } while (existed);
     }
     if (!_owns(opened, generation)) throw StateError('Vault changed');
+    // It would take no typing. The page of a calendar's event is only shown.
+    if (groupReadOnly && !existed && event == null) {
+      throw const ReadsOnlyVault(WorkspaceController.readsOnlyLine);
+    }
     final created = await opened.page(
       title,
       kind: kind,
