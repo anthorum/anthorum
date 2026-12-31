@@ -201,6 +201,15 @@ void main() {
     timeout: const Timeout(Duration(minutes: 4)),
   );
 
+  test('facts add preserves said', () async {
+    final result = await cli([
+      'facts', vault.path, 'add', 'Keep the setting', '--said', 'Keep it on',
+    ]);
+    expect(result.exitCode, 0, reason: '${result.stderr}');
+    final facts = await readFactRecords(LocalVaultStorage(vault));
+    expect(facts.single.said, 'Keep it on');
+  });
+
   test(
     'recall ranks decisions by matching words, best and newest first',
     () async {
