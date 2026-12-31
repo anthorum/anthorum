@@ -585,7 +585,7 @@ class WorkspaceController extends ChangeNotifier {
     // Words typed until now are saved while the page still takes them.
     if (reads) {
       flushEditor?.call();
-      if (dirty) await save();
+      if (dirty && !await save()) return;
     }
     if (!identical(vault, opened)) return;
     groupReadOnly = reads;
