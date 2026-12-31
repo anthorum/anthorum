@@ -3,8 +3,10 @@ part of '../nextcloud_sync.dart';
 
 /// The list of people of a shared vault, with a device whose person only reads.
 extension _ReadersPeople on NextcloudSync {
-  /// Takes the news of the reader's list, but no rights ([mayPutPeople], as when
-  /// that device leads and sends it), and never its deletion.
+  /// Takes what the reader's list may say ([mayPutPeople], as when that device
+  /// leads and sends it), and never its deletion. A list that says more is left
+  /// there and still gets the news of this one, as a device that leads joins
+  /// the two itself.
   Future<_PathResult> _syncReadersPeople(
     Vault vault, {
     required _RemoteFile? remoteFile,
@@ -50,6 +52,7 @@ extension _ReadersPeople on NextcloudSync {
       await captured.file.delete();
       etag = captured.etag;
     }
+    List<int>? joined;
     // In one turn: a role given meanwhile must not be written over.
     final ours = await inWriteTurn(storage, path, () async {
       final now = lost ? null : await storage.readBytes(path);
@@ -58,6 +61,7 @@ extension _ReadersPeople on NextcloudSync {
           now != null &&
           sha256.convert(now).toString() == previous?.localSha256;
       final merged = now == null ? null : mergeGroupRecords(now, theirs);
+      joined = merged;
       for (final next in [
         if (unchanged || lost) theirs,
         // An older list than ours, or news on both sides.
@@ -73,7 +77,23 @@ extension _ReadersPeople on NextcloudSync {
       }
       return null;
     });
-    if (ours == null) return result(SyncAction.skip, 'reads-only');
+    if (ours == null) {
+      // No cursor: once this device has the same news, the two are compared.
+      if (joined case final bytes? when !listEquals(bytes, theirs)) {
+        try {
+          await _uploadStorage(
+            path,
+            storage,
+            localHash: sha256.convert(bytes).toString(),
+            bytes: bytes,
+            remote: _RemoteFile(modified: remoteFile!.modified, etag: etag),
+          );
+        } on _RemoteChanged {
+          // The next run joins the newer one.
+        }
+      }
+      return result(SyncAction.skip, 'reads-only');
+    }
     if (unresolvedConflict != null) {
       await _dropSettled(vault, path, unresolvedConflict);
     }

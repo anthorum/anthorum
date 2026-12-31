@@ -188,6 +188,25 @@ void main() {
         members(l).insert(0, person('eve', GroupRole.edit, ['c']).toJson()),
     'the roles off, with a person of an old app': (l) =>
         members(l).add({'id': 'eve', 'name': 'Eve'}),
+    'a new person who may edit': (l) =>
+        members(l).add(person('eve', GroupRole.edit, ['e']).toJson()),
+    'a new person who only reads': (l) =>
+        members(l).add(person('eve', GroupRole.read, ['e']).toJson()),
+    for (final (at, who) in [(0, 'the owner'), (2, 'an editor')]) ...{
+      'one more device of $who': (l) =>
+          (member(l, at)['devices']! as Map<String, Object?>)[groupDeviceId(
+                'e',
+              )] =
+              'Tablet',
+      'that $who left': (l) => member(l, at)['leftAt'] = 9,
+      'that $who came back': (l) => member(l, at)['backAt'] = 9,
+    },
+    'the end for everyone': (l) => l['endedAt'] = 9000000000000,
+    "an editor's device also to itself": (l) {
+      members(l).insert(0, members(l).removeAt(1));
+      (member(l, 0)['devices']! as Map<String, Object?>)[groupDeviceId('d')] =
+          'Phone';
+    },
     'no list at all': (l) => l.clear(),
   };
   for (final MapEntry(key: what, value: change) in tries.entries) {
@@ -222,15 +241,15 @@ void main() {
     );
   });
 
-  test('its news about people and devices is taken', () async {
+  test('its news about its own person is taken', () async {
     final next = list();
     (member(next, 1)['devices']! as Map<String, Object?>)[groupDeviceId('e')] =
         'Tablet';
-    members(next).add(person('ines', GroupRole.edit, []).toJson());
+    member(next, 1)['leftAt'] = 9;
     expect(await putPeople(next), HttpStatus.noContent);
     final space = (await readGroupSpace(vault.storage))!;
     expect(space.member('ana')!.devices, hasLength(3));
-    expect(space.member('ines'), isNotNull);
+    expect(space.member('ana')!.left, isTrue);
     expect(await putNote(), refused);
   });
 

@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/p2p/reader_guard.dart';
 import 'package:anthorum/p2p/vault_dav_server.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum_core/anthorum_core.dart';
@@ -89,6 +90,10 @@ void main() {
     expect(space.readsOnly('ana'), isTrue);
     expect(space.readsOnly('rui'), isFalse);
     expect(space.personOf(groupDeviceId('b'))!.id, 'ana');
+    expect(space.members, hasLength(3));
+    expect(space.member('teo')!.devices, hasLength(1));
+    expect(space.people, hasLength(3));
+    expect(space.ended, isFalse);
     expect(await teo.storage.readText(_note), 'Leave at noon');
     expect(await loadSyncConflicts(teo), isEmpty);
   }
@@ -106,6 +111,14 @@ void main() {
     },
     'the roles off, with a person of an old app': (l) =>
         (l['members']! as List<Object?>).add({'id': 'eve', 'name': 'Eve'}),
+    'a new person who may edit': (l) => (l['members']! as List<Object?>).add(
+      person('eve', GroupRole.edit, ['e']).toJson(),
+    ),
+    'one more device of the owner': (l) =>
+        (member(l, 0)['devices']! as Map<String, Object?>)[groupDeviceId('e')] =
+            'Tablet',
+    'that the owner left': (l) => member(l, 0)['leftAt'] = 9000000000000,
+    'the end for everyone': (l) => l['endedAt'] = 9000000000000,
     'no list at all': (l) => l.clear(),
   };
   for (final MapEntry(key: what, value: how) in tries.entries) {
@@ -168,6 +181,74 @@ void main() {
       await ana.storage.writeText(groupSpacePath, theirs);
       await stillReads();
     });
+  }
+
+  for (final readerLeads in [false, true]) {
+    test(
+      'an honest reader who knows of the end first loses nothing and goes on '
+      '(${readerLeads ? 'reader' : 'owner'} leads)',
+      () async {
+        final server = VaultDavServer(
+          storage: teo.storage,
+          authorize: (_, password) => password == 'secret',
+          mayWrite: (user, _) async => !await peerOnlyReads(teo.storage, user),
+          mayPutPeople: (user, bytes) => mayPutPeople(teo.storage, user, bytes),
+        );
+        final port = await server.start();
+        addTearDown(server.close);
+        final back = NextcloudConfig(
+          serverUrl: 'http://127.0.0.1:$port${VaultDavServer.rootPath}',
+          username: 'b',
+          password: 'secret',
+          kind: 'peer',
+          peerId: 'a',
+        );
+        Future<void> run() =>
+            readerLeads ? NextcloudSync(back).sync(ana) : sync();
+        Future<GroupSpace> list(Vault vault) async =>
+            (await readGroupSpace(vault.storage))!;
+        await run();
+        // Rui's phone here; the owner's other device told Ana of the end.
+        await writeGroupMe(teo.storage, 'rui');
+        const ended = 9000000000000;
+        await change((l) => l['endedAt'] = ended);
+        await settleGroupRoles(ana.storage);
+        await teo.saveNote('notes/new.typ', 'Bring a coat');
+        await run();
+        await run();
+        expect((await list(teo)).ended, isFalse);
+        expect((await list(ana)).ended, isTrue);
+        expect(await ana.storage.readText('notes/new.typ'), 'Bring a coat');
+
+        // News of this side still gets there.
+        await settleGroupRoles(
+          teo.storage,
+          device: (id: groupDeviceId('e'), name: 'Tablet'),
+        );
+        await run();
+        await run();
+        expect((await list(ana)).member('rui')!.devices, hasLength(2));
+        expect((await list(ana)).endedAt, ended);
+        expect((await list(teo)).ended, isFalse);
+        final settled = await ana.storage.readText(groupSpacePath);
+        await run();
+        expect(await ana.storage.readText(groupSpacePath), settled);
+
+        // Once the end is known here too, both agree and her own news arrives.
+        final json = (await list(teo)).toJson();
+        await teo.storage.writeText(
+          groupSpacePath,
+          jsonEncode({...json, 'endedAt': ended}),
+        );
+        await markGroupLeft(ana.storage, 'ana', now: DateTime.now());
+        await run();
+        await run();
+        expect((await list(teo)).toJson(), (await list(ana)).toJson());
+        expect((await list(teo)).member('ana')!.left, isTrue);
+        expect(await loadSyncConflicts(teo), isEmpty);
+        expect(await loadSyncConflicts(ana), isEmpty);
+      },
+    );
   }
 
   test('news of an honest reader arrives, also beside news here', () async {

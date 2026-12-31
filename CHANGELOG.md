@@ -19,6 +19,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- In a shared vault, a device of a person who may only read can no longer add people, add a device to somebody else, say that somebody else left, or end the vault for everyone. A file of changes from that person can't either. Which devices they have and that they leave still counts; the rest is taken from the owner's or an editor's device.
 - In a shared vault, a device of a person who may only read can no longer change who may edit when this device fetches its list of people, nor delete that list here. When the list is missing or broken here, the last known rights also decide what this device fetches, and the list comes back from the other device.
 - "Delete page…" in the menu of an open page is no longer offered on the short page of a project that has its own vault: only that page can put the project back.
 - A web link between other words of a line such as `contact::` stays a link when you change that line in Details. Changing a detail of a page saved from the web is now always shown.

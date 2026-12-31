@@ -28,8 +28,8 @@ Future<bool> peerOnlyReads(VaultStorage storage, String nodeId) async {
 }
 
 /// Whether the device [nodeId] may put [sent] in the place of the list of
-/// people (`_system/group.json`). One that only reads may add people and
-/// devices and say who left, but leaves everybody's rights as they are here.
+/// people (`_system/group.json`). One that only reads may say which devices its
+/// own person has and whether they left ([GroupSpace.takesFromReader]).
 ///
 /// It is refused, not merged here: the sender takes an answer with other
 /// contents than it sent for a broken upload.
@@ -44,19 +44,5 @@ Future<bool> mayPutPeople(
   if (!_onlyReads(space, me, nodeId)) return true;
   final next = _parse(sent);
   return next != null &&
-      next.id == space.id &&
-      next.rolesAt == space.rolesAt &&
-      next.ownerId == space.ownerId &&
-      // One person whose app knows no roles switches them off for everybody.
-      next.rolesOn &&
-      space.members.every(
-        (m) =>
-            next.member(m.id) != null &&
-            next.roleOf(m.id) == space.roleOf(m.id) &&
-            // A device under another person has the rights of that person.
-            m.devices.keys.every(
-              (d) => next.personOf(d)?.id == space.personOf(d)?.id,
-            ),
-      ) &&
-      _onlyReads(next, me, nodeId);
+      space.takesFromReader(next, space.personOf(groupDeviceId(nodeId))!.id);
 }
