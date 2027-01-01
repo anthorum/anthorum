@@ -2,7 +2,13 @@
 # `build.py audit --queue`; emptied by `build.py all --save` on the Mac.
 add_to_box_page_dark.json	stale
 add_to_box_page_light.json	stale
+incoming_new_page_type_dark.json	stale
+incoming_new_page_type_light.json	stale
 person_sheet_dark.json	missing
 person_sheet_light.json	missing
+search_actions_dark.json	stale
+search_actions_light.json	stale
+shares_sheet_space_dark.json	stale
+shares_sheet_space_light.json	stale
 vault_page_shared_dark.json	stale
 vault_page_shared_light.json	stale

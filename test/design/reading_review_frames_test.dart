@@ -61,14 +61,10 @@ const _plain =
     'The supervisor reads the chapter and leaves comments beside it, never '
     'inside it.';
 
-Map<String, Object?> _spec(Brightness brightness) =>
-    (jsonDecode(
-              File(
-                'design/figcraft/specs/reading_review_${brightness.name}.json',
-              ).readAsStringSync(),
-            )
-            as Map)
-        .cast<String, Object?>();
+Map<String, Object?> _spec(Brightness brightness) => (jsonDecode(
+  File('design/figcraft/specs/reading_review_${brightness.name}.json')
+      .readAsStringSync(),
+) as Map).cast<String, Object?>();
 
 void main() {
   _reviewSheetTests();
@@ -118,7 +114,12 @@ void main() {
               onReview: () {},
               reviewOpen: 4,
               selectionActions: [
-                for (final label in ['Highlight', 'Comment', 'Tag', 'Entity'])
+                for (final label in [
+                  'Highlight',
+                  'Comment',
+                  'Tag',
+                  'Person or place',
+                ])
                   ReadSelectionAction(label, (_) {}),
               ],
             ),
@@ -136,9 +137,9 @@ void main() {
       final at = painter.getOffsetForCaret(
         TextPosition(
           offset:
-              (tester.widget<RichText>(
-                doc,
-              )).text.toPlainText().indexOf('chapter') +
+              (tester.widget<RichText>(doc)).text
+                  .toPlainText()
+                  .indexOf('chapter') +
               2,
         ),
         Rect.zero,
@@ -153,9 +154,8 @@ void main() {
           final image = await boundary.toImage(pixelRatio: 2);
           final data = await image.toByteData(format: ui.ImageByteFormat.png);
           Directory(renderDir).createSync(recursive: true);
-          File(
-            '$renderDir/reading_review_${brightness.name}.png',
-          ).writeAsBytesSync(data!.buffer.asUint8List());
+          File('$renderDir/reading_review_${brightness.name}.png')
+              .writeAsBytesSync(data!.buffer.asUint8List());
         });
       }
 
@@ -249,12 +249,9 @@ void _reviewSheetTests() {
         tester,
         frameDigest(
           (jsonDecode(
-                    File(
-                      'design/figcraft/specs/review_sheet_${brightness.name}.json',
-                    ).readAsStringSync(),
-                  )
-                  as Map)
-              .cast<String, Object?>(),
+            File('design/figcraft/specs/review_sheet_${brightness.name}.json')
+                .readAsStringSync(),
+          ) as Map).cast<String, Object?>(),
         ),
         brightness: brightness,
       );

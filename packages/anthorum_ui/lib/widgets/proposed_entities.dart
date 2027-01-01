@@ -5,9 +5,9 @@ import 'package:anthorum_core/anthorum_core.dart';
 import '../ds/app_icons.dart';
 import '../ds/constants.dart';
 
-String proposalPlainLine(String source) => enrichPlainLine(
-  source,
-).replaceAllMapped(RegExp(r'\\(.)'), (match) => match[1]!);
+String proposalPlainLine(String source) =>
+    enrichPlainLine(source)
+        .replaceAllMapped(RegExp(r'\\(.)'), (match) => match[1]!);
 
 TextRange? proposalBoldRange(String line, String name) {
   if (name.isEmpty) return null;
@@ -152,7 +152,7 @@ class ProposedEntityCard extends StatelessWidget {
                     PopupMenuItem(
                       key: ValueKey('proposed-reject-${entity.key}'),
                       value: onReject,
-                      child: const Text('Not an entity'),
+                      child: const Text('Not a person or place'),
                     ),
                     PopupMenuItem(
                       key: ValueKey('proposed-type-${entity.key}'),
@@ -281,7 +281,7 @@ class _ProposedEntitySheetState extends State<ProposedEntitySheet> {
         TextButton(
           key: const ValueKey('proposed-sheet-reject'),
           onPressed: widget.onReject,
-          child: const Text('Not an entity'),
+          child: const Text('Not a person or place'),
         ),
       ],
     );

@@ -763,6 +763,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "next"),
 )
 
+#tylog.task(
+  id: "ID.105",
+  text: "the tutorial named buttons the app had renamed (Share as PDF, Library > Notes, filter chips): no check...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
 == Goals
 
 #tylog.task(
@@ -4015,6 +4023,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   status: "todo",
   tags: ("g8",),
   properties: (left: "partly built; left: The owner's accounts, the first run, Zed's pull request and a search in each editor", column: "later"),
+)
+
+#tylog.task(
+  id: "FN.2",
+  text: "The features that have two names today get one (links to a page, Review, scans, recordings, search by...",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "later"),
 )
 
 == G9 Thesis evaluation and writing

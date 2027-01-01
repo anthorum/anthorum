@@ -47,3 +47,29 @@ def test_first_rule_decides_and_a_new_place_is_named(tmp_path):
     assert found["board"]["GitHub board"] == [("lib/mixed.dart", 2, "GitHub board")]
     assert [line.split(": ")[0] for line in glossary.unknown(found)] == ["lib/new.dart:1"]
     assert '"board" means 2 things:' in glossary.report(found)
+
+
+def test_guides_are_read_for_a_word_that_asks_for_it(tmp_path):
+    (tmp_path / "lib").mkdir()
+    (tmp_path / "packages").mkdir()
+    (tmp_path / "USER_MANUAL.md").write_text(
+        "Open the board.\nRun `anthorum board` or read [the guide](docs/board.md).\nGitHub board\n")
+    words = {"board": {**WORDS["board"], "guides": True, "meanings": {"GitHub board": ["USER_MANUAL.md :: GitHub"]}}}
+    found = glossary.uses(tmp_path, words)
+    assert found["board"]["GitHub board"] == [("USER_MANUAL.md", 3, "GitHub board")]
+    assert [line.split(": ")[0] for line in glossary.unknown(found)] == ["USER_MANUAL.md:1"]
+    assert glossary.uses(tmp_path, WORDS)["board"] == {"GitHub board": [], "Whiteboard": []}
+
+
+def test_the_tutorial_names_only_what_the_app_shows(tmp_path):
+    (tmp_path / "lib").mkdir()
+    (tmp_path / "packages").mkdir()
+    (tmp_path / "lib" / "a.dart").write_text("Text('New page');\n")
+    notes = tmp_path / "assets" / "sample_vault" / "notes"
+    notes.mkdir(parents=True)
+    (tmp_path / "assets" / "sample_vault" / "board.json").write_text('{"title": "Garden sketch"}')
+    (notes / "tour.typ").write_text(
+        "Tap *New page*, open *Garden sketch*.\n- *It is yours.* Plain files.\nThen *Share as PDF*.\n")
+    assert glossary.tutorial_names(tmp_path) == [
+        'assets/sample_vault/notes/tour.typ:3: the tutorial names "Share as PDF", which the app does not show']
+    assert glossary.tutorial_names(glossary.ROOT) == []

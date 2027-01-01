@@ -33,7 +33,7 @@ That is enough for the first week.
 
 == Remove the tutorial
 
-In More, then Boxes, open the menu next to Tutorial and choose *Delete permanently*. You can open a fresh one there at any time.
+In More, then Boxes, open Tutorial and choose *Delete…*. You can open a fresh one there at any time.
 
 
 Back to #anthorum.ref-note("start-here")[Start here]

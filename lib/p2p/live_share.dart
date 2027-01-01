@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 
 import 'package:anthorum_ui/error_text.dart' show errorCause;
 import 'package:anthorum_ui/http_limits.dart' show basicAuth, sendBody;
+
 import 'vault_dav_server.dart';
 
 /// Live shares over P2P (docs/sharing.md → Deliveries): the owner's device
@@ -107,7 +108,7 @@ Future<LiveShareFetch> fetchLiveShare({
   if (installed == null) {
     return const LiveShareFetch(
       LiveShareStatus.unavailable,
-      error: 'Not a shared space',
+      error: 'Not a shared box',
     );
   }
   final uri = Uri.parse(
@@ -245,7 +246,7 @@ Future<int> sendLiveShareDrops({
   Duration timeout = const Duration(seconds: 60),
 }) async {
   final installed = await readShareSpace(space);
-  if (installed == null) throw const DropRefused('Not a shared space');
+  if (installed == null) throw const DropRefused('Not a shared box');
   final auth = basicAuth(user, password);
   final client = HttpClient()..connectionTimeout = timeout;
   var sent = 0;

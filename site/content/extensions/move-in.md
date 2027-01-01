@@ -16,10 +16,10 @@ You don't start from an empty page. Anthorum reads a whole Logseq graph or Obsid
 
 | From your vault | In Anthorum |
 |---|---|
-| Pages | notes |
+| Pages | pages |
 | Journals and daily notes | the journal, one page per day |
 | Tasks | tasks, with their state |
-| Links between pages (`[[Page]]`) | links between notes |
+| Links between pages (`[[Page]]`) | links between pages |
 | Links to a day | links to that day's journal page |
 | Links to a heading | links to that heading |
 | Pictures and other files | attachments |
@@ -34,4 +34,4 @@ Files the import can't read are skipped.
 
 ## Next
 
-New to the app? The [Tutorial](/extensions/) vault in Settings > Extensions > Browse shows what it can do, with made-up notes.
+New to the app? The [Tutorial](/extensions/) box in Settings > Extensions > Browse shows what it can do, with made-up notes.

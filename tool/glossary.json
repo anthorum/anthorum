@@ -120,15 +120,18 @@
     "ignore": [
       "lib/widgets/settings/settings_catalog.dart"
     ],
-    "meanings": {}
+    "meanings": {},
+    "guides": true
   },
   "magic": {
     "match": "magic",
-    "meanings": {}
+    "meanings": {},
+    "guides": true
   },
   "cluster": {
     "match": "(?:re)?cluster(?:s|ed|ing)?|communit(?:y|ies)|graph topics?",
-    "meanings": {}
+    "meanings": {},
+    "guides": true
   },
   "arrow": {
     "match": "arrows?|edges?",
@@ -147,7 +150,8 @@
   },
   "devices and sync": {
     "match": "devices and (?:sync|backup)",
-    "meanings": {}
+    "meanings": {},
+    "guides": true
   },
   "vault": {
     "match": "(?<!\\$)vaults?",
@@ -157,15 +161,24 @@
       "lib/screenshots_ocr.dart",
       "lib/screenshots_pull.dart",
       "lib/widgets/settings/settings_catalog.dart",
-      "lib/vault_registry.dart :: ^Vault$"
+      "lib/vault_registry.dart :: ^Vault$",
+      "site/content/blog/*"
     ],
     "meanings": {
       "A vault of Logseq or Obsidian that is brought in (our own word is box)": [
         "lib/app_mobile/vault_import_flow.dart",
         "lib/import/vault_import.dart",
         "lib/widgets/settings/maintenance_page.dart",
-        "packages/anthorum_ui/lib/surfaces.dart :: ^Import vault$"
+        "packages/anthorum_ui/lib/surfaces.dart :: ^Import vault$",
+        "USER_MANUAL.md :: Import vault|Logseq|Obsidian",
+        "site/content/_index.md :: Import vault",
+        "site/content/extensions/move-in.md",
+        "assets/sample_vault/* :: Import vault"
+      ],
+      "The files of a box, as commands and file formats call them": [
+        "USER_MANUAL.md :: Vault format|\\*vault\\*|an old vault"
       ]
-    }
+    },
+    "guides": true
   }
 }

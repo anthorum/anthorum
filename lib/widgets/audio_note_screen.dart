@@ -11,23 +11,32 @@ import 'package:anthorum_audio/anthorum_audio.dart';
 import 'package:anthorum_core/scanner.dart' show scanNote;
 
 import 'package:anthorum_ui/ds/app_icons.dart';
+
 import '../audio/audio_info.dart';
 import '../audio/audio_note_actions.dart';
 import '../audio/audio_note_doc.dart';
 import '../audio/audio_note_header.dart';
 import '../audio/audio_peaks.dart';
 import '../audio/processing_policy.dart';
+
 import 'package:anthorum_core/models.dart';
+
 import 'audio_sheets.dart';
+
 import 'package:anthorum_ui/ds/snack.dart';
+
 import 'incoming/processing_list.dart';
+
 import 'package:anthorum_ui/ds/constants.dart';
+
 import 'text_note_widgets.dart';
+
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/app_empty_state.dart';
 import 'package:anthorum_ui/ds/app_search_field.dart';
 import 'package:anthorum_ui/ds/page_header.dart' show BarTitle;
 import 'package:anthorum_ui/ds/loading.dart';
+
 export 'text_note_widgets.dart' show AudioLanguageBar, AudioTranscriptRow;
 
 /// Sections of the expanded audio screen.
@@ -873,7 +882,7 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
     const tabs = {
       AudioTab.comments: (Icons.chat_bubble_outline, 'Comments'),
       AudioTab.transcribe: (Icons.subtitles_outlined, 'Text'),
-      AudioTab.properties: (Icons.info_outline, 'Properties'),
+      AudioTab.properties: (Icons.info_outline, 'Details'),
     };
     final scheme = Theme.of(context).colorScheme;
     return Padding(

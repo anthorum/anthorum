@@ -247,7 +247,7 @@ void main() {
     await tester.pump();
     expect(find.text('Comments'), findsOneWidget);
     expect(find.text('Text'), findsOneWidget);
-    expect(find.text('Properties'), findsOneWidget);
+    expect(find.text('Details'), findsOneWidget);
     expect(find.text('Transcribe'), findsNothing);
     expect(find.text('Translate'), findsNothing);
     expect(find.byTooltip('Translate into another language'), findsNothing);
