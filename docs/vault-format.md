@@ -388,7 +388,8 @@ moves a damaged file to `<name>.corrupt-<time>` beside it.
 | `_system/bibliography.yml`, `_system/zotero.bib` | Citation data when present. |
 | `_system/settings/ai.json` | Shared AI task settings; must not contain secrets. |
 | `_system/settings/ai.local.json` | Device-local override; keep private and do not sync as shared settings. |
-| `_system/settings/agents.json` | Whether agents write directly or only propose ([MCP](mcp.md#agents-only-suggest-changes)). |
+| `_system/settings/agents.json` | Whether agents write directly or only propose ([MCP](mcp.md#agents-only-suggest-changes)), and in `online_closed` the folders that the [online door](mcp.md#online-door) does not show. |
+| `_system/online/calls.jsonl` | Calls over the online door, one row each: `at` (UTC), `tool`, `client`, `notes` (ids asked for), `result` (`ok` or `error`). No note text. |
 | `_system/settings/junk-urls.jsonl` | Addresses of articles rated Junk. |
 | `_system/proposals/<id>.json` | Changes an agent proposed, waiting for the user. `had` in an edit: how often the note held the new lines before, so that a second yes adds nothing. |
 | `_system/corrections/<device>.jsonl` | What the user corrected that something rests on. |

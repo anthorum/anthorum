@@ -12,6 +12,7 @@ import 'package:anthorum_core/src/learn_report.dart';
 import 'package:anthorum_core/src/record_write.dart';
 import 'package:anthorum_core/safe_file_name.dart' show safeNoteFileName;
 
+import 'mcp_online.dart';
 import 'page_commands.dart';
 
 const _cursorArg = {'type': 'string', 'description': 'From a previous page'};
@@ -538,12 +539,17 @@ Tasks: when you built a task and only a check or a part of it remains, don't mar
 Long results come in pages; call again with the cursor given.''';
 
 /// [mcpInstructions], with a line for vaults where agents only propose.
-Future<String> _instructions(Directory root) async =>
-    (await readAgentWrites(LocalVaultStorage(root))).propose
-    ? '$mcpInstructions\n\nIn this vault you only propose changes to notes: a '
-          'write tool answers with "proposed", and the user accepts or rejects '
-          'it in Incoming. Go on without the change and do not repeat the call.'
-    : mcpInstructions;
+/// Over the [online] door they always do, and it has no work log.
+Future<String> _instructions(Directory root, {bool online = false}) async {
+  final text = online
+      ? mcpInstructions.replaceFirst(RegExp(r'Work log: .*\n\n'), '')
+      : mcpInstructions;
+  return online || (await readAgentWrites(LocalVaultStorage(root))).propose
+      ? '$text\n\nIn this vault you only propose changes to notes: a '
+            'write tool answers with "proposed", and the user accepts or rejects '
+            'it in Incoming. Go on without the change and do not repeat the call.'
+      : text;
+}
 
 Map<String, Object> _discoverResult(String instructions) => {
   'supportedVersions': [...mcpModernVersions, ...mcpLegacyVersions],
@@ -553,45 +559,51 @@ Map<String, Object> _discoverResult(String instructions) => {
   'cacheScope': 'private',
 };
 
-Future<void> serveMcp(
-  Directory root,
-  Stream<List<int>> input,
-  IOSink output,
-) async {
-  if ((await inspectVaultStorage(LocalVaultStorage(root))).kind !=
-      VaultStorageKind.validVault) {
-    throw StateError('Anthorum vault marker is missing or invalid');
-  }
-  final cache = ExploreCache();
-  final session = SessionReads(LocalVaultStorage(root));
-  final lookup = NoteLookup(root);
-  String? clientName;
-  void error(Object? id, int code, String message, [Object? data]) =>
-      output.writeln(
-        jsonEncode({
-          'jsonrpc': '2.0',
-          'id': id,
-          'error': {'code': code, 'message': message, 'data': ?data},
-        }),
-      );
-  await for (final line
-      in input.transform(utf8.decoder).transform(const LineSplitter())) {
-    final Object? request;
-    try {
-      request = jsonDecode(line);
-    } on FormatException {
-      error(null, -32700, 'Parse error');
-      continue;
-    }
+Map<String, Object?> mcpError(
+  Object? id,
+  int code,
+  String message, [
+  Object? data,
+]) => {
+  'jsonrpc': '2.0',
+  'id': id,
+  'error': {'code': code, 'message': message, 'data': ?data},
+};
+
+/// Answers the requests of agents, whatever way they come in: standard input
+/// ([serveMcp]) or the web ([online], `mcp_http.dart`).
+class McpRequests {
+  McpRequests(this.root, {this.online});
+
+  final Directory root;
+
+  /// The rules of the online door; null for the agents on this computer.
+  final OnlineDoor? online;
+
+  final _cache = ExploreCache();
+  late final _session = SessionReads(LocalVaultStorage(root));
+  late final _lookup = NoteLookup(root);
+  String? _client;
+
+  /// The answer to one decoded JSON-RPC [request], or null when it asks for
+  /// none. [client] is who sent it, when the request does not say.
+  Future<Map<String, Object?>?> answer(
+    Object? request, {
+    String? client,
+  }) async {
     if (request is! Map ||
         request['jsonrpc'] != '2.0' ||
         request['method'] is! String) {
-      error(request is Map ? request['id'] : null, -32600, 'Invalid request');
-      continue;
+      return mcpError(
+        request is Map ? request['id'] : null,
+        -32600,
+        'Invalid request',
+      );
     }
     final id = request['id'];
+    final online = this.online;
     try {
-      if (!request.containsKey('id')) continue;
+      if (!request.containsKey('id')) return null;
       final method = request['method'];
       final params = request['params'];
       final meta = params is Map ? params['_meta'] : null;
@@ -601,26 +613,27 @@ Future<void> serveMcp(
       final modern = version != null && method != 'initialize';
       if (modern) {
         if (version is! String || !mcpModernVersions.contains(version)) {
-          error(id, -32022, 'Unsupported protocol version', {
+          return mcpError(id, -32022, 'Unsupported protocol version', {
             'supported': [...mcpModernVersions, ...mcpLegacyVersions],
             'requested': version,
           });
-          continue;
         }
         if (meta[_metaCapabilities] is! Map) {
-          error(id, -32602, 'Missing $_metaCapabilities in _meta');
-          continue;
+          return mcpError(id, -32602, 'Missing $_metaCapabilities in _meta');
         }
       }
       final Map<String, Object> result;
       switch (method) {
         case 'server/discover':
-          result = _discoverResult(await _instructions(root));
+          result = _discoverResult(
+            await _instructions(root, online: online != null),
+          );
         case 'initialize':
           final asked = params is Map ? params['protocolVersion'] : null;
           final info = params is Map ? params['clientInfo'] : null;
-          if (info is Map && info['name'] is String) {
-            clientName = info['name'] as String;
+          // Online the next request can be another client's.
+          if (online == null && info is Map && info['name'] is String) {
+            _client = info['name'] as String;
           }
           result = {
             'protocolVersion': mcpLegacyVersions.contains(asked)
@@ -628,34 +641,37 @@ Future<void> serveMcp(
                 : mcpLegacyVersions.first,
             'capabilities': {'tools': <String, Object>{}},
             'serverInfo': _serverInfo,
-            'instructions': await _instructions(root),
+            'instructions': await _instructions(root, online: online != null),
           };
         case 'ping':
           result = <String, Object>{};
         case 'tools/list':
           result = {
-            'tools': _tools,
+            'tools': online == null ? _tools : _onlineTools,
             if (modern) ...{'ttlMs': 3600000, 'cacheScope': 'private'},
           };
         case 'tools/call':
           // The vault can be converted while this server runs.
           await LocalVaultStorage(root).checkVaultFormat(fresh: true);
           await loadHelperName(LocalVaultStorage(root));
-          final corrected = await session.corrected();
+          // What one client read is no news for another.
+          final session = online == null ? _session : null;
+          final corrected = await session?.corrected();
           result = Map.of(
             await callMcpTool(
                   root,
                   params,
-                  cache: cache,
+                  cache: _cache,
                   session: session,
-                  lookup: lookup,
-                  client: _clientName(meta) ?? clientName,
+                  lookup: _lookup,
+                  client: _clientName(meta) ?? client ?? _client,
+                  online: online,
                 )
                 as Map<String, Object>,
           );
           if (params is Map && _noteTools.contains(params['name'])) {
             // The agent's own change is no news to it.
-            await session.refresh();
+            await session?.refresh();
           }
           if (corrected != null) {
             result['content'] = [
@@ -664,21 +680,51 @@ Future<void> serveMcp(
             ];
           }
         default:
-          error(id, -32601, 'Method not found');
-          continue;
+          return mcpError(id, -32601, 'Method not found');
       }
       if (modern || method == 'server/discover') {
         result['resultType'] = 'complete';
         result['_meta'] = {'io.modelcontextprotocol/serverInfo': _serverInfo};
       }
-      output.writeln(
-        jsonEncode({'jsonrpc': '2.0', 'id': id, 'result': result}),
-      );
+      return {'jsonrpc': '2.0', 'id': id, 'result': result};
     } catch (failure, stack) {
       // stdout is the protocol; the client shows or logs stderr.
       stderr.writeln('anthorum mcp: ${request['method']}: $failure\n$stack');
-      error(id, -32603, 'Internal error: $failure');
+      return mcpError(
+        id,
+        -32603,
+        online == null ? 'Internal error: $failure' : 'Internal error',
+      );
     }
+  }
+}
+
+/// Refuses a folder that is not a vault.
+Future<void> checkMcpVault(Directory root) async {
+  if ((await inspectVaultStorage(LocalVaultStorage(root))).kind !=
+      VaultStorageKind.validVault) {
+    throw StateError('Anthorum vault marker is missing or invalid');
+  }
+}
+
+Future<void> serveMcp(
+  Directory root,
+  Stream<List<int>> input,
+  IOSink output,
+) async {
+  await checkMcpVault(root);
+  final requests = McpRequests(root);
+  await for (final line
+      in input.transform(utf8.decoder).transform(const LineSplitter())) {
+    final Object? request;
+    try {
+      request = jsonDecode(line);
+    } on FormatException {
+      output.writeln(jsonEncode(mcpError(null, -32700, 'Parse error')));
+      continue;
+    }
+    final answer = await requests.answer(request);
+    if (answer != null) output.writeln(jsonEncode(answer));
   }
   await output.flush();
 }
@@ -768,7 +814,9 @@ final _reports = <String, String>{};
 /// Runs one `tools/call` request; `params` holds `name` and `arguments`.
 /// [cache] keeps explore's data between calls of one server (MCP.7);
 /// [lookup] keeps the ids of the notes;
-/// [client] is the MCP client's name, recorded as a proposal's agent.
+/// [client] is the MCP client's name, recorded as a proposal's agent;
+/// [online] is set only by the HTTP server: the call follows the rules of that
+/// door and sees only what the door shows.
 Future<Object> callMcpTool(
   Directory root,
   Object? params, {
@@ -776,8 +824,41 @@ Future<Object> callMcpTool(
   SessionReads? session,
   NoteLookup? lookup,
   String? client,
+  OnlineDoor? online,
+}) => online == null
+    ? _callTool(
+        root,
+        params,
+        cache: cache,
+        session: session,
+        lookup: lookup,
+        client: client,
+      )
+    : online.call(
+        params,
+        client: _clientLabel(client),
+        tool: () => _callTool(
+          root,
+          params,
+          cache: online.explore,
+          lookup: online.notes,
+          client: client,
+          online: online,
+        ),
+      );
+
+Future<Object> _callTool(
+  Directory root,
+  Object? params, {
+  ExploreCache? cache,
+  SessionReads? session,
+  NoteLookup? lookup,
+  String? client,
+  OnlineDoor? online,
 }) async {
   final notes = lookup ?? NoteLookup(root);
+  // What a tool shows comes from here; what it writes goes to the files.
+  final reader = online?.storage ?? LocalVaultStorage(root);
   Map<String, Object> reply(String text, {bool error = false}) => {
     'content': [
       {'type': 'text', 'text': text},
@@ -798,7 +879,8 @@ Future<Object> callMcpTool(
     client: _clientLabel(client),
     propose:
         rule != null &&
-        (rule.proposes(
+        (online != null ||
+            rule.proposes(
               name as String,
               owner: args['owner'] is String ? args['owner'] as String : null,
             ) ||
@@ -832,6 +914,13 @@ Future<Object> callMcpTool(
       return reply('Invalid arguments', error: true);
     }
     try {
+      if (online != null) {
+        // A closed note and no note give the same answer.
+        for (final cite in cites.cast<String>()) {
+          final note = RegExp(r'^\s*note:\s*([^\s"]+)').firstMatch(cite)?[1];
+          if (note != null) await notes.single(note);
+        }
+      }
       final id = await proposeFact(
         root,
         statement: statement,
@@ -852,7 +941,7 @@ Future<Object> callMcpTool(
     }
   }
   if (name == 'recall') {
-    return _recall(root, args, reply, notes, session: session);
+    return _recall(root, args, reply, notes, reader, session: session);
   }
   if (name == 'explore') {
     final what = args['what'], depth = args['depth'];
@@ -869,10 +958,9 @@ Future<Object> callMcpTool(
       return reply('Invalid arguments', error: true);
     }
     if (format != 'text') {
-      final storage = LocalVaultStorage(root);
       final data = cache == null
-          ? await loadExploreData(storage)
-          : await cache.load(storage);
+          ? await loadExploreData(reader)
+          : await cache.load(reader);
       final ids = exploreMatches(data, what);
       if (ids.length == 1) {
         return reply(
@@ -886,18 +974,18 @@ Future<Object> callMcpTool(
     }
     return reply(
       await exploreGraph(
-        LocalVaultStorage(root),
+        reader,
         what: what,
         depth: depth as int? ?? 1,
         relation: relation as String?,
         budget: budget as int? ?? 1500,
         cache: cache,
-        checkoutDirs: [Directory.current.path],
+        checkoutDirs: [if (online == null) Directory.current.path],
       ),
     );
   }
   if (name == 'short_commands') {
-    final commands = await loadShortCommands(LocalVaultStorage(root));
+    final commands = await loadShortCommands(reader);
     return reply(
       jsonEncode([for (final command in commands) command.toJson()]),
     );
@@ -975,6 +1063,12 @@ Future<Object> callMcpTool(
     );
     if (!record.isValid) return reply('Invalid arguments', error: true);
     try {
+      final there = 'notes/records/$kind/$id.typ';
+      if (online != null &&
+          !online.sees(there) &&
+          await LocalVaultStorage(root).exists(there)) {
+        return reply('Unable to upsert record: take another id', error: true);
+      }
       final path = await writeRecord(root, record, writes, notes: notes);
       if (writes.propose) return reply(await writes.send(title));
       return reply(jsonEncode({'path': path, 'id': id}));
@@ -1025,7 +1119,7 @@ Future<Object> callMcpTool(
           scanNote(note.path, source).kind != 'daily') {
         throw const FormatException('Target is not a note');
       }
-      final lines = source.split('\n');
+      final lines = (await reader.readText(note.path)).split('\n');
       if (line > lines.length || !lines[line - 1].contains(surface)) {
         throw const FormatException('Mention is not on the specified line');
       }
@@ -1251,6 +1345,13 @@ Future<Object> callMcpTool(
         );
       }
       final task = found.single;
+      if (online != null &&
+          task.runningClock != null &&
+          args.containsKey('status')) {
+        throw const FormatException(
+          'its clock is running, and the online door does not stop it',
+        );
+      }
       final change = TaskChange.read(
         args,
         index,
@@ -1542,10 +1643,11 @@ Future<Object> callMcpTool(
         }
       }
       if (await FileSystemEntity.type(
-            '${root.path}/$path',
-            followLinks: false,
-          ) !=
-          FileSystemEntityType.file) {
+                '${root.path}/$path',
+                followLinks: false,
+              ) !=
+              FileSystemEntityType.file ||
+          online != null && !online.sees(path)) {
         throw const FileSystemException('Daily note not found');
       }
       await checkAgentLog(root);
@@ -1591,20 +1693,19 @@ Future<Object> callMcpTool(
     if (weeks != null && (weeks is! int || weeks < 1)) {
       return reply('Invalid arguments', error: true);
     }
-    final storage = LocalVaultStorage(root);
     return reply(
       jsonEncode({
         ...learnReportJson(
-          await learnReport(storage, weeks: weeks as int?),
-          await namesMovedByAnswers(storage),
+          await learnReport(reader, weeks: weeks as int?),
+          await namesMovedByAnswers(reader),
         ),
-        'checks': await learnCheckWeeks(LocalVaultStorage(root), weeks: weeks),
+        'checks': await learnCheckWeeks(reader, weeks: weeks),
       }),
     );
   }
   if (name == 'corrections') {
     try {
-      return reply(await correctionsReport(LocalVaultStorage(root)));
+      return reply(await correctionsReport(reader));
     } catch (error) {
       return reply('Unable to check corrections: $error', error: true);
     }
@@ -1613,8 +1714,9 @@ Future<Object> callMcpTool(
     if (args.containsKey('refresh') && args['refresh'] is! bool) {
       return reply('Invalid arguments', error: true);
     }
+    final key = online == null ? root.path : 'online:${root.path}';
     try {
-      if (_reports[root.path] case final kept? when offset > 0) {
+      if (_reports[key] case final kept? when offset > 0) {
         return _textPage(kept, offset, 'Report');
       }
       final refresh = args['refresh'] == true;
@@ -1638,8 +1740,9 @@ Future<Object> callMcpTool(
         root,
         checkPages: refresh,
         budget: const Duration(minutes: 1),
+        view: online?.storage,
       );
-      final text = _reports[root.path] =
+      final text = _reports[key] =
           '${const JsonEncoder.withIndent('  ').convert(report)}\n';
       return _textPage(text, offset, 'Report');
     } catch (error) {
@@ -1677,7 +1780,7 @@ Future<Object> callMcpTool(
           [
             for (final task in listTasks(
               index,
-              await readBoards(ReadOnlyVaultStorage(LocalVaultStorage(root))),
+              await readBoards(ReadOnlyVaultStorage(reader)),
               args,
             ))
               _compact(task),
@@ -1714,7 +1817,10 @@ Future<Object> callMcpTool(
   }
   try {
     if (name == 'get_note') {
-      final (path: _, :source) = await notes.single(value);
+      final note = await notes.single(value);
+      final source = online == null
+          ? note.source
+          : await reader.readText(note.path);
       session?.read(value, source);
       return _textPage(source, offset, 'Note');
     }
@@ -1734,10 +1840,8 @@ Future<Object> callMcpTool(
       unreadable.clear();
       final wanted = (quoted ? query.substring(1, query.length - 1) : value)
           .toLowerCase();
-      await for (final (:path, :source) in readNoteFiles(
-        root,
-        unreadable: unreadable,
-      )) {
+      await for (final (:path, :source)
+          in online?.pages() ?? readNoteFiles(root, unreadable: unreadable)) {
         if (source.toLowerCase().contains(wanted)) {
           matches.add(scanNote(path, source));
         }
@@ -1783,6 +1887,34 @@ const _noteTools = {
   'daily_append',
   'save_conversation',
 };
+
+/// The tools that change nothing. A new tool counts as writing until it is
+/// named here.
+const _readTools = {
+  'incoming_list',
+  'learn_report',
+  'corrections',
+  'health_report',
+  'backlinks',
+  'list_tasks',
+  'search',
+  'repo_map',
+  'short_commands',
+  'get_note',
+  'recall',
+  'explore',
+};
+
+/// [_tools] as the online door lists them: ChatGPT takes a tool without the
+/// hint for one that writes.
+final _onlineTools = [
+  for (final tool in _tools)
+    {
+      ...tool,
+      if (_readTools.contains(tool['name']))
+        'annotations': {'readOnlyHint': true},
+    },
+];
 
 /// Claude Code and Codex (`codex-mcp-client`), by the name they give.
 bool _isCodingClient(String? client) {
@@ -1872,7 +2004,8 @@ Future<Object> _recall(
   Directory root,
   Map args,
   _Reply reply,
-  NoteLookup notes, {
+  NoteLookup notes,
+  VaultStorage reader, {
   SessionReads? session,
 }) async {
   final query = args['query'], repo = args['repo'], budget = args['budget'];
@@ -1888,8 +2021,8 @@ Future<Object> _recall(
   final ref = repo == null ? null : parseGitHubRepo(repo as String)!;
   final repoKey = ref == null ? null : '${ref.owner}/${ref.name}'.toLowerCase();
   try {
-    final facts = await readFactRecords(LocalVaultStorage(root));
-    final decisions = await readFactDecisions(LocalVaultStorage(root));
+    final facts = await readFactRecords(reader);
+    final decisions = await readFactDecisions(reader);
     final maps = await _loadRepoMaps(root);
     final status = {for (final f in facts) f.id: factStatus(f, decisions)};
     final today = DateTime.now().toIso8601String().substring(0, 10);
@@ -1933,7 +2066,7 @@ Future<Object> _recall(
     final onlyFacts = ids.every(factIds.contains);
     final passages = onlyFacts
         ? null
-        : await readPassageShas(LocalVaultStorage(root), citedNotes(accepted));
+        : await readPassageShas(reader, citedNotes(accepted));
     final verdicts = {
       for (final f in accepted)
         f.id: verifyFact(f, maps: maps, passages: onlyFacts ? null : passages),

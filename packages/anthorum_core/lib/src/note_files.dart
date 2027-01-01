@@ -117,9 +117,15 @@ Future<void> checkVaultPath(
 /// Which note has which id, kept between the calls of one agent server: a
 /// file is read and parsed again only when its size or date changed.
 class NoteLookup {
-  NoteLookup(this.root);
+  NoteLookup(this.root, {this.view});
 
   final Directory root;
+
+  /// What the caller may see of the vault, when that is not all of it: the
+  /// lists and the search know only that. [single] gives the note as it is.
+  final VaultStorage? view;
+
+  VaultStorage get _storage => view ?? LocalVaultStorage(root);
   final _known =
       <String, ({int? size, DateTime? modified, String? id, String? title})>{};
   VaultIndex? _index;
@@ -134,7 +140,7 @@ class NoteLookup {
   ];
 
   Future<void> _refresh() async {
-    final storage = LocalVaultStorage(root);
+    final storage = _storage;
     final here = <String>{};
     for (final folder in noteFolders) {
       if (await FileSystemEntity.type(
@@ -193,7 +199,7 @@ class NoteLookup {
   ) async {
     await _refresh();
     if (words.isEmpty) return const [];
-    final storage = LocalVaultStorage(root);
+    final storage = _storage;
     final found = <({String id, String title, String path})>[];
     for (final path in _known.keys.toList()..sort()) {
       final (:id, :title, size: _, modified: _) = _known[path]!;
@@ -237,10 +243,11 @@ class NoteLookup {
   /// The index of the vault as it is now; pages that did not change since the
   /// last call, or since the app saved its index, are not parsed again.
   Future<VaultIndex> index() async {
-    final storage = ReadOnlyVaultStorage(LocalVaultStorage(root));
+    final storage = ReadOnlyVaultStorage(_storage);
     return _index = await scanVaultStorage(
       storage,
-      previous: _index ?? await loadVaultIndex(storage),
+      // A view has no saved index: it makes one from what this returns.
+      previous: _index ?? (view == null ? await loadVaultIndex(storage) : null),
     );
   }
 
@@ -254,7 +261,7 @@ class NoteLookup {
     ({List<NoteRef> pages, List<NoteRef> someWords, List<String> unreadable})
   >
   search(String query) async {
-    final storage = ReadOnlyVaultStorage(LocalVaultStorage(root));
+    final storage = ReadOnlyVaultStorage(_storage);
     final vault = await index();
     final words = _words = await PkmsSearchIndex.buildStorage(
       storage,

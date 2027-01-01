@@ -66,6 +66,10 @@ class AppPaths {
   /// machine folder: a copy of the Anthorum folder is another computer.
   String get cliDeviceId => join(supportOverride ?? machine, 'cli-device-id');
 
+  /// `machine/mcp-door`: for each vault the hashes of the key and the tokens of
+  /// `anthorum mcp --http` (owner-only). Never in the vault, which syncs.
+  String get mcpDoor => join(supportOverride ?? machine, 'mcp-door');
+
   /// `machine/workers`: installed worker scripts and their state.
   String get workers => join(machine, 'workers');
 
@@ -600,6 +604,7 @@ const machineOnly = {
   'keys.json',
   'secrets.json',
   'cli-device-id',
+  'mcp-door',
   'workers',
   'jobs',
   'typst',

@@ -5,6 +5,10 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Added
+
+- `anthorum mcp <box> --http` lets a chat on the web (Claude, ChatGPT) read your box and suggest changes, through a tunnel of your own. It asks for a key, never writes to a note by itself, and does not show notes with the tag `private` or in the folders you close. How to: docs/mcp.md, Online door.
+
 ### Changed
 
 - **Kept copies** is the new name of the list of copies that sync keeps before it replaces or deletes a file (box page > Files and sync). **Older versions** now only means the versions of one page, in its ⋮ menu.
