@@ -758,7 +758,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.104",
   text: "A person who can comment has their comments carried only by a change file, not by a direct sync between...",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "next"),
 )
@@ -895,7 +895,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g7",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "46", column: "later",),
+  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "47", column: "later",),
 )
 
 #tylog.task(

@@ -268,8 +268,7 @@ class GroupSpace {
   /// who edits, from someone who comments only the notes of their own comment
   /// folder, nothing from someone who reads.
   bool takesChange(String author, String path) =>
-      !readsOnly(author) ||
-      commentsOnly(author) && isCommentPath(author, path);
+      !readsOnly(author) || commentsOnly(author) && isCommentPath(author, path);
 
   /// Whose device [id] ([groupDeviceId]) is.
   GroupMember? personOf(String id) =>
@@ -394,10 +393,7 @@ class GroupSpace {
       members: [
         for (final m in members)
           if (m.id == id)
-            m.copyWith(
-              role: role,
-              comments: comments && role == GroupRole.read,
-            )
+            m.copyWith(role: role, comments: comments && role == GroupRole.read)
           else if (m.id == owner)
             m.copyWith(role: GroupRole.owner)
           else
@@ -1088,6 +1084,21 @@ Future<GroupSide> groupSideOf(VaultStorage storage, String nodeId) async {
     (false, true) => GroupSide.theirsReads,
     (true, true) => GroupSide.neither,
   };
+}
+
+/// This device's person and that of device [nodeId], each only when they read
+/// and comment: their [isCommentPath] notes count, unlike the rest.
+Future<({String? mine, String? theirs})> commentersOf(
+  VaultStorage storage,
+  String nodeId,
+) async {
+  final space = await lastGroupSpace(storage);
+  if (space == null) return (mine: null, theirs: null);
+  String? only(String? id) => space.commentsOnly(id) ? id : null;
+  return (
+    mine: only(await readGroupMe(storage)),
+    theirs: only(space.personOf(groupDeviceId(nodeId))?.id),
+  );
 }
 
 /// The people an invite lists; none when [bytes] is no invite.

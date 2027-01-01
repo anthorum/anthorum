@@ -10,7 +10,7 @@ their history is in the commit log and the GitHub release notes.
 - The tutorial follows today's app: Library > Pages, the filters Type and Shelf, **Send this page as PDF**, and how to delete the tutorial.
 - One name where there were two: **Send this page as PDF** also in Search, **Details** on a recording, **Person or place** when you mark text, and shared box instead of shared space.
 - Tap a person in a box card or on the box's page to see their right and, for the owner of the box, change it: **Can edit**, **Can comment** or **Reads only**. It works on a box that is not open. It replaces the "can edit" switch.
-- A third right in a shared box, **Can comment**: the person reads every page, highlights and comments, and no page changes through them. Their comments reach the others as a file (**Send changes** on the box's page), not yet by a sync between devices. A device with an older version treats them as someone who only reads.
+- A third right in a shared box, **Can comment**: the person reads every page, highlights and comments, and no page changes through them. Their comments reach the others by a sync between connected devices, or as a file (**Send changes** on the box's page). A device with an older version treats them as someone who only reads.
 
 ## 0.55.0+244
 
