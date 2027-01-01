@@ -21,7 +21,7 @@ A project is a page with tasks. The same tasks can be shown as a list, a board, 
 
 == Whiteboard
 
-Library, then Boards, has *Garden sketch*: free cards, frames and arrows. Cards can be pages, tasks, text and pictures.
+Library, then Boards, has *Garden sketch*: free cards, frames and lines. Cards can be pages, tasks, text and pictures.
 
 == Diagrams from text
 

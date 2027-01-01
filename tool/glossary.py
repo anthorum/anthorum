@@ -13,6 +13,11 @@ another word, or add the rule there.
 Only texts in lib/ that look like something a person reads count: with a space
 or a capital first letter, and not a key, a log entry or an error for code.
 A lone lower-case word ('board') is not seen.
+
+A word with "guides": true is also looked for in what people read outside the
+app: the handbook, the website and the pages of the tutorial (GUIDES), line by
+line, without code. There too, a button the tutorial names (`*New page*`) must
+be a text of the app, so a lesson cannot keep a name the app gave up.
 """
 import json
 import re
@@ -25,6 +30,51 @@ WORDS = Path(__file__).with_name("glossary.json")
 NOT_READ = re.compile(
     r"(?:\b(?:Key|ValueKey|PageStorageKey|RegExp|StateError|ArgumentError|FormatException|debugPrint)"
     r"(?:<\w+>)?|\.record)\(\s*$|^\s*(?:import|export|part)\b[^;]*$")
+
+
+GUIDES = ("USER_MANUAL.md", "site/content/**/*.md", "assets/sample_vault/**/*.typ")
+# Not prose: code, the address of a link, a quoted id in a Typst call.
+NOT_PROSE = re.compile(r"`[^`]*`|\]\([^)]*\)|https?://\S+|\"[^\"]*\"")
+NAMED = re.compile(r"(?<![\w*])\*([^*\n]{2,60})\*(?!\w)")
+
+
+def prose(root):
+    """(path, line, text without code) of each line of the guides."""
+    for pattern in GUIDES:
+        for file in sorted(root.glob(pattern)):
+            path = file.relative_to(root).as_posix()
+            for number, line in enumerate(file.read_text(encoding="utf-8").splitlines(), 1):
+                text = " ".join(NOT_PROSE.sub(" ", line).split())
+                if text:
+                    yield path, number, text
+
+
+def drawn(root):
+    """The app, and the packages that draw screens for it."""
+    folders = [root / "lib", *(p / "lib" for p in (root / "packages").glob("anthorum_*") if p.name != "anthorum_core")]
+    return sorted(file for folder in folders for file in folder.rglob("*.dart"))
+
+
+def tutorial_names(root):
+    """Names the tutorial gives in *stars* that the app does not show.
+
+    A lead-in that ends a sentence (`*It is yours.*`) is no name, and a name of
+    the tutorial's own content (a board, a saved search) stands in its files.
+    """
+    shown = {" ".join(text.split()) for file in drawn(root)
+             for _, before, text in strings(file.read_text(encoding="utf-8")) if is_read(before, text)}
+    sample = root / "assets" / "sample_vault"
+    own = "\n".join(f.read_text(encoding="utf-8", errors="ignore")
+                    for f in sample.rglob("*") if f.suffix in {".typ", ".json", ".yml"})
+    own = NAMED.sub(" ", own)
+    out = []
+    for file in sorted(sample.rglob("*.typ")):
+        for number, line in enumerate(file.read_text(encoding="utf-8").splitlines(), 1):
+            for name in NAMED.findall(line):
+                if name[-1] not in ".:?!" and name not in shown and name not in own:
+                    out.append(f'{file.relative_to(root).as_posix()}:{number}: the tutorial names "{name}", '
+                               "which the app does not show")
+    return out
 
 
 def strings(code):
@@ -100,9 +150,17 @@ def uses(root, words):
     """word -> meaning (None: not in the glossary) -> [(path, line, text)]"""
     out = {word: {name: [] for name in entry["meanings"]} for word, entry in words.items()}
     match = {w: re.compile(rf"\b(?:{e['match']})\b", re.I) for w, e in words.items()}
-    # The app, and the packages that draw screens for it.
-    drawn = [root / "lib", *(p / "lib" for p in (root / "packages").glob("anthorum_*") if p.name != "anthorum_core")]
-    for file in sorted(file for folder in drawn for file in folder.rglob("*.dart")):
+    def note(path, line, text, among):
+        for word in among:
+            skip = {"": words[word].get("ignore", [])}
+            if match[word].search(text) and meaning(skip, path, text) is None:
+                name = meaning(words[word]["meanings"], path, text)
+                out[word].setdefault(name, []).append((path, line, " ".join(text.split())))
+
+    guided = [word for word, entry in words.items() if entry.get("guides")]
+    for path, line, text in prose(root) if guided else ():
+        note(path, line, text, guided)
+    for file in drawn(root):
         path = file.relative_to(root).as_posix()
         code = file.read_text(encoding="utf-8")
         if not any(m.search(code) for m in match.values()):
@@ -110,11 +168,7 @@ def uses(root, words):
         for line, before, text in strings(code):
             if not is_read(before, text):
                 continue
-            for word, pattern in match.items():
-                skip = {"": words[word].get("ignore", [])}
-                if pattern.search(text) and meaning(skip, path, text) is None:
-                    name = meaning(words[word]["meanings"], path, text)
-                    out[word].setdefault(name, []).append((path, line, " ".join(text.split())))
+            note(path, line, text, words)
     return out
 
 
@@ -144,7 +198,7 @@ def main(argv):
     found = uses(ROOT, words)
     if not check:
         print(report(found, every=bool(argv)))
-    missing = unknown(found)
+    missing = unknown(found) + (tutorial_names(ROOT) if check or not argv else [])
     if missing:
         sys.exit("\n".join(missing))
 

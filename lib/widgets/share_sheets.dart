@@ -14,7 +14,9 @@ import 'package:anthorum_core/anthorum_core.dart'
 
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/error_text.dart';
+
 import '../share_spaces.dart' show SharePreview, sharedSpaceSubtitle;
+
 import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_section.dart';
@@ -772,7 +774,7 @@ class _SendNewSwitchState extends State<_SendNewSwitch> {
   Widget build(BuildContext context) => SwitchListTile(
     contentPadding: EdgeInsets.zero,
     title: const Text('Send new screenshots'),
-    subtitle: const Text('By themselves, on Wi-Fi, when this space opens'),
+    subtitle: const Text('By themselves, on Wi-Fi, when this box opens'),
     value: _on,
     onChanged: _saving ? null : _choose,
   );

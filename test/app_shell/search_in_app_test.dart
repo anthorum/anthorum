@@ -129,7 +129,7 @@ void main() {
       expect(find.byType(AudioNoteScreen), findsOneWidget);
       expect(find.text('Comments'), findsOneWidget);
       expect(find.text('Text'), findsOneWidget);
-      expect(find.text('Properties'), findsOneWidget);
+      expect(find.text('Details'), findsOneWidget);
       expect(find.byType(KnowledgeScreen), findsNothing);
       await tester.tap(find.text('Text'));
       await tester.pumpAndSettle();

@@ -5,6 +5,11 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Changed
+
+- The tutorial follows today's app: Library > Pages, the filters Type and Shelf, **Send this page as PDF**, and how to delete the tutorial.
+- One name where there were two: **Send this page as PDF** also in Search, **Details** on a recording, **Person or place** when you mark text, and shared box instead of shared space.
+
 ## 0.55.0+244
 
 In short: a vault is now called a box, and one screen shows all boxes and devices, with one Add page for a device or a person. You choose when to sync for Wi-Fi, mobile data and roaming. "Synced" means that the other device confirmed it, and a big sync asks before it deletes. Search finds the page for a whole question. About a hundred faults are repaired.

@@ -5,10 +5,12 @@ import 'package:anthorum_core/anthorum_core.dart'
     show Annotation, annotationFromSelection, AnnotationKind, newAnnotationId;
 
 import '../controlled_editor.dart';
+
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_core/models.dart';
+
 import '../review/review_store.dart';
 import '../rich_editor.dart';
 import '../vault.dart';
@@ -109,7 +111,7 @@ class ReviewFlow extends HomeFlow<ReviewHost> {
         (s) => unawaited(_annotate(path, s, AnnotationKind.tag)),
       ),
       ReadSelectionAction(
-        'Entity',
+        'Person or place',
         (s) => unawaited(_annotate(path, s, AnnotationKind.entity)),
       ),
     ];

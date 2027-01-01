@@ -62,7 +62,7 @@
          {
           "t": "switchrow",
           "title": "Send new screenshots",
-          "sub": "By themselves, on Wi-Fi, when this space opens",
+          "sub": "By themselves, on Wi-Fi, when this box opens",
           "on": true
          },
          {

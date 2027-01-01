@@ -97,7 +97,7 @@ const _named = <Surface, Find>{
   ),
   Surface.pageSharePdf: Find(
     Surface.pageSharePdf,
-    'Share this page as PDF',
+    'Send this page as PDF',
     keys: 'share pdf',
     words: 'send export print',
   ),

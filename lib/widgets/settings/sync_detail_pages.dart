@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../p2p/sync_overview.dart';
 import '../../p2p/sync_record.dart' show SyncRecordSize;
 import '../../sync_notices.dart';
+
 import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/date_format.dart';
@@ -17,6 +18,7 @@ import 'package:anthorum_ui/ds/remove_asks.dart';
 import 'package:anthorum_ui/ds/app_section.dart';
 import 'package:anthorum_ui/ds/app_tile.dart';
 import 'package:anthorum_ui/ds/snack.dart';
+
 import 'sync_waiting_page.dart';
 import 'bluetooth_tiles.dart';
 import 'sync_parts.dart';
@@ -258,7 +260,7 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
             ? 'Gets 1 share from this box'
             : 'Gets ${link.shares.length} shares from this box';
       case DeviceLinkKind.shareFrom:
-        return 'Sends you this shared space';
+        return 'Sends you this shared box';
       case DeviceLinkKind.sync:
         return link.error != null
             ? 'Last try failed: ${link.error}'

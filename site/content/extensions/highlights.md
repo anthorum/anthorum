@@ -6,7 +6,7 @@ description: "Marked passages from a Kindle, KOReader or Readwise, one page per 
 ## What it adds
 
 - **Import highlights** on the page of Books and PDFs in Settings.
-- A page per book in Notes, with its marked passages and your notes on them.
+- A page per book in Library > Pages, with its marked passages and your notes on them.
 
 ## When it appears
 
