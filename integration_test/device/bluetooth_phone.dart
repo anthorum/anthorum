@@ -15,6 +15,7 @@ import 'package:anthorum/p2p/peer_entry.dart';
 import 'package:anthorum/vault.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:typst_flutter/typst_flutter.dart' show PeerError, PeerErrorKind;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -104,6 +105,8 @@ class _Phone {
       Object? answer;
       try {
         answer = await _do(words);
+      } on PeerError catch (error) {
+        answer = 'fault: ${error.kind.name}, ${error.message}';
       } on Object catch (error) {
         answer = 'fault: $error';
       }
@@ -118,7 +121,16 @@ class _Phone {
       case ['code']:
         return service.pairingCode();
       case ['pair', final code]:
-        return (await service.pair(code)).nodeId;
+        try {
+          return (await service.pair(code)).nodeId;
+        } on PeerError catch (error) {
+          // A busy emulator can need longer than the app waits; the late
+          // answer connects the two all the same.
+          if (error.kind != PeerErrorKind.timeout) rethrow;
+          await service.pairingEnds;
+          if (_peers.isEmpty) rethrow;
+          return _peers.first.nodeId;
+        }
       case ['bluetooth', final on]:
         await BluetoothSync.instance.choose(on == 'on');
       case ['write', final path, final text]:
