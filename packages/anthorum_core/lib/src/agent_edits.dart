@@ -60,12 +60,19 @@ const maxWaitingAgentProposals = 50;
 
 /// The write rule of a vault.
 class AgentWrites {
-  const AgentWrites({this.propose = false, this.direct = defaultDirect});
+  const AgentWrites({
+    this.propose = false,
+    this.direct = defaultDirect,
+    this.stated = false,
+  });
 
   /// The work log is the agent's own page, so it is not a change to a note.
   static const defaultDirect = {'save_conversation'};
 
   final bool propose;
+
+  /// Whether the vault's own file gave this rule, and not its absence.
+  final bool stated;
 
   /// Tools, and record owners as `owner:<name>`, that still write directly
   /// while [propose] is on.
@@ -92,6 +99,7 @@ Future<AgentWrites> readAgentWrites(VaultStorage storage) async {
     if (json == null) return const AgentWrites();
     final direct = json['direct'];
     return AgentWrites(
+      stated: true,
       propose: json['writes'] != 'direct',
       direct: direct == null
           ? AgentWrites.defaultDirect

@@ -53,6 +53,8 @@ The vault board "Anthorum roadmap board" lists all planned work; `docs/plans/act
 
 ## Sessions
 
+A coding session changes vault pages only as suggestions; `save_conversation`, tasks and the roadmap stay direct (`docs/mcp.md`, Agents only suggest changes).
+
 `/session:end` (plugin `session@berloga`) closes, `/session:continue` resumes. Handoffs go to the vault, in a cloud session to the project files, never into this repository. Project steps: `.claude/session-end.sh` (fast-forwards main). Log each finished piece of work with Anthorum MCP `save_conversation` (summary: what, why, decision, PR; `date`, `project`; no personal names); else the `SessionEnd` hook logs commits and PRs (`docs/mcp.md`, Work log).
 
 Cloud session without Flutter: `bash tool/cloud_setup.sh` once.
