@@ -113,6 +113,53 @@ void main() {
     }
   }
 
+  GraphPainter painterOf(WidgetTester tester) =>
+      tester
+              .widget<CustomPaint>(
+                find.byWidgetPredicate(
+                  (w) => w is CustomPaint && w.painter is GraphPainter,
+                ),
+              )
+              .painter!
+          as GraphPainter;
+
+  /// A list opens at a size that can be read, one page per line.
+  void readableList(WidgetTester tester) {
+    final view = tester.widget<InteractiveViewer>(
+      find.byType(InteractiveViewer),
+    );
+    expect(
+      view.transformationController!.value.getMaxScaleOnAxis(),
+      greaterThan(0.9),
+    );
+    final painter = painterOf(tester);
+    final lines = [
+      for (final n in painter.graph.nodes)
+        if (n.kind == GraphNodeKind.note) painter.positions[n.path]!.dy,
+    ];
+    expect(lines.toSet(), hasLength(lines.length));
+  }
+
+  /// No two zones of the map from afar lie on each other.
+  void zonesApart(WidgetTester tester) {
+    final painter = painterOf(tester);
+    final zones = clusterAggregates(
+      painter.graph,
+      painter.positions,
+      communities,
+    );
+    expect(zones.length, greaterThan(1));
+    for (final (i, a) in zones.indexed) {
+      for (final b in zones.skip(i + 1)) {
+        expect(
+          (a.core - b.core).distance,
+          greaterThan(a.radius + b.radius),
+          reason: '${a.label} lies on ${b.label}',
+        );
+      }
+    }
+  }
+
   /// Every dot is inside the map and, where no zones are drawn, clear of the
   /// others.
   void wholeDots(WidgetTester tester, String map) {
@@ -168,6 +215,8 @@ void main() {
           if (layoutOf(map) == GraphLayout.force && map != 'voronoi') {
             wholeDots(tester, map);
           }
+          if (map == 'timeline' || map == 'structure') readableList(tester);
+          if (map == 'allFiles') zonesApart(tester);
           await save(tester, '${map}_${where}_${brightness.name}');
           debugDisableShadows = true;
         });
