@@ -74,11 +74,6 @@
     "why": "Ordinary 4-second hint left over from Help; it covers the sheet only because of test timing",
     "date": "2026-12-31"
   },
-  "D2-THUMB|PageCheckScreen|Save page": {
-    "verdict": "real",
-    "why": "finishes the task, only in the top bar",
-    "date": "2026-12-24"
-  },
   "D3-ERROR|AtlasBar|Notes on stairs ( problems)": {
     "verdict": "real",
     "why": "no words on the screen say what a red ring means; in the plan as PT.10",

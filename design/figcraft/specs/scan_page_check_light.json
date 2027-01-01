@@ -13,10 +13,6 @@
     {
      "t": "iconbtn",
      "v": "contrast"
-    },
-    {
-     "t": "iconbtn",
-     "v": "check"
     }
    ]
   }
@@ -28,6 +24,23 @@
    "bg": "surfaceContainerHighest",
    "w": 328,
    "h": 440
+  }
+ ],
+ "bottom": [
+  {
+   "t": "col",
+   "name": "Action",
+   "pad": "s16",
+   "cross": "center",
+   "c": [
+    {
+     "t": "button",
+     "v": "Save page",
+     "kind": "filled",
+     "icon": "check",
+     "w": "fill"
+    }
+   ]
   }
  ]
 }

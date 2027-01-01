@@ -879,7 +879,7 @@ void main() {
     await tester.tap(find.byTooltip('Import photos'));
     await tester.pump();
     final save = find.byWidgetPredicate(
-      (w) => w is IconButton && w.tooltip == 'Save page' && w.onPressed != null,
+      (w) => w is FilledButton && w.onPressed != null,
     );
     await settleUntil(tester, () => save.evaluate().isNotEmpty);
     await tester.pump(const Duration(milliseconds: 500));
@@ -958,7 +958,7 @@ void main() {
     await tester.tap(find.byTooltip('Import photos'));
     await tester.pump();
     final save = find.byWidgetPredicate(
-      (w) => w is IconButton && w.tooltip == 'Save page' && w.onPressed != null,
+      (w) => w is FilledButton && w.onPressed != null,
     );
     await settleUntil(tester, () => save.evaluate().isNotEmpty);
     await tester.pump(const Duration(milliseconds: 500));
