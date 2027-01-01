@@ -8,6 +8,7 @@
 library;
 
 import 'heal_apply.dart';
+import 'heal_checks.dart';
 import 'heal_format.dart';
 import 'heal_record.dart';
 import 'page_format.dart';
@@ -69,9 +70,14 @@ Future<void> recordPageCards(
         row.shaBefore[card.subject] == card.shaBefore[card.subject];
   }
 
+  // A stopped check writes no new card; its old ones wait, hidden.
+  final stopped = stoppedHealChecks(await loadHealChecks(storage));
   await appendHealRecords(storage, device, [
     for (final card in found)
-      if (!ledger.blocks(card.id) && !known(card)) card,
+      if (!stopped.contains(card.detector) &&
+          !ledger.blocks(card.id) &&
+          !known(card))
+        card,
     for (final row in ledger.latest.values)
       if (_isOpen(row) && !ids.contains(row.id) && lookedAt(row))
         row.copyWith(
@@ -90,14 +96,19 @@ Future<List<HealRecord>> openPageCards(
   required DateTime now,
   required String device,
   int limit = pageCardLimit,
+  Set<String> stopped = const {},
 }) async {
-  final open = ledger.latest.values.where(_isOpen).toList()
-    ..sort((a, b) {
-      final owned = (isHealProtectedPath(a.subject) ? 1 : 0).compareTo(
-        isHealProtectedPath(b.subject) ? 1 : 0,
-      );
-      return owned != 0 ? owned : a.subject.compareTo(b.subject);
-    });
+  // Hidden cards must not use up [limit].
+  final open =
+      ledger.latest.values
+          .where((row) => _isOpen(row) && !stopped.contains(row.detector))
+          .toList()
+        ..sort((a, b) {
+          final owned = (isHealProtectedPath(a.subject) ? 1 : 0).compareTo(
+            isHealProtectedPath(b.subject) ? 1 : 0,
+          );
+          return owned != 0 ? owned : a.subject.compareTo(b.subject);
+        });
   final cards = <HealRecord>[];
   if (await storage.exists(articlesOffPath)) {
     final card = pageCard(

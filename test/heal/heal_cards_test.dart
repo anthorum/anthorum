@@ -40,6 +40,7 @@ Future<void> _pumpPanel(
           onAccept: onAccept ?? (_) async {},
           onDecline: onDecline ?? (_) async {},
           onLater: onLater ?? (_) async {},
+          onNever: (_) async {},
         ),
       ),
     ),
@@ -70,7 +71,9 @@ void main() {
   });
 
   // FR recheck 2026-12-03: thousands of cards were built at once on the P30.
-  testWidgets('cards come 20 at a time behind Show more', (tester) async {
+  testWidgets('one kind shows five cards, then 20 more at a time', (
+    tester,
+  ) async {
     final cards = [
       for (var i = 0; i < 45; i++)
         HealCard(
@@ -102,6 +105,7 @@ void main() {
               onAccept: (_) async {},
               onDecline: (_) async {},
               onLater: (_) async {},
+              onNever: (_) async {},
             ),
           ),
         ),
@@ -112,17 +116,16 @@ void main() {
           w.key is ValueKey<String> &&
           (w.key! as ValueKey<String>).value.startsWith('heal-card-'),
     );
-    expect(shown, findsNWidgets(20));
-    expect(find.text('Show more (25 left)'), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const Key('heal-more')));
-    await tester.tap(find.byKey(const Key('heal-more')));
-    await tester.pump();
-    expect(shown, findsNWidgets(40));
-    await tester.ensureVisible(find.byKey(const Key('heal-more')));
-    await tester.tap(find.byKey(const Key('heal-more')));
-    await tester.pump();
-    expect(shown, findsNWidgets(45));
-    expect(find.byKey(const Key('heal-more')), findsNothing);
+    const more = Key('heal-more-same-name');
+    expect(shown, findsNWidgets(5));
+    expect(find.text('and 40 more'), findsOneWidget);
+    for (final count in [25, 45]) {
+      await tester.ensureVisible(find.byKey(more));
+      await tester.tap(find.byKey(more));
+      await tester.pump();
+      expect(shown, findsNWidgets(count));
+    }
+    expect(find.byKey(more), findsNothing);
   });
 
   testWidgets('only a repair that is listed later promises Undo there', (
