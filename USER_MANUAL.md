@@ -359,6 +359,8 @@ Write a diagram as [Mermaid](https://mermaid.js.org) text between a line that is
 
 A diagram that can't be drawn stays as text, with a line under it that says why. The [list of what is understood](docs/modules/mermaid.md) says which parts of Mermaid are left out.
 
+PlantUML (`@startuml`) is not read and stays as text.
+
 Reports filter project, date range, kind, tags, article status, and task status. Their reproducible source is stored under `outputs/`; PDF export writes a sibling `.pdf`. Both are syncable.
 
 ## Thesis and papers
@@ -539,7 +541,7 @@ Settings > Sync > My other devices is the sync dashboard. The card on top says t
 
 **A big sync asks first.** When it would delete more than 10 files, or rewrite at least 50 files and half of the box, it stops before anything moves and shows what would be added, changed, moved and deleted, and where. Put the deleted files back, go on, or decide later. What you delete in the app itself does not ask again, and new files never do.
 
-Two paired Android phones can also sync over Bluetooth, with no internet and no router. Turn on Bluetooth at the end of Settings > Devices on both phones and allow it when Android asks. Keep Anthorum open on both and the phones within a few metres of each other: they find each other by themselves and sync like on any network, with the same questions when both changed a page. Files over 512 KB wait until the phones meet on a network. For more speed open the other phone in Settings > Devices and tap Use faster Bluetooth, once for two phones; this phone can then be seen by others for two minutes, and files up to 20 MB go over too. The same page shows the measured speed. When a network connects the phones again, Bluetooth is let go. It needs Android 10 or later (the Google Play version: Android 12); Android 10 and 11 ask for location, which they need to look for Bluetooth devices.
+Two paired Android phones can also sync over Bluetooth, with no internet and no router. Turn on Bluetooth at the end of Settings > Sync > My other devices on both phones and allow it when Android asks. Keep Anthorum open on both and the phones within a few metres of each other: they find each other by themselves and sync like on any network, with the same questions when both changed a page. Files over 512 KB wait until the phones meet on a network. For more speed open the other phone in Settings > Devices and tap Use faster Bluetooth, once for two phones; this phone can then be seen by others for two minutes, and files up to 20 MB go over too. The same page shows the measured speed. When a network connects the phones again, Bluetooth is let go. It needs Android 10 or later (the Google Play version: Android 12); Android 10 and 11 ask for location, which they need to look for Bluetooth devices.
 
 When two paired devices have the same page open, what you type on one shows on the other as you type, and two people typing in one line both keep their words. It is off until you turn it on on each device: open Sync and switch on Typing together (the row shows when the box has a paired device). Both devices need the same text to start: if they differ, Anthorum syncs them first (pages over 100,000 characters only sync).
 

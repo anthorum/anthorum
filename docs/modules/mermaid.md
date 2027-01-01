@@ -13,6 +13,7 @@ Any other type (for example `gitGraph`), or a line the parser can't read, leaves
 
 ## Not read: the diagram stays as text
 
+- PlantUML (`@startuml`) is not read and stays as text.
 - In a `flowchart`: arrows other than `-->`, `---`, `-.->`, `-.-`, `==>` and `===` (so no `--o`, `--x`, `<-->` or longer `---->`), the shapes `[(database)]` and `{{hexagon}}`, and the newer `A@{ shape: ... }`.
 - In a `sequenceDiagram`: half arrows and connections to the middle of a line.
 - `accTitle` and `accDescr` in `flowchart`, `erDiagram` and `journey`, and `style` in `erDiagram`.

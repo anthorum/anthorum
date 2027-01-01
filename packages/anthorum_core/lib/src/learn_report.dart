@@ -6,14 +6,21 @@ import 'loan.dart' show enrichLoanEntity;
 import 'proposal_origin.dart';
 import 'storage.dart';
 
+/// A row written before [EnrichFeedback.bulk] counts as bulk when its device
+/// gave a yes on this many pages or more within [enrichBulkSpan].
+const enrichBulkPages = 5;
+const enrichBulkSpan = Duration(minutes: 1);
+
 /// One ISO week. [accepted], [rejected] and [automatic] are the offers that
-/// were answered or applied in it. [byOrigin] splits the answers on every kind
+/// were answered or applied in it; a yes given with others in one tap is
+/// [acceptedBulk], not [accepted]. [byOrigin] splits the answers on every kind
 /// of suggestion, also those outside the link ledger. The rest are repairs.
 class LearnWeek {
   LearnWeek(this.week);
 
   final String week;
   int accepted = 0;
+  int acceptedBulk = 0;
   int rejected = 0;
   int automatic = 0;
 
@@ -24,7 +31,7 @@ class LearnWeek {
   int repairsDeclined = 0;
   int repairsUndone = 0;
 
-  /// Share of the answers that were a yes, or null without an answer.
+  /// Share of the single answers that were a yes, or null without one.
   double? get acceptRate => accepted + rejected == 0
       ? null
       : (accepted / (accepted + rejected) * 100).round() / 100;
@@ -32,6 +39,7 @@ class LearnWeek {
   Map<String, Object?> toJson() => {
     'week': week,
     'accepted': accepted,
+    'accepted_bulk': acceptedBulk,
     'rejected': rejected,
     'automatic': automatic,
     'accept_rate': acceptRate,
@@ -80,6 +88,34 @@ Map<String, (DateTime, EnrichFeedback)> _first(Iterable<EnrichFeedback> rows) {
   return first;
 }
 
+/// The bulk yes rows among one device's [rows]: those marked so, and unmarked
+/// ones that came too fast to be single answers.
+Set<EnrichFeedback> _bulk(List<EnrichFeedback> rows) {
+  final bulk = {
+    for (final row in rows)
+      if (row.accepted && row.bulk == true) row,
+  };
+  final old = [
+    for (final row in rows)
+      if (row.accepted && row.bulk == null && row.proposedBy != 'auto')
+        if (DateTime.tryParse(row.at) case final at?) (at, row),
+  ]..sort((a, b) => a.$1.compareTo(b.$1));
+  var start = 0;
+  final pages = <String, int>{};
+  for (final (i, (at, row)) in old.indexed) {
+    pages[row.note] = (pages[row.note] ?? 0) + 1;
+    while (at.difference(old[start].$1) >= enrichBulkSpan) {
+      final note = old[start++].$2.note;
+      pages[note] = pages[note]! - 1;
+      if (pages[note] == 0) pages.remove(note);
+    }
+    if (pages.length >= enrichBulkPages) {
+      bulk.addAll([for (var j = start; j <= i; j++) old[j].$2]);
+    }
+  }
+  return bulk;
+}
+
 /// Weekly numbers from the feedback, decision and repair ledgers, oldest first.
 /// Weeks with nothing are left out. [weeks] keeps the last so many weeks,
 /// counted back from [now]. Reads only.
@@ -88,7 +124,17 @@ Future<List<LearnWeek>> learnReport(
   int? weeks,
   DateTime? now,
 }) async {
-  final feedback = await loadEnrichFeedback(storage);
+  // One ledger per device.
+  final feedback = <EnrichFeedback>[];
+  final bulk = <EnrichFeedback>{};
+  await readLedgers(storage, enrichFeedbackDir, (text) {
+    final rows = [
+      for (final row in EnrichFeedback.parseLedger(text))
+        if (row.signal == null) row,
+    ];
+    feedback.addAll(rows);
+    bulk.addAll(_bulk(rows));
+  });
   // 'user' is a link removed by hand: no offer was answered.
   final person = _first(
     feedback.where((r) => r.proposedBy != 'auto' && r.proposedBy != 'user'),
@@ -102,7 +148,13 @@ Future<List<LearnWeek>> learnReport(
       byWeek.putIfAbsent(isoWeek(at), () => LearnWeek(isoWeek(at)));
 
   for (final (at, event) in person.values) {
-    event.accepted ? week(at).accepted++ : week(at).rejected++;
+    if (!event.accepted) {
+      week(at).rejected++;
+    } else if (bulk.contains(event)) {
+      week(at).acceptedBulk++;
+    } else {
+      week(at).accepted++;
+    }
   }
   for (final (at, _) in automatic.values) {
     week(at).automatic++;
@@ -197,8 +249,14 @@ Future<List<LearnWeek>> learnReport(
   return byWeek.values.toList()..sort((a, b) => a.week.compareTo(b.week));
 }
 
-Map<String, Object?> learnReportJson(List<LearnWeek> weeks) => {
+/// [moved] is what `namesMovedByAnswers` says, for the whole box and all time.
+Map<String, Object?> learnReportJson(
+  List<LearnWeek> weeks,
+  List<String>? moved,
+) => {
   'weeks': [for (final week in weeks) week.toJson()],
+  'names_changed': moved?.length,
+  'changed_names': moved,
 };
 
 String _cell(Object? value) => switch (value) {
@@ -214,7 +272,7 @@ String _cell(Object? value) => switch (value) {
 };
 
 /// A tab-separated table, one line per week.
-String learnReportText(List<LearnWeek> weeks) => [
+String learnReportText(List<LearnWeek> weeks, List<String>? moved) => [
   if (weeks.isEmpty)
     'Nothing recorded yet.'
   else ...[
@@ -222,4 +280,9 @@ String learnReportText(List<LearnWeek> weeks) => [
     for (final week in weeks) week.toJson().values.map(_cell).join('\t'),
     'by_origin: accepted/rejected/automatic',
   ],
+  'Names with another first suggestion because of answers: ${switch (moved) {
+    null => 'unknown, run anthorum index first',
+    [] => '0',
+    _ => '${moved.length} (${moved.join(', ')})',
+  }}',
 ].join('\n');

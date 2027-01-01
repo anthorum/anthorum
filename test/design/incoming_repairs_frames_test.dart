@@ -110,6 +110,7 @@ void main() {
                   onAccept: (_) async {},
                   onDecline: (_) async {},
                   onLater: (_) async {},
+                  onNever: (_) async {},
                 ),
               ),
             ),

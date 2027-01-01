@@ -26,7 +26,7 @@ Sharing works as in any box ([sharing](sharing.md)): invite people to the projec
 
 ## Your other devices
 
-- **Offer it to my other devices** offers the new box to the devices that sync the main box. Accept it there in Settings > Devices. Until then the short page there says that the box is not on this device.
+- **Offer it to my other devices** offers the new box to the devices that sync the main box. Accept it there in Settings > Sync > My other devices. Until then the short page there says that the box is not on this device.
 - The new box is not on Nextcloud until you connect it there.
 
 ## Put it back

@@ -12,6 +12,11 @@ their history is in the commit log and the GitHub release notes.
 - One name where there were two: **Send this page as PDF** also in Search, **Details** on a recording, **Person or place** when you mark text, and shared box instead of shared space.
 - Tap a person in a box card or on the box's page to see their right and, for the owner of the box, change it: **Can edit**, **Can comment** or **Reads only**. It works on a box that is not open. It replaces the "can edit" switch.
 - A third right in a shared box, **Can comment**: the person reads every page, highlights and comments, and no page changes through them. Their comments reach the others by a sync between connected devices, or as a file (**Send changes** on the box's page). A device with an older version treats them as someone who only reads.
+- A third right in a shared box, **Can comment**: the person reads every page, highlights and comments, and no page changes through them. Their comments reach the others as a file (**Send changes** on the box's page), not yet by a sync between devices. A device with an older version treats them as someone who only reads.
+- Repair questions of one kind show five cards and "and N more". **Never ask this here** in the menu of such a card ends that kind for the box, and Settings > Repairs turns it on again.
+- "Last repair run" says when pages were last repaired and whether the app or the background job did it. A later try that was refused is named after it.
+- Claude Code and Codex change pages only as suggestions, which wait in Incoming. Their work log, tasks and the roadmap are still written at once. A box whose own setting lets agents write keeps it.
+- `anthorum learn-report` counts a yes from **Accept all** apart from a yes on one card, and names the words that get another first suggestion because of your answers.
 
 ### Fixed
 
@@ -29,8 +34,8 @@ After the update: nothing to do. Update every device: sync between two devices n
 
 ### Added
 
-- **When to sync**, in Settings > Devices. On Android you choose for Wi-Fi, mobile data and roaming each: all the time, every 30 minutes, once a day, or only when you ask. A computer or iPhone has one choice. It counts for Nextcloud and for your devices, in all boxes. Sync now always works, and nothing changes until you choose.
-- **Boxes and devices**, one screen from the list of boxes and from Settings > Devices. Boxes shows each box with its state, the devices it is on and the people it is with; Devices shows each device with its boxes and the ones it does not have. What needs you stays on top.
+- **When to sync**, in Settings > Sync > My other devices. On Android you choose for Wi-Fi, mobile data and roaming each: all the time, every 30 minutes, once a day, or only when you ask. A computer or iPhone has one choice. It counts for Nextcloud and for your devices, in all boxes. Sync now always works, and nothing changes until you choose.
+- **Boxes and devices**, one screen from the list of boxes and from Settings > Sync > My other devices. Boxes shows each box with its state, the devices it is on and the people it is with; Devices shows each device with its boxes and the ones it does not have. What needs you stays on top.
 - **One Add page** for any box, from its card, its page or **Give it a box** on a device: a device of yours or a person, and whether they can edit or only read. **Give a box** on a device's page and **Add a person** under Share with someone open it too. The box you have open stays open.
 - **Add a person** on a box of your own shares that same box: it says how many pages they get, asks once, and shows the invitation. No new box is made, and when the other people have left it says **Only you** again.
 - Edit details says at once when a page takes no changes (the page a moved project left behind), instead of taking what is filled in and dropping it.

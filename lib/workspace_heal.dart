@@ -30,6 +30,12 @@ extension _WorkspaceHeal on WorkspaceController {
     } on HealRefused catch (error) {
       refused = error.reason;
     }
+    final stopped = stoppedHealChecks(
+      healChecks(
+        ledger,
+        await loadDecisions(opened.storage, includeEnrichment: false),
+      ),
+    );
     records = [
       ...records,
       ...await openPageCards(
@@ -37,18 +43,15 @@ extension _WorkspaceHeal on WorkspaceController {
         ledger,
         now: clock,
         device: device,
+        stopped: stopped,
       ),
     ];
-    final checks = healChecks(
-      ledger,
-      await loadDecisions(opened.storage, includeEnrichment: false),
-    );
     final sources = <String, String>{};
     final cards = <HealCard>[];
     for (final record in records) {
       if (record.tier != 2 ||
           ledger.blocks(record.id) ||
-          (checks[record.detector]?.stopped ?? false)) {
+          stopped.contains(record.detector)) {
         continue;
       }
       final path = record.edits.isEmpty ? null : record.edits.first.path;
@@ -161,6 +164,17 @@ extension _WorkspaceHeal on WorkspaceController {
         now: at,
       );
     }
+  }
+
+  Future<void> _neverAskHeal(String detector, DateTime? now) async {
+    final opened = vault;
+    if (opened == null) return;
+    await silenceHealCheck(
+      opened.storage,
+      detector,
+      device: deviceId ?? 'unknown',
+      now: now ?? DateTime.now(),
+    );
   }
 
   /// Whether [path] is open here with text that its file does not have yet.
@@ -314,6 +328,7 @@ extension _WorkspaceHeal on WorkspaceController {
           applied: applied,
           undone: undone,
           refused: refused,
+          by: 'app',
         );
       } catch (_) {
         // Like the ledger: best effort.
