@@ -108,7 +108,8 @@ ScreenCompare compareScreen(WidgetTester tester, FrameDigest digest,
     if (box is! RenderCustomPaint || !box.hasSize) continue;
     for (final node in box.painter?.semanticsBuilder?.call(box.size) ?? const <CustomPainterSemantics>[]) {
       final label = node.properties.label?.trim() ?? '';
-      if (label.isNotEmpty) canvas.add(label);
+      // The graph paints 'Bench' and reads it out as 'Bench (1 problem)'.
+      if (label.isNotEmpty) canvas..add(label)..add(label.replaceFirst(RegExp(r' \(\d+ problems?\)$'), ''));
     }
   }
   final missing = <String>[], style = <String>[], color = <String>[], drift = <String>[];

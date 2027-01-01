@@ -35,6 +35,7 @@ their history is in the commit log and the GitHub release notes.
 - A second whiteboard is called "Whiteboard 2", so the two can be told apart when you delete one.
 - New document in a vault without templates has **Add a template**, which puts a simple one in the vault. Before, it named a folder and a file to make by hand.
 - A screen reader says the name and the day of a milestone on the timeline, "1 problem" in the graph, and "2 generations up" in the family tree.
+- On the Topics, Network and Neighbourhood maps, dots and names keep their size on the screen when you zoom out, so they can be seen and tapped. A line above the map says what a red ring means: this page has a problem.
 - When a part of the app did not start, or a page could only be read in a simpler way, the message says so in plain words. The AI settings name the program that has to run on the computer.
 - A project or an area says "4 inside" for the pages that belong to it, short enough to be read whole beside its neighbour. Before, it said "Contains · 4" and was cut on a narrow phone.
 - In VS Code and Zed, links, repairs, completion and errors also work in a vault that is opened through a linked folder. Before, the editor showed nothing there.

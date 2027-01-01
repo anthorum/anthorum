@@ -845,6 +845,10 @@
         "daily": "screen: the Kind chips are sorted by count (daily, article, audio) while the frame lists article, audio, daily."
       }
     },
+    "graph_problem_ring": {
+      "status": "covered",
+      "test": "test/design/structure_frames_test.dart"
+    },
     "graph_scope": {
       "status": "covered",
       "test": "test/design/atlas_depth_frames_test.dart",
@@ -1693,7 +1697,7 @@
     }
   },
   "baseline": {
-    "covered": 248,
+    "covered": 249,
     "manual": 11,
     "drift": 259,
     "hashes": {
@@ -1760,6 +1764,7 @@
       "gantt_levels_desktop": "3a59a9d6fbd074692db2c3bf79e76e6d78453a79f4932547f37f0f71ff3da284",
       "github_sign_in_code": "75c21df19a9e19ea151057bd66a618c25c08c10786ffd7423c4634a3a13fc059",
       "graph_local_depth": "7ab960a45c239ecb35dc3c29a4bad8fa17dbe32fb4ad12b474a74919b83359f9",
+      "graph_problem_ring": "95d08c57afc52e237af954909d04a079a798b04b7c6d8d9b1fd9c3e31cab2b6b",
       "graph_scope": "d051c260ce99c6cb8a94685a90edbc92067389f25444cc16ef10a92cc9697740",
       "graph_structure": "8c47a12bb9942380ed9d77400a51e01c467023cd75fdaa894c5a96dad9ea636e",
       "graph_timeline_window": "4a848f840649178609831f875cfa1a2ee56180a235ce59e678fbdad9c419de0d",

@@ -1,0 +1,331 @@
+{
+ "name": "Graph problem ring · Light",
+ "page": "Main pages",
+ "mode": "light",
+ "size": "phone",
+ "source": "design/figcraft frame graph_problem_ring",
+ "slot": 986,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Graph",
+   "actions": [
+    "more_vert"
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Atlas bar",
+   "gap": "s8",
+   "cross": "center",
+   "pad": [
+    0,
+    "s16"
+   ],
+   "w": "fill",
+   "c": [
+    {
+     "t": "chip",
+     "v": "Structure",
+     "icon": "arrow_drop_down"
+    },
+    {
+     "t": "iconbtn",
+     "v": "palette"
+    },
+    {
+     "t": "spacer"
+    },
+    {
+     "t": "iconbtn",
+     "v": "search"
+    },
+    {
+     "t": "iconbtn",
+     "v": "filter_list"
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Legend",
+   "gap": "s8",
+   "cross": "center",
+   "pad": [
+    "s8",
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "chip",
+     "v": "Part of",
+     "sel": true
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "row",
+   "name": "Caption",
+   "pad": [
+    "s8",
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "text",
+     "v": "5 pages in part-of relations",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant"
+    }
+   ]
+  },
+  {
+   "t": "col",
+   "name": "Map",
+   "w": "fill",
+   "h": 340,
+   "c": [
+    {
+     "t": "row",
+     "name": "Red ring legend",
+     "gap": "s8",
+     "cross": "center",
+     "abs": [
+      16,
+      0
+     ],
+     "c": [
+      {
+       "t": "box",
+       "w": 16,
+       "h": 16,
+       "circle": true,
+       "border": "error",
+       "borderW": 2,
+       "name": "Red ring"
+      },
+      {
+       "t": "text",
+       "v": "Red ring: this page has a problem",
+       "style": "bodySmall",
+       "color": "onSurface"
+      }
+     ]
+    },
+    {
+     "t": "box",
+     "w": 32,
+     "h": 32,
+     "circle": true,
+     "bg": "secondaryContainer",
+     "border": "outline",
+     "abs": [
+      164,
+      24
+     ],
+     "name": "Note Lab"
+    },
+    {
+     "t": "text",
+     "v": "Lab",
+     "style": "labelSmall",
+     "color": "onSurface",
+     "align": "center",
+     "w": 80,
+     "abs": [
+      140,
+      60
+     ]
+    },
+    {
+     "t": "box",
+     "w": 38,
+     "h": 38,
+     "circle": true,
+     "border": "error",
+     "borderW": 2,
+     "abs": [
+      71,
+      137
+     ],
+     "name": "Problem ring"
+    },
+    {
+     "t": "box",
+     "w": 32,
+     "h": 32,
+     "circle": true,
+     "bg": "secondaryContainer",
+     "border": "outline",
+     "abs": [
+      74,
+      140
+     ],
+     "name": "Note Bench"
+    },
+    {
+     "t": "text",
+     "v": "Bench",
+     "style": "labelSmall",
+     "color": "onSurface",
+     "align": "center",
+     "w": 80,
+     "abs": [
+      50,
+      176
+     ]
+    },
+    {
+     "t": "box",
+     "w": 32,
+     "h": 32,
+     "circle": true,
+     "bg": "secondaryContainer",
+     "border": "outline",
+     "abs": [
+      254,
+      140
+     ],
+     "name": "Note Shelf"
+    },
+    {
+     "t": "text",
+     "v": "Shelf",
+     "style": "labelSmall",
+     "color": "onSurface",
+     "align": "center",
+     "w": 80,
+     "abs": [
+      230,
+      176
+     ]
+    },
+    {
+     "t": "box",
+     "w": 32,
+     "h": 32,
+     "circle": true,
+     "bg": "secondaryContainer",
+     "border": "primary",
+     "abs": [
+      74,
+      256
+     ],
+     "name": "Note Scope",
+     "borderW": 2
+    },
+    {
+     "t": "text",
+     "v": "Scope",
+     "style": "labelSmall",
+     "color": "onSurface",
+     "align": "center",
+     "w": 80,
+     "abs": [
+      50,
+      292
+     ]
+    },
+    {
+     "t": "box",
+     "w": 32,
+     "h": 32,
+     "circle": true,
+     "bg": "secondaryContainer",
+     "border": "outline",
+     "abs": [
+      254,
+      256
+     ],
+     "name": "Note Kit"
+    },
+    {
+     "t": "text",
+     "v": "Kit",
+     "style": "labelSmall",
+     "color": "onSurface",
+     "align": "center",
+     "w": 80,
+     "abs": [
+      230,
+      292
+     ]
+    },
+    {
+     "t": "box",
+     "bg": "tertiary",
+     "w": 1,
+     "h": 34,
+     "abs": [
+      180,
+      78
+     ],
+     "name": "Part of edge"
+    },
+    {
+     "t": "box",
+     "bg": "tertiary",
+     "w": 181,
+     "h": 1,
+     "abs": [
+      90,
+      112
+     ],
+     "name": "Part of edge"
+    },
+    {
+     "t": "box",
+     "bg": "tertiary",
+     "w": 1,
+     "h": 28,
+     "abs": [
+      90,
+      112
+     ],
+     "name": "Part of edge"
+    },
+    {
+     "t": "box",
+     "bg": "tertiary",
+     "w": 1,
+     "h": 28,
+     "abs": [
+      270,
+      112
+     ],
+     "name": "Part of edge"
+    },
+    {
+     "t": "box",
+     "bg": "tertiary",
+     "w": 1,
+     "h": 62,
+     "abs": [
+      90,
+      194
+     ],
+     "name": "Part of edge"
+    },
+    {
+     "t": "box",
+     "bg": "tertiary",
+     "w": 1,
+     "h": 62,
+     "abs": [
+      270,
+      194
+     ],
+     "name": "Part of edge"
+    }
+   ]
+  }
+ ],
+ "bottom": [
+  {
+   "t": "bottomnav",
+   "sel": "More"
+  }
+ ]
+}

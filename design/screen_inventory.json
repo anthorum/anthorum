@@ -24,7 +24,8 @@
       "graph_timeline_window",
       "graph_local_depth",
       "graph_scope",
-      "graph_views_menu"
+      "graph_views_menu",
+      "graph_problem_ring"
     ],
     "BlockPaletteSheet": [
       "w67_block_palette"

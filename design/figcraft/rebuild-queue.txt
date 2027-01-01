@@ -10,6 +10,8 @@ db_typst_rich_cell_dark.json	stale
 db_typst_rich_cell_light.json	stale
 filter_editor_dark.json	stale
 filter_editor_light.json	stale
+graph_problem_ring_dark.json	missing
+graph_problem_ring_light.json	missing
 kanban_board_empty_dark.json	missing
 kanban_board_empty_light.json	missing
 main_entity_page_dark.json	stale

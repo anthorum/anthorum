@@ -728,6 +728,56 @@ void main() {
     expect(stats.orphanPaths, ['orphan1', 'orphan2']);
   });
 
+  test('zoomed out, a dot is tapped where it is drawn: as large as before', () {
+    const graph = NoteGraph(
+      nodes: [GraphNode(path: 'note', title: 'Note')],
+      edges: [],
+    );
+    final positions = {'note': const Offset(140, 100)};
+    // 30 on the map is 15 on the screen at half size, inside 12 + 8.
+    const point = Offset(170, 100);
+    expect(hitGraphNode(graph, positions, point), isNull);
+    expect(hitGraphNode(graph, positions, point, zoom: 0.5), 'note');
+    expect(graphDotZoom(graph, GraphLayout.force, 0.5), 0.5);
+    expect(graphDotZoom(graph, GraphLayout.force, 2), 1);
+    expect(graphDotZoom(graph, GraphLayout.timeline, 0.5), 1);
+  });
+
+  testWidgets('zoomed out, a screen reader finds a dot where it is drawn', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: GraphView(
+            graph: const NoteGraph(
+              nodes: [
+                GraphNode(path: 'a', title: 'A'),
+                GraphNode(path: 'b', title: 'B'),
+              ],
+              edges: [GraphEdge(from: 'a', to: 'b')],
+            ),
+            currentPath: null,
+            onOpenPath: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    GraphPainter painter() => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((paint) => paint.painter)
+        .whereType<GraphPainter>()
+        .single;
+    double width() => painter().semanticsBuilder(Size.zero).first.rect.width;
+    painter().transform.value = Matrix4.identity();
+    await tester.pump();
+    final normal = width();
+    painter().transform.value = Matrix4.diagonal3Values(.5, .5, .5);
+    await tester.pump();
+    expect(width() * .5, closeTo(normal, .01));
+  });
+
   test('a tap picks the nearest node, using each node\'s own radius', () {
     const graph = NoteGraph(
       nodes: [

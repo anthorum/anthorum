@@ -10,7 +10,8 @@ import 'package:anthorum_ui/graph.dart'
 import 'package:anthorum/widgets/atlas_bar.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_core/graph.dart' show buildStructureGraph;
-import 'package:anthorum_core/anthorum_core.dart' show NoteRef, VaultIndex;
+import 'package:anthorum_core/anthorum_core.dart'
+    show NoteRef, PkmsProblem, PkmsSeverity, VaultIndex;
 
 import '../support/memory_vault.dart';
 import 'support/frame_digest.dart';
@@ -25,7 +26,7 @@ NoteRef _note(String path, String title, {List<String> partOf = const []}) =>
       partOf: partOf,
     );
 
-VaultIndex _structureIndex() {
+VaultIndex _structureIndex({bool problem = false}) {
   final notes = [
     _note('lab.typ', 'Lab'),
     _note('bench.typ', 'Bench', partOf: ['lab.typ']),
@@ -36,6 +37,15 @@ VaultIndex _structureIndex() {
   return VaultIndex(
     notesByPath: {for (final note in notes) note.path: note},
     backlinksByTarget: const {},
+    problems: [
+      if (problem)
+        const PkmsProblem(
+          code: 'broken-link',
+          severity: PkmsSeverity.warning,
+          subject: 'bench.typ',
+          message: 'broken link: missing',
+        ),
+    ],
   );
 }
 
@@ -84,15 +94,16 @@ void main() {
     expect(views.single.state.map, 'structure');
   });
 
-  for (final brightness in Brightness.values) {
-    testWidgets('Structure screen and frame · ${brightness.name}', (
-      tester,
-    ) async {
+  for (final (brightness, problem) in [
+    for (final b in Brightness.values) ...[(b, false), (b, true)],
+  ]) {
+    final frame = problem ? 'graph_problem_ring' : 'graph_structure';
+    testWidgets('$frame screen and frame · ${brightness.name}', (tester) async {
       tester.view.physicalSize = const Size(360, 600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
 
-      final graph = buildStructureGraph(_structureIndex());
+      final graph = buildStructureGraph(_structureIndex(problem: problem));
 
       await tester.pumpWidget(
         MaterialApp(
@@ -136,6 +147,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      expect(
+        find.text('Red ring: this page has a problem'),
+        problem ? findsOneWidget : findsNothing,
+      );
       expect(find.byType(GraphLegend), findsOneWidget);
       expect(find.text('Part of'), findsOneWidget);
       // The painter owns the node semantics, which find.bySemanticsLabel cannot
@@ -166,7 +181,7 @@ void main() {
       final spec =
           (jsonDecode(
                     File(
-                      'design/figcraft/specs/graph_structure_$mode.json',
+                      'design/figcraft/specs/${frame}_$mode.json',
                     ).readAsStringSync(),
                   )
                   as Map)
@@ -174,11 +189,9 @@ void main() {
       final screens =
           jsonDecode(File('design/screens.json').readAsStringSync()) as Map;
       final frames = screens['frames'] as Map;
-      final drift =
-          ((frames['graph_structure'] as Map)['knownDrift'] as List? ??
-                  const [])
-              .cast<String>()
-              .toSet();
+      final drift = ((frames[frame] as Map)['knownDrift'] as List? ?? const [])
+          .cast<String>()
+          .toSet();
       final result = compareScreen(
         tester,
         frameDigest(spec),

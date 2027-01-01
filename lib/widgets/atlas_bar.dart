@@ -18,7 +18,7 @@ const _originLabels = {
 };
 
 // Frame: graph_structure, graph_timeline_window, graph_local_depth, graph_scope
-// Frame: graph_views_menu
+// Frame: graph_views_menu, graph_problem_ring
 /// One bar for every map: which map, what colour means, and what is included.
 class AtlasBar extends StatefulWidget {
   const AtlasBar({
