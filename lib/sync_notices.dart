@@ -199,7 +199,8 @@ class SyncNotices {
   static bool owns(int id) => id >= _firstId && id <= _firstId + _idMask;
 
   /// The notice for one finished sync of [vault], or null when there is
-  /// nothing worth interrupting for. Pure, for tests.
+  /// nothing worth interrupting for. [stillWaits]: a big sync with another
+  /// device or server waits, which was said already. Pure, for tests.
   ({int id, String title, String body})? noticeFor({
     required String vaultId,
     required String vault,
@@ -207,6 +208,7 @@ class SyncNotices {
     int received = 0,
     int conflicts = 0,
     bool waits = false,
+    bool stillWaits = false,
     String? error,
   }) {
     final id = _firstId + (vaultId.hashCode & _idMask);
@@ -224,7 +226,7 @@ class SyncNotices {
         body: 'Open the Sync screen to see what would change.',
       );
     }
-    _waiting.remove(vaultId);
+    if (!stillWaits) _waiting.remove(vaultId);
     _lastError.remove(vaultId);
     if (conflicts > 0) {
       return (
@@ -259,6 +261,7 @@ class SyncNotices {
     int received = 0,
     int conflicts = 0,
     bool waits = false,
+    bool stillWaits = false,
     String? error,
   }) async {
     final notice = noticeFor(
@@ -268,6 +271,7 @@ class SyncNotices {
       received: received,
       conflicts: conflicts,
       waits: waits,
+      stillWaits: stillWaits,
       error: error,
     );
     final ready = plugin;

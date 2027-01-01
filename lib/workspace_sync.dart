@@ -732,6 +732,7 @@ extension _WorkspaceSync on WorkspaceController {
           vault: vaultName,
           received: result.downloadedContent,
           conflicts: result.conflicts,
+          stillWaits: reviews.isNotEmpty,
         ),
       );
       return true;

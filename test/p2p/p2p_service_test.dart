@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -8,9 +9,22 @@ import 'package:anthorum/p2p/p2p_service.dart';
 import 'package:anthorum/p2p/partial_files.dart';
 import 'package:anthorum/p2p/peer_entry.dart';
 import 'package:anthorum/p2p/vault_dav_server.dart';
+import 'package:anthorum/sync_review.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_p2p.dart';
 import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum_core/anthorum_core.dart'
+    show
+        GroupMember,
+        GroupRole,
+        GroupSpace,
+        createGroupSpace,
+        groupDeviceId,
+        groupSpacePath,
+        markGroupLeft,
+        readGroupSpace,
+        settleGroupRoles,
+        writeGroupMe;
 import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,6 +80,7 @@ void main() {
   late List<PeerEntry> peers;
   late List<PeerEntry> recipients;
   late List<String> synced;
+  late List<String> written;
   late P2pService service;
   late List<bool> bigFiles;
   Future<void> Function()? onSavePeers;
@@ -86,6 +101,7 @@ void main() {
     peers = [];
     recipients = [];
     synced = [];
+    written = [];
     bigFiles = [];
     onSavePeers = null;
     paused.clear();
@@ -102,6 +118,7 @@ void main() {
       },
       node: node,
       onBigFile: bigFiles.add,
+      onPeerWrote: written.add,
     );
     addTearDown(service.stop);
   });
@@ -111,6 +128,7 @@ void main() {
     required String user,
     required String password,
     String method = 'GET',
+    List<int> body = const [],
   }) async {
     final front = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     front.listen((request) => unawaited(service.davServer!.handle(request)));
@@ -124,6 +142,7 @@ void main() {
         HttpHeaders.authorizationHeader,
         basicAuth(user, password),
       );
+      request.add(body);
       final response = await request.close();
       await response.drain<void>();
       return response.statusCode;
@@ -359,6 +378,65 @@ void main() {
     expect(synced, ['c']);
   });
 
+  test('the list a reader could not put is shown with their news', () async {
+    peers = [peer('b')];
+    await P2pService.saveSecret('v1', 'b', 'secret-b');
+    final hers = Vault(await Directory('${root.path}/hers').create());
+    await hers.ensureCreated();
+    for (final (storage, me) in [
+      (vault.storage, 'teo'),
+      (hers.storage, 'ana'),
+    ]) {
+      await createGroupSpace(
+        storage,
+        GroupSpace(
+          id: 'trip',
+          name: 'Trip',
+          rolesAt: 5,
+          members: [
+            for (final (id, role, node) in const [
+              ('teo', GroupRole.owner, 'a'),
+              ('ana', GroupRole.read, 'b'),
+            ])
+              GroupMember(
+                id: id,
+                name: id,
+                role: role,
+                knowsRoles: true,
+                devices: {groupDeviceId(node): 'Phone $node'},
+              ),
+          ],
+        ),
+      );
+      await writeGroupMe(storage, me);
+      await settleGroupRoles(storage);
+    }
+    await markGroupLeft(hers.storage, 'ana', now: DateTime.now());
+    // A changed app that also says more than a reader may.
+    final list =
+        jsonDecode(await hers.storage.readText(groupSpacePath))
+            as Map<String, Object?>;
+    (((list['members']! as List).first as Map)['devices'] as Map)[groupDeviceId(
+          'f',
+        )] =
+        'Tablet';
+    await service.start();
+    written.clear();
+
+    expect(
+      await status(
+        '${VaultDavServer.rootPath}$groupSpacePath',
+        user: 'b',
+        password: 'secret-b',
+        method: 'PUT',
+        body: utf8.encode(jsonEncode(list)),
+      ),
+      VaultDavServer.refusedStatus,
+    );
+    expect((await readGroupSpace(vault.storage))!.member('ana')!.left, isTrue);
+    expect(written, [groupSpacePath]);
+  });
+
   test('a removed device leaves neither a way in nor a sync record', () async {
     peers = [peer('b')];
     await P2pService.saveSecret('v1', 'b', 'secret-b');
@@ -368,6 +446,11 @@ void main() {
     expect(await status(note, user: 'b', password: 'secret-b'), 200);
     const state = '.anthorum/sync_state.peer-b.json';
     await vault.storage.writeText(state, '{}');
+    await saveSyncReview(
+      vault.storage,
+      SyncReview(remote: 'b', at: DateTime.utc(2026), items: const []),
+    );
+    await savePutBack(vault.storage, 'b', {'notes/a.typ'});
     final parts = await Directory.systemTemp.createTemp('p2p_parts');
     addTearDown(() => deleteTempDir(parts));
     final folder = PartialFiles.folder;
@@ -384,6 +467,8 @@ void main() {
     expect(peers, isEmpty);
     expect(await status(note, user: 'b', password: 'secret-b'), 401);
     expect(await vault.storage.exists(state), isFalse);
+    expect(await waitingSyncReviews(vault.storage), isEmpty);
+    expect(await readPutBack(vault.storage, 'b'), isEmpty);
   });
 
   test('a device paired again starts without the old sync record', () async {

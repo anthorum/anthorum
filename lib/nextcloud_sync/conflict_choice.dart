@@ -194,11 +194,14 @@ String readableLine(String text) => text
     tail--;
   }
   final same = start + tail;
+  // Where they differ only in the signs left out below, those are shown.
+  String clean(String text, String other, String Function(String) how) =>
+      how(text) == how(other) ? text : how(text);
   if (old.contains('\n') || fresh.contains('\n') || same * 2 < most) {
     return (
       before: '',
-      old: readableLine(old),
-      fresh: readableLine(fresh),
+      old: clean(old, fresh, readableLine),
+      fresh: clean(fresh, old, readableLine),
       after: '',
     );
   }
@@ -209,23 +212,40 @@ String readableLine(String text) => text
   }
   var after = readableLine(old.substring(old.length - tail));
   if (after.length > 24) after = '${after.substring(0, 24)}…';
-  String changed(String text) => text
-      .substring(start, text.length - tail)
-      .replaceAll(RegExp(r'[\\"#]'), '');
+  final was = old.substring(start, old.length - tail);
+  final now = fresh.substring(start, fresh.length - tail);
+  String bare(String text) => text.replaceAll(RegExp(r'[\\"#]'), '');
   return (
     before: before.isEmpty ? '' : '$before ',
-    old: changed(old),
-    fresh: changed(fresh),
+    old: clean(was, now, bare),
+    fresh: clean(now, was, bare),
     after: after.isEmpty ? '' : ' $after',
   );
 }
 
+/// How putting the other copy back went, as the person reads it.
+enum PutBack {
+  done('The other copy is back'),
+  changed(
+    'The page changed since, so it was left as it is. '
+    'The other copy is in Older versions.',
+  ),
+  notSaved(
+    'Could not save the page, so it was left as it is. '
+    'The other copy is in Older versions.',
+  );
+
+  const PutBack(this.said);
+
+  final String said;
+}
+
 /// Takes back the answer to a conflict that kept one whole side: the page gets
 /// the [other] text again, as an edit of this device, and the [kept] one stays
-/// as a copy. False, and the page is left alone, when it is no longer [kept]:
-/// someone wrote in it since. [mutate] is the page's own save path, which knows
+/// as a copy. [PutBack.changed], and the page is left alone, when it is no
+/// longer [kept]: someone wrote in it since. [mutate] is the page's own save path, which knows
 /// about an open editor.
-Future<bool> putOtherCopyBack({
+Future<PutBack> putOtherCopyBack({
   required VaultStorage storage,
   required String path,
   required String kept,
@@ -242,12 +262,16 @@ Future<bool> putOtherCopyBack({
     changed = current != kept;
     return changed ? current : other;
   });
-  return saved && !changed;
+  return changed
+      ? PutBack.changed
+      : saved
+      ? PutBack.done
+      : PutBack.notSaved;
 }
 
-/// Puts the copy back that sync did not take in [page], and notes it. False,
-/// and the page is left alone, when it changed since.
-Future<bool> undoSettledPage(
+/// Puts the copy back that sync did not take in [page], and notes it. The page
+/// is left alone when it changed since.
+Future<PutBack> undoSettledPage(
   VaultStorage storage,
   SettledPage page, {
   required Future<bool> Function(
@@ -257,10 +281,12 @@ Future<bool> undoSettledPage(
   mutate,
 }) async {
   final now = await storage.readBytes(page.path);
-  if (sha256.convert(now).toString() != page.keptSha256) return false;
+  if (sha256.convert(now).toString() != page.keptSha256) {
+    return PutBack.changed;
+  }
   final kept = conflictText(now);
   final other = conflictText(await storage.readBytes(page.copyPath));
-  if (kept == null || other == null) return false;
+  if (kept == null || other == null) return PutBack.notSaved;
   final back = await putOtherCopyBack(
     storage: storage,
     path: page.path,
@@ -268,6 +294,6 @@ Future<bool> undoSettledPage(
     other: other,
     mutate: mutate,
   );
-  if (back) await markSettledUndone(storage, page);
+  if (back == PutBack.done) await markSettledUndone(storage, page);
   return back;
 }

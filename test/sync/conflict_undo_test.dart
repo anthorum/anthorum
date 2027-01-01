@@ -45,7 +45,7 @@ void main() {
       other: other,
       mutate: saves(storage),
     );
-    expect(back, isTrue);
+    expect(back, PutBack.done);
     expect(utf8.decode(await storage.readBytes(path)), other);
     expect(await copies(storage), [kept]);
   });
@@ -60,7 +60,7 @@ void main() {
       other: other,
       mutate: saves(storage),
     );
-    expect(back, isFalse);
+    expect(back, PutBack.changed);
     expect(utf8.decode(await storage.readBytes(path)), typed);
   });
 
@@ -73,7 +73,8 @@ void main() {
       other: other,
       mutate: (_, _) async => false,
     );
-    expect(back, isFalse);
+    expect(back, PutBack.notSaved);
+    expect(back.said, isNot(contains('changed since')));
     expect(utf8.decode(await storage.readBytes(path)), kept);
   });
 
@@ -103,5 +104,15 @@ void main() {
       (whole.before, whole.old, whole.fresh),
       ('', '- tea with Ines', '- lunch at the harbor'),
     );
+  });
+
+  test('copies that differ only in signs do not look the same', () {
+    for (final (old, fresh) in const [
+      ('- the "old" pier at noon', '- the old pier at noon'),
+      ('- tea\n- the #harbor\n', '- tea\n- the harbor\n'),
+    ]) {
+      final words = readableChange(old, fresh);
+      expect(words.old, isNot(words.fresh), reason: old);
+    }
   });
 }

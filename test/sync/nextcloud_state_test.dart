@@ -8,10 +8,31 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/nextcloud_sync/chunked_upload.dart';
+import 'package:anthorum/server_steps.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import '../support/temp_dir.dart';
 import 'support/webdav_server.dart';
+
+/// Notes at the first write of a page's new cursor whether its step is there.
+class _StepsFirstStorage extends LocalVaultStorage {
+  _StepsFirstStorage(super.root);
+
+  String? text;
+  bool? stepFirst;
+
+  @override
+  Future<void> writeBytes(String path, List<int> bytes) async {
+    if (text case final text? when path == '.anthorum/sync_state.json') {
+      final hash = '${sha256.convert(utf8.encode(text))}';
+      if (utf8.decode(bytes).contains(hash)) {
+        stepFirst ??=
+            standing(await loadServerSteps(this), 'notes/a.typ')?.hash == hash;
+      }
+    }
+    await super.writeBytes(path, bytes);
+  }
+}
 
 void main() {
   final defaultRetryDelays = NextcloudSync.connectionRetryDelays;
@@ -47,7 +68,9 @@ void main() {
     await NextcloudSync(nextcloudConfig(server)).sync(vault, pushOnly: true);
     await vault.storage.delete('.anthorum/sync_state.json');
     await vault.storage.writeText(path, 'continued typing');
-    final result = await NextcloudSync(nextcloudConfig(server)).sync(Vault(root));
+    final result = await NextcloudSync(
+      nextcloudConfig(server),
+    ).sync(Vault(root));
     expect(result.conflicts, 0);
     expect(utf8.decode(remote[path]!.bytes), 'continued typing');
   });
@@ -237,7 +260,9 @@ void main() {
           var changes = 0;
           for (var device = 0; device < 3; device++) {
             final vault = vaults[device];
-            final result = await NextcloudSync(nextcloudConfig(server)).sync(vault);
+            final result = await NextcloudSync(
+              nextcloudConfig(server),
+            ).sync(vault);
             changes +=
                 result.uploadedContent +
                 result.downloadedContent +
@@ -417,17 +442,23 @@ void main() {
       expect(pristine.hasUserContent, isFalse);
       expect(pristine.pristineStarterPaths, [starter]);
       expect(
-        (await NextcloudSync(nextcloudConfig(missingServer)).inspectRemoteVault()).kind,
+        (await NextcloudSync(
+          nextcloudConfig(missingServer),
+        ).inspectRemoteVault()).kind,
         RemoteVaultKind.missing,
       );
       expect(
-        (await NextcloudSync(nextcloudConfig(server)).inspectRemoteVault()).kind,
+        (await NextcloudSync(
+          nextcloudConfig(server),
+        ).inspectRemoteVault()).kind,
         RemoteVaultKind.empty,
       );
 
       remote['other.txt'] = remoteText('unrelated');
       expect(
-        (await NextcloudSync(nextcloudConfig(server)).inspectRemoteVault()).kind,
+        (await NextcloudSync(
+          nextcloudConfig(server),
+        ).inspectRemoteVault()).kind,
         RemoteVaultKind.nonVault,
       );
 
@@ -435,7 +466,9 @@ void main() {
         ..clear()
         ..['_system/tylog.typ'] = remoteText('helper')
         ..['notes/cloud.typ'] = remoteText('cloud note');
-      final valid = await NextcloudSync(nextcloudConfig(server)).inspectRemoteVault();
+      final valid = await NextcloudSync(
+        nextcloudConfig(server),
+      ).inspectRemoteVault();
       expect(valid.kind, RemoteVaultKind.validVault);
       expect(valid.userFileCount, 1);
 
@@ -492,6 +525,32 @@ void main() {
     expect((saved['cursors'] as Map).length, greaterThanOrEqualTo(30));
   });
 
+  for (final here in [true, false]) {
+    test('an app closed mid-sync has its steps with its cursors, changed '
+        '${here ? 'here' : 'there'}', () async {
+      final remote = <String, RemoteFile>{};
+      final server = await webDavServer(remote);
+      final dir = await Directory.systemTemp.createTemp('steps_first_');
+      final storage = _StepsFirstStorage(dir);
+      final vault = Vault.withStorage(storage);
+      addTearDown(() async {
+        await server.close(force: true);
+        await deleteTempDir(dir);
+      });
+      await vault.ensureCreated();
+      await vault.saveNote('notes/a.typ', 'First');
+      await NextcloudSync(nextcloudConfig(server)).sync(vault);
+      await NextcloudSync(nextcloudConfig(server)).sync(vault);
+      here
+          ? await storage.writeText('notes/a.typ', 'Second')
+          : remote['notes/a.typ'] = remoteText('Second');
+      vault.restoreWriteMarkers('notes/a.typ', stale: here, pendingSync: here);
+      storage.text = 'Second';
+      await NextcloudSync(nextcloudConfig(server)).sync(vault);
+      expect(storage.stepFirst, isTrue);
+    });
+  }
+
   test(
     'interrupted initial sync checkpoints and resumes completed files',
     () async {
@@ -543,7 +602,9 @@ void main() {
       expect((checkpoint['cursors'] as Map).length, greaterThanOrEqualTo(10));
       expect(storage.checkpointWrites, greaterThanOrEqualTo(3));
 
-      await NextcloudSync(nextcloudConfig(server)).sync(vault, trigger: 'retry');
+      await NextcloudSync(
+        nextcloudConfig(server),
+      ).sync(vault, trigger: 'retry');
 
       expect(gets['notes/00.typ'], 1);
       expect(gets['notes/10.typ'], 1);
@@ -1097,9 +1158,7 @@ void main() {
     // user deleting a file. On the P30 at 15:47 a schema bump crossed with the
     // desktop republishing and produced a conflict over a cache file.
     const donor = '_system/index/cli-7e1afd3ac405.json';
-    final remote = <String, RemoteFile>{
-      donor: remoteText('{"schema":4}'),
-    };
+    final remote = <String, RemoteFile>{donor: remoteText('{"schema":4}')};
     final server = await webDavServer(remote);
     final dir = await Directory.systemTemp.createTemp('anthorum_donor_prune_');
     addTearDown(() async {
