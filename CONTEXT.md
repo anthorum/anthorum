@@ -4,25 +4,11 @@ Anthorum is a research logbook where notes, concepts, evidence, and arguments sh
 
 ## Current status
 
-Current version: see `pubspec.yaml`. Tasks are typed lines with four
-statuses, editable chips and shared rows; Doing runs the timer. Image blocks
-support sizing, alignment, moves and crop. The Journal is today's
-live page with the older days as rows below it, each with a collapsed Agenda. Sync confirms uploads from listings and keeps local safety copies;
-headerless daily repair keeps existing text.
+The version is in `pubspec.yaml`, what changed in `CHANGELOG.md`. How the parts fit together (packages, features, folders of a box) is drawn from the code in [docs/parts.md](docs/parts.md); what each feature is and where its files are is in `design/features.json`.
 
 ## Open work
 
-Planned work is on the vault board "Anthorum roadmap board"; detail is in `docs/plans/activity-plan.md`. Goals: `docs/ROADMAP.md`. The older items below are kept until verified on a phone.
-
-- Phone verification of 0.11.6–0.12.0: sync loss fixes, mention lookup, image blocks, crop, task typing with a phone keyboard, and headerless-daily repair.
-- Android autocomplete jumping/revert remains undiagnosed. Suspects: a late IME full-text update or a post-sync reload.
-- A headerless daily went three hours without syncing on the A24; cause unknown.
-- Large historical revision envelopes remain large; new unpublished local heads coalesce in fixed 60-second windows.
-- EmbeddingGemma phone trial at 256 dimensions before switching models.
-- Deferred: image captions/figure, text wrap and anchors; task session-history view; converting imported checklists to tasks; quick-add date parsing.
-- `wip/incremental-index` is parked.
-- Memory: P30 PSS is ~317 MB idle with a ~171 MB Dart heap; profile what holds it (targets: <=350 MB idle, <=400 MB right after a search).
-- P2P uses the iroh tunnel. Android installs its JNI context through `Java_org_anthorum_app_MainActivity_initP2p` before the node starts. Native device behaviour still needs verification.
+Planned work is on the vault board "Anthorum roadmap board": `python3 tool/roadmap.py next`. Detail is in `docs/plans/activity-plan.md`, goals in `docs/ROADMAP.md`. Nothing open is kept on this page.
 
 ## Engineering rules
 

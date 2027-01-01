@@ -771,6 +771,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "ID.106",
+  text: "The open points that CONTEXT.md carried since 0.12 are looked at once and closed or planned: autocomplete...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
 == Goals
 
 #tylog.task(
@@ -4033,6 +4041,38 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "WT.2",
+  text: "Our own coding sessions change pages of the box only as suggestions: the session guide says so and the...",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "now"),
+)
+
+#tylog.task(
+  id: "WT.3",
+  text: "Repair questions do not flood: one kind of question shows at most five cards with \"and N more\", one answer...",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "now"),
+)
+
+#tylog.task(
+  id: "WT.4",
+  text: "\"Last repair run\" says who repaired last and when: the open app writes its own finished run, and a refusal...",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "now"),
+)
+
+#tylog.task(
+  id: "WT.5",
+  text: "Learning is measured honestly: a yes given with \"accept all\" is counted apart from a yes on one card in...",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "now"),
+)
+
 == G9 Thesis evaluation and writing
 
 #tylog.task(
@@ -5140,6 +5180,38 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "FAST.77",
   text: "Everything that follows the app is checked before a release and updated by a script where one can do it:...",
   status: "done",
+  tags: ("g11",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "WT.1",
+  text: "The owner's accepted decisions reach every session by themselves: the Mac job that syncs the roadmap also...",
+  status: "todo",
+  tags: ("g11",),
+  properties: (column: "now"),
+)
+
+#tylog.task(
+  id: "WT.7",
+  text: "Three pages say what is true today: CONTEXT.md (its status and open work are of 0.11 and 0.12),...",
+  status: "todo",
+  tags: ("g11",),
+  properties: (left: "built; left: on the Mac, the repo map in the owner's box under the new name, without losing the decisions that cite the old one", column: "later"),
+)
+
+#tylog.task(
+  id: "WT.8",
+  text: "A Mermaid block in an imported Markdown, Logseq or Obsidian page draws after the import, and the guide...",
+  status: "todo",
+  tags: ("g11",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "WT.9",
+  text: "Every graph and map is looked at once with 20 and more made-up pages, light and dark, and each gets works,...",
+  status: "todo",
   tags: ("g11",),
   properties: (column: "later"),
 )

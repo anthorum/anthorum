@@ -286,6 +286,8 @@ def test_a_built_task_says_so_in_every_list():
     assert "partly built, left: the second screen" in rest and "B.1" not in rest
     assert "B.1" in roadmap.later(board, "g1", BUILT)
     assert "1 are built and wait for a check" in roadmap.status_table(board, BUILT)
+    assert roadmap.waiting_checks(board, BUILT) == ["B.1"]
+    assert roadmap.status_table(board, BUILT).split("\n")[2].startswith("| **Built, waits for a check** | 1 | Try these on a device before a new version: B.1 |")
     assert "[BUILT, left: a tap in mail" in roadmap.plan(roadmap.move(board, "B.1", "next"), BUILT)
     assert "only this is left: a tap in mail (Gmail), Telegram" in roadmap.show(board, BUILT, "B.1")
 

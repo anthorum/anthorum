@@ -82,6 +82,8 @@ jobs:
       - name: No eleventh task in Next (the owner's own board may)
         if: github.event_name == 'pull_request'
         run: python3 tool/roadmap.py check --base HEAD^1
+      - name: The picture of the parts is as new as the code
+        run: python3 tool/parts_picture.py --check
       - name: No new import cycle, upward import or larger biggest library
         if: github.event_name == 'pull_request'
         run: python3 tool/cycles.py --base HEAD^1

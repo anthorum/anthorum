@@ -18,7 +18,7 @@ Collected from the finished work waves. Read it before you write a widget test o
 ## Which tests run when
 
 - A pull request, and main after a merge: the app and core tests that the change touches. `tool/ci_scope.py` picks them: a test that imports a changed file, however far away, or names it or its folder in a string. On main the change is everything since the last green run, so a broken test runs again until it is repaired. Analysis, the Rust crates, the Python tools and the small packages always run in full.
-- Every night (`nightly.yml`) and before a release (`release.yml`): all of them. A failed night opens an issue, and `tool/brief.py` names it at the start of each session.
+- Every night (`nightly.yml`) and before a release (`release.yml`): all of them. A failed night opens an issue, and `tool/brief.py` names it at the start of each session: as "NOBODY HAS IT" until a session wrote on the issue that it takes it. That session repairs it before other work.
 - Before a push: `tool/explore.sh --tests` prints the same choice. Run every test by hand with Actions > CI > Run workflow.
 
 A file that anything can depend on (`pubspec.yaml`, `typst/`, the engine, CI itself, a folder the script does not know) picks every test. The script can't see a test that builds a path from pieces (`'design/' + name` is seen, `join('design', name)` is not), so write a path as one string.

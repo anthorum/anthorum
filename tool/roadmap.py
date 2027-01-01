@@ -420,10 +420,18 @@ def brief_title(text, most=50):
     return text if len(text) <= most else text[:most].rsplit(" ", 1)[0] + "..."
 
 
+def waiting_checks(board, tracker=""):
+    """The open tasks that are built and only wait for a check, Now first: they go before a new version (WT.11)."""
+    lists, state = in_lists(board), built(tracker)
+    return [t for name in ("now", "next", "later") for t in lists[name] if state.get(t, (False,))[0]]
+
+
 def status_table(board, tracker=""):
     """The plan for the owner: three rows."""
     blocks, lists = board_tasks(board), in_lists(board)
     out = ["| List | Tasks | What |", "|---|---|---|"]
+    if waiting := waiting_checks(board, tracker):
+        out.append(f"| **Built, waits for a check** | {len(waiting)} | Try these on a device before a new version: {', '.join(waiting[:8])}{', ...' if len(waiting) > 8 else ''} |")
     for name in ("now", "next"):
         titles = "; ".join(brief_title(field(blocks[t], "text")) for t in lists[name])
         out.append(f"| **{name.capitalize()}** | {len(lists[name])} | {titles or 'Nothing'} |")

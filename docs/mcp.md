@@ -290,13 +290,13 @@ A decision is an owned record of kind `fact` (ADR 0009): `statement`, `reason`, 
 
 ```bash
 anthorum facts <vault> add "Retries stay at 3" --reason "The server rate-limits" \
-  --cite berlogabob/TypstSeq:lib/sync/retry.dart#retries --cite note:<id>
+  --cite anthorum/anthorum:lib/sync/retry.dart#retries --cite note:<id>
 anthorum facts <vault> --status all           # proposed, edited, accepted, retracted, superseded
 anthorum facts <vault> accept|retract|supersede <fact-id>
 anthorum facts <vault> add "Sync runs hourly" --cite note:<id> --from 2026-01-01 --until 2026-07-01
 anthorum facts <vault> supersede <old-id> --by <new-id>   # new gets replaces:, old ends today
 anthorum facts <vault> propose "Merge keeps both" --cite owner/name:lib/merge.dart --source "<where>"
-anthorum recall <vault> retries --repo berlogabob/TypstSeq
+anthorum recall <vault> retries --repo anthorum/anthorum
 anthorum recall <vault> retries --as-of 2026-07-01      # what was decided and valid that day
 ```
 
@@ -314,12 +314,12 @@ The server's instructions ask agents to call `recall` before working on a reposi
 
 `anthorum graph export <vault> [--format mermaid|graphml] [--about <id>] [--depth 1|2] [--unsure] [--out <file>]` writes the same claims as a Mermaid flowchart or GraphML: extracted solid, inferred dashed, ambiguous and held only with `--unsure` ([exports](graph-format.md#exports-gf6)). `--about` resolves like `explore`.
 
-`anthorum explore <vault> <what> [--depth 1|2] [--relation r] [--budget n]` is the MCP `explore` tool as plain text. Example on a vault holding the TypstSeq map (shortened):
+`anthorum explore <vault> <what> [--depth 1|2] [--relation r] [--budget n]` is the MCP `explore` tool as plain text. Example on a vault holding the map of this repository (shortened):
 
 ```text
 $ anthorum explore <vault> buildRepoMap --budget 600
-Map of berlogabob/TypstSeq at 60eb4bb, as of 2026-12-21
-Ids below are inside berlogabob/TypstSeq:
+Map of anthorum/anthorum at 60eb4bb, as of 2026-12-21
+Ids below are inside anthorum/anthorum:
 packages/anthorum_core/lib/src/repo_map.dart#buildRepoMap  declaration
 function buildRepoMap - packages/anthorum_core/lib/src/repo_map.dart:756
 calls

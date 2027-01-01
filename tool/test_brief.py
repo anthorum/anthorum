@@ -136,3 +136,11 @@ def test_a_session_is_told_what_earlier_work_learned():
     asked = brief.brief("sync conflict", *board_and_tracker(), lambda: [], lambda: learned)
     assert "older snapshot" in asked and "Goldens" not in asked
     assert "Learned" not in brief.brief("", *board_and_tracker(), lambda: [], lambda: [])
+
+
+def test_a_failed_night_says_who_has_it():
+    assert brief.night_line("") == ""
+    nobody = brief.night_line("0 https://example.org/issues/1")
+    assert "NOBODY HAS IT" in nobody and "write on the issue that you take it" in nobody and nobody.endswith("issues/1\n\n")
+    taken = brief.night_line("2 https://example.org/issues/1")
+    assert "NOBODY" not in taken and "a session wrote that it has it" in taken

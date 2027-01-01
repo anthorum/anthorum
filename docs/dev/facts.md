@@ -10,6 +10,7 @@ Collected on 13 December 2026, corrected on 25 December. Check a fact before you
 
 ## Releases
 
+- Device checks go before a new version: `python3 tool/roadmap.py status` starts with the built tasks that wait for a check, and `tool/release_check.py --release` says when the last version is less than three days old while such tasks wait. It is a word, not a stop: say why the version can't wait.
 - `make release` on the Mac; run `tool/setup_typst_native.sh` first when `rust/` changed. Merge the release pull request right before the tag, or other merged work rides along. When the Android job gets a 429 from Maven Central, run it once more.
 - A `release.yml` run on a branch is a full test build that publishes nothing. The Android updater (`lib/android_updater.dart`) needs the `.apk.sha256` asset or GitHub's own digest; a Google Play build leaves the updater out. Linux has none.
 - Don't wait for GitHub's Macs: before the tag, run on our own Mac `tool/quiet.sh python3 tool/mac_release.py build COMMIT` with the full commit that gets the tag. It builds the Mac files, runs the golden pictures and the Mac integration tests, and puts the files in a draft release `mac-COMMIT` that `release.yml` takes and deletes. It leaves the real app alone, starts only with 20 GB free, stops itself below 8 GB and removes its own files at the end. Mac off, too full or a test red: no draft, and GitHub's Macs do the work as before. Mac tests that passed on GitHub on the same commit don't run again either.
