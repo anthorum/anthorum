@@ -234,8 +234,17 @@ String groupProblem(String what, Object error) {
 
 /// What opening a `.anthorumsync` did.
 class OpenedGroupBundle {
-  const OpenedGroupBundle(this.entry, this.joined, this.result, {this.builtAt});
+  const OpenedGroupBundle(
+    this.entry,
+    this.joined,
+    this.result, {
+    this.builtAt,
+    this.fromCommenter = false,
+  });
   final VaultEntry entry;
+
+  /// Whether who sent it only comments.
+  final bool fromCommenter;
 
   /// True when an invite started a new space on this device.
   final bool joined;
@@ -263,7 +272,9 @@ class OpenedGroupBundle {
     return [
       '$n ${n == 1 ? 'change' : 'changes'} from $from',
       if (result.kept.isNotEmpty) '${result.kept.length} kept both',
-      if (refused > 0) '$refused not taken: $from can only read',
+      if (refused > 0)
+        '$refused not taken: $from can only '
+            '${fromCommenter ? 'comment' : 'read'}',
     ].join(' · ');
   }
 }
@@ -286,7 +297,14 @@ Future<OpenedGroupBundle> openGroupBundle(
       bytes,
       now: DateTime.now(),
     );
-    return OpenedGroupBundle(entry, false, result);
+    return OpenedGroupBundle(
+      entry,
+      false,
+      result,
+      fromCommenter:
+          (await lastGroupSpace(entry.storage))?.commentsOnly(peek.from) ??
+          false,
+    );
   }
   if (!peek.invite) {
     throw StateError(

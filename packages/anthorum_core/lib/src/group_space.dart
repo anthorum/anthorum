@@ -66,6 +66,7 @@ class GroupMember {
     this.transports = const ['file'],
     this.role = GroupRole.edit,
     this.knowsRoles = false,
+    this.comments = false,
     this.devices = const {},
     this.leftAt = 0,
     this.backAt = 0,
@@ -76,6 +77,11 @@ class GroupMember {
   final String id, name;
   final List<String> transports;
   final GroupRole role;
+
+  /// With [GroupRole.read]: this person also comments. The stored role stays
+  /// `read`, so an app without this mark (it keeps it in [more]) takes nothing
+  /// from them.
+  final bool comments;
 
   /// The names of the person's devices by [groupDeviceId]. Each device writes
   /// its own; when it was last seen stays out of the record, which would change
@@ -99,6 +105,7 @@ class GroupMember {
   GroupMember copyWith({
     GroupRole? role,
     bool? knowsRoles,
+    bool? comments,
     Map<String, String>? devices,
     int? leftAt,
     int? backAt,
@@ -108,6 +115,7 @@ class GroupMember {
     transports: transports,
     role: role ?? this.role,
     knowsRoles: knowsRoles ?? this.knowsRoles,
+    comments: comments ?? this.comments,
     devices: devices ?? this.devices,
     leftAt: leftAt ?? this.leftAt,
     backAt: backAt ?? this.backAt,
@@ -131,6 +139,7 @@ class GroupMember {
       transports: transports.isEmpty ? const ['file'] : transports,
       role: GroupRole.values.asNameMap()[json['role']] ?? GroupRole.edit,
       knowsRoles: json['knowsRoles'] == true,
+      comments: json['comments'] == true,
       devices: {
         if (json['devices'] case final Map<Object?, Object?> devices)
           for (final MapEntry(:key, :value) in devices.entries)
@@ -144,6 +153,7 @@ class GroupMember {
         'transports',
         'role',
         'knowsRoles',
+        'comments',
         'devices',
         'leftAt',
         'backAt',
@@ -163,6 +173,7 @@ class GroupMember {
     'transports': transports,
     if (role != GroupRole.edit) 'role': role.name,
     if (knowsRoles) 'knowsRoles': true,
+    if (comments) 'comments': true,
     if (devices.isNotEmpty) 'devices': devices,
     if (leftAt != 0) 'leftAt': leftAt,
     if (backAt != 0) 'backAt': backAt,
@@ -250,6 +261,16 @@ class GroupSpace {
   bool readsOnly(String? id) =>
       id != null && rolesOn && roleOf(id) == GroupRole.read;
 
+  /// Whether member [id] only reads and comments.
+  bool commentsOnly(String? id) => readsOnly(id) && member(id!)!.comments;
+
+  /// Whether a change [author] makes to [path] is taken: anything from someone
+  /// who edits, from someone who comments only the notes of their own comment
+  /// folder, nothing from someone who reads.
+  bool takesChange(String author, String path) =>
+      !readsOnly(author) ||
+      commentsOnly(author) && isCommentPath(author, path);
+
   /// Whose device [id] ([groupDeviceId]) is.
   GroupMember? personOf(String id) =>
       members.where((m) => m.devices.containsKey(id)).firstOrNull;
@@ -272,7 +293,11 @@ class GroupSpace {
       next.members.length == members.length &&
       members.every((m) {
         final n = next.member(m.id);
-        if (n == null || next.roleOf(m.id) != roleOf(m.id)) return false;
+        if (n == null ||
+            next.roleOf(m.id) != roleOf(m.id) ||
+            n.comments != m.comments) {
+          return false;
+        }
         if (m.id == reader) {
           return n.leftAt >= m.leftAt &&
               n.backAt >= m.backAt &&
@@ -302,6 +327,7 @@ class GroupSpace {
           if (all.member(o.id) case final m?)
             o.copyWith(
               role: m.role,
+              comments: m.comments,
               knowsRoles: m.knowsRoles,
               devices: {...o.devices, ...m.devices, ...o.devices},
               leftAt: m.leftAt,
@@ -354,7 +380,12 @@ class GroupSpace {
 
   /// The owner gives member [id] another [role]. Throws [ArgumentError] for
   /// the owner's own: a space has one owner.
-  GroupSpace withRole(String id, GroupRole role, {required DateTime now}) {
+  GroupSpace withRole(
+    String id,
+    GroupRole role, {
+    required DateTime now,
+    bool comments = false,
+  }) {
     final owner = ownerId;
     if (id == owner || role == GroupRole.owner) {
       throw ArgumentError('The owner of a shared box stays its owner');
@@ -363,7 +394,10 @@ class GroupSpace {
       members: [
         for (final m in members)
           if (m.id == id)
-            m.copyWith(role: role)
+            m.copyWith(
+              role: role,
+              comments: comments && role == GroupRole.read,
+            )
           else if (m.id == owner)
             m.copyWith(role: GroupRole.owner)
           else
@@ -398,6 +432,7 @@ class GroupSpace {
           role: from.rolesAt == 0
               ? GroupRole.edit
               : from.member(m.id)?.role ?? GroupRole.edit,
+          comments: from.rolesAt != 0 && (from.member(m.id)?.comments ?? false),
         ),
     ],
     rolesAt: from.rolesAt,
@@ -451,6 +486,23 @@ class GroupSpace {
     ...more,
   };
 }
+
+/// The folder of the box where the comments of member [memberId] live, one
+/// review note per page. The dot keeps it apart from the folder of a review
+/// that came back as a file.
+String commentFolder(String memberId) =>
+    'notes/reviews/from-$memberId.comments';
+
+/// Whether [path] is a note right inside [commentFolder] of [memberId]. Only
+/// the plain names the app writes: no subfolder, no other spelling.
+bool isCommentPath(String memberId, String path) {
+  final folder = '${commentFolder(memberId)}/';
+  return _id.hasMatch(memberId) &&
+      path.startsWith(folder) &&
+      _commentNote.hasMatch(path.substring(folder.length));
+}
+
+final _commentNote = RegExp(r'^[a-z0-9][a-z0-9._-]*\.typ$');
 
 /// The group record of [storage], or null when it is not a group space.
 Future<GroupSpace?> readGroupSpace(VaultStorage storage) async {
@@ -900,7 +952,13 @@ Future<GroupApplyResult> _applyBundle(
   for (final c in changes) {
     final reads = space.readsOnly(c.author);
     // Not marked as seen: it counts once its author may edit.
-    if (c.path != groupSpacePath && reads) {
+    if (c.path != groupSpacePath && !space.takesChange(c.author, c.path)) {
+      // A commenter's file also holds pages a sync brought them, unchanged.
+      if (space.commentsOnly(c.author) &&
+          await storage.exists(c.path) &&
+          _digest(await storage.readBytes(c.path)) == c.digest) {
+        continue;
+      }
       refused.add(c.path);
       continue;
     }
@@ -1417,22 +1475,25 @@ Future<void> endGroupSpace(
   });
 }
 
-/// Lets member [id] edit the space or only read it. Only for its owner: throws
-/// [StateError] for anyone else.
+/// Lets member [id] edit the space or only read it, with [comments] read and
+/// comment. Only for its owner: throws [StateError] for anyone else.
 Future<void> setGroupRole(
   VaultStorage storage,
   String id,
   GroupRole role, {
   required DateTime now,
+  bool comments = false,
 }) async {
   final me = await readGroupMe(storage);
   await _change(storage, (space) {
     if (me == null || space.ownerId != me) {
       throw StateError('Only the owner of ${space.name} chooses who edits');
     }
-    return space.roleOf(id) == role
+    return space.roleOf(id) == role &&
+            (space.member(id)?.comments ?? false) ==
+                (comments && role == GroupRole.read)
         ? space
-        : space.withRole(id, role, now: now);
+        : space.withRole(id, role, now: now, comments: comments);
   });
 }
 

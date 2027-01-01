@@ -970,6 +970,10 @@ class _HomeHost
   Future<void> showAddPage(VaultEntry entry) => _s._vaultPage.add.show(entry);
 
   @override
+  Future<void> showPerson(VaultEntry entry, String personId) =>
+      _s._vaultPage.add.showPerson(entry, personId);
+
+  @override
   Future<void> showDevicesFor(String vaultId) =>
       _s._p2p.showDevicesFor(vaultId);
 
@@ -994,10 +998,6 @@ class _HomeHost
 
   @override
   Future<void> settleKeptCopy(GroupCopy copy) => _s._group.settleCopy(copy);
-
-  @override
-  Future<void> setGroupPersonRole(GroupMember person, GroupRole role) =>
-      _s._group.setRole(person, role);
 
   @override
   ({SyncActions actions, Future<SyncOverview> Function() load}) syncPages(

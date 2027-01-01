@@ -76,12 +76,27 @@ class DeviceLink {
 
 /// Another person in a box, as the dashboard shows them.
 class BoxPerson {
-  const BoxPerson({required this.name, required this.reads, this.lastSeen});
+  const BoxPerson({
+    required this.id,
+    required this.name,
+    required this.reads,
+    this.comments = false,
+    this.owner = false,
+    this.lastSeen,
+  });
 
+  /// Their place on the box's list.
+  final String id;
   final String name;
+
+  /// The box is theirs.
+  final bool owner;
 
   /// They only read; otherwise they can edit.
   final bool reads;
+
+  /// They [reads], and write comments too.
+  final bool comments;
 
   /// The last sync with one of their devices, or the last file from them.
   final DateTime? lastSeen;
@@ -148,7 +163,11 @@ class OverviewVault {
     this.deviceIds = const [],
     this.people = const [],
     this.keeper,
+    this.comments = false,
   });
+
+  /// This person, who changes no page of it, writes comments.
+  final bool comments;
 
   /// The other people in it.
   final List<BoxPerson> people;
@@ -333,8 +352,11 @@ class SyncOverview {
             ?peer.lastSyncAt,
       ]..sort();
       return BoxPerson(
+        id: member.id,
         name: member.name,
+        owner: member.id == box.group!.ownerId,
         reads: box.group!.readsOnly(member.id),
+        comments: box.group!.commentsOnly(member.id),
         lastSeen: times.lastOrNull,
       );
     }
@@ -391,6 +413,7 @@ class SyncOverview {
               if (!member.left) person(box!, member),
           ],
           keeper: keeper(box),
+          comments: box?.group?.commentsOnly(box.me) ?? false,
           deviceIds: {
             for (final peer in vault.peers) peer.nodeId,
             for (final peer in vault.shareRecipients) peer.nodeId,

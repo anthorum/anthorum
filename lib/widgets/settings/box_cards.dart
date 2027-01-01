@@ -45,9 +45,8 @@ String boxState(
 }) {
   final keeper = vault.keeper;
   if (keeper != null) {
-    return keeper.isEmpty
-        ? 'You can only read it'
-        : 'From $keeper · you can only read it';
+    final may = vault.comments ? 'can comment' : 'can only read it';
+    return keeper.isEmpty ? 'You $may' : 'From $keeper · you $may';
   }
   if (vault.paused) return 'Paused';
   final running = activity?.running[vault.name];
@@ -138,6 +137,7 @@ class BoxCard extends StatelessWidget {
     required this.online,
     required this.onOpen,
     this.onAdd,
+    this.onPerson,
     this.activity,
   });
 
@@ -153,6 +153,9 @@ class BoxCard extends StatelessWidget {
 
   /// Opens the box's Add page; without one the add row opens its page.
   final VoidCallback? onAdd;
+
+  /// Opens the sheet of one person, by their place on the box's list.
+  final ValueChanged<String>? onPerson;
 
   String _onDevice(OverviewDevice device, DeviceLink link) => [
     deviceSeen(device, online[device.nodeId]),
@@ -222,6 +225,10 @@ class BoxCard extends StatelessWidget {
             subtitle: [
               if (person.name == keeper)
                 'keeps it'
+              else if (person.owner)
+                'owner'
+              else if (person.comments)
+                'can comment'
               else if (person.reads)
                 'reads'
               else
@@ -231,6 +238,7 @@ class BoxCard extends StatelessWidget {
               else
                 'not seen yet',
             ].join(' · '),
+            onTap: onPerson == null ? null : () => onPerson!(person.id),
           ),
         if (vault.people.isEmpty && keeper == null)
           const AppTile(

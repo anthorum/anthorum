@@ -5,16 +5,14 @@ import 'dart:io';
 import 'package:anthorum_core/anthorum_core.dart'
     show
         GroupCopy,
-        GroupMember,
-        GroupRole,
         GroupSpace,
         groupCopies,
         groupLastSentPath,
         groupSeen,
+        isCommentPath,
         pendingGroupChanges,
         readGroupMe,
-        readGroupSpace,
-        setGroupRole;
+        readGroupSpace;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:anthorum_ui/date_format.dart' show syncAgo;
@@ -30,7 +28,6 @@ import '../share_spaces.dart';
 import '../nextcloud_sync.dart' show isNextcloudManagedVault;
 import '../sync_notices.dart';
 import '../sync_status.dart';
-import '../vault.dart' show Vault;
 import '../vault_facts.dart';
 import '../vault_p2p.dart';
 import '../vault_registry.dart';
@@ -61,8 +58,6 @@ abstract interface class VaultPageHost implements AddToBoxHost {
   Future<void> sendGroupChanges(GroupSpace space, GroupFile file);
 
   Future<void> settleKeptCopy(GroupCopy copy);
-
-  Future<void> setGroupPersonRole(GroupMember person, GroupRole role);
 }
 
 /// What a vault's page shows, as read just now.
@@ -158,10 +153,15 @@ class VaultPageFlow extends HomeFlow<VaultPageHost> {
       pending: group == null || me == null
           ? 0
           : (await pendingGroupChanges(
-              storage,
-              memberId: me,
-              now: DateTime.now(),
-            )).length,
+                  storage,
+                  memberId: me,
+                  now: DateTime.now(),
+                ))
+                // Of who only comments, nothing but their comments is taken.
+                .where(
+                  (c) => !group.commentsOnly(me) || isCommentPath(me, c.path),
+                )
+                .length,
       sentBefore: group != null && await storage.exists(groupLastSentPath),
       copies: group == null ? const <GroupCopy>[] : await groupCopies(storage),
     );
@@ -275,16 +275,8 @@ class VaultPageFlow extends HomeFlow<VaultPageHost> {
           : () => unawaited(
               run('delete ${entry.name}', () => home.deleteVault(entry)),
             ),
-      setRole: (person, role) => unawaited(
-        run('choose who edits', () async {
-          if (_isOpen(entry)) return home.setGroupPersonRole(person, role);
-          await setGroupRole(
-            Vault.withStorage(entry.storage).markedStorage,
-            person.id,
-            role,
-            now: DateTime.now(),
-          );
-        }),
+      openPerson: (person) => unawaited(
+        run('show ${person.name}', () => add.showPerson(entry, person.id)),
       ),
       sendFile: group == null
           ? null

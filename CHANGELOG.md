@@ -5,6 +5,11 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Changed
+
+- Tap a person in a box card or on the box's page to see their right and, for the owner of the box, change it: **Can edit**, **Can comment** or **Reads only**. It works on a box that is not open. It replaces the "can edit" switch.
+- A third right in a shared box, **Can comment**: the person reads every page, highlights and comments, and no page changes through them. Their comments reach the others as a file (**Send changes** on the box's page), not yet by a sync between devices. A device with an older version treats them as someone who only reads.
+
 ## 0.55.0+244
 
 In short: a vault is now called a box, and one screen shows all boxes and devices, with one Add page for a device or a person. You choose when to sync for Wi-Fi, mobile data and roaming. "Synced" means that the other device confirmed it, and a big sync asks before it deletes. Search finds the page for a whole question. About a hundred faults are repaired.

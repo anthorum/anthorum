@@ -208,6 +208,9 @@
     "PairConfirmSheet": [
       "pair_confirm_sheet"
     ],
+    "PersonSheet": [
+      "person_sheet"
+    ],
     "PickLinkTargetSheet": [
       "pick_link_target_sheet"
     ],

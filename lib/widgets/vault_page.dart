@@ -1,7 +1,7 @@
 // Feature: vaults
 // Surface: moreVaults
 import 'package:anthorum_core/anthorum_core.dart'
-    show GroupCopy, GroupMember, GroupRole, groupDeviceId;
+    show GroupCopy, GroupMember, groupDeviceId;
 import 'package:anthorum_ui/date_format.dart' show syncAgo;
 import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_ui/ds/app_section.dart';
@@ -26,7 +26,7 @@ class VaultPageActions {
     this.moveToAppStorage,
     this.disconnect,
     this.remove,
-    this.setRole,
+    this.openPerson,
     this.sendFile,
     this.settleCopy,
     this.sendPages,
@@ -41,7 +41,7 @@ class VaultPageActions {
   /// Leaves a shared vault, deletes it for everyone or deletes the own one.
   final VoidCallback? remove;
   final ValueChanged<PeerEntry>? openDevice;
-  final void Function(GroupMember person, GroupRole role)? setRole;
+  final ValueChanged<GroupMember>? openPerson;
   final ValueChanged<GroupFile>? sendFile;
   final ValueChanged<GroupCopy>? settleCopy;
 }
@@ -92,6 +92,7 @@ class VaultPage extends StatelessWidget {
       facts.me != null &&
       facts.me == facts.group!.ownerId;
   bool get _readsOnly => facts.group?.readsOnly(facts.me) ?? false;
+  bool get _comments => facts.group?.commentsOnly(facts.me) ?? false;
 
   /// The line under [person]: their part, their devices and when this device
   /// last had something from them.
@@ -108,6 +109,8 @@ class VaultPage extends StatelessWidget {
     final line = [
       if (person.id == group.ownerId)
         'Owner'
+      else if (group.commentsOnly(person.id))
+        'Can comment'
       else if (group.readsOnly(person.id))
         'Can only read'
       else
@@ -120,28 +123,16 @@ class VaultPage extends StatelessWidget {
     return line;
   }
 
-  Widget _person(GroupMember person) => AppTile(
-    icon: Icons.person_outline,
-    title: person.id == facts.me ? '${person.name} (you)' : person.name,
-    subtitle: _about(person),
-    trailing:
-        actions.setRole != null &&
-            _mine &&
-            facts.group!.rolesOn &&
-            !person.left &&
-            person.id != facts.me
-        ? Semantics(
-            label: '${person.name} can edit',
-            child: Switch(
-              value: !facts.group!.readsOnly(person.id),
-              onChanged: (edits) => actions.setRole!(
-                person,
-                edits ? GroupRole.edit : GroupRole.read,
-              ),
-            ),
-          )
-        : null,
-  );
+  Widget _person(GroupMember person) {
+    final open = person.left ? null : actions.openPerson;
+    return AppTile(
+      icon: Icons.person_outline,
+      title: person.id == facts.me ? '${person.name} (you)' : person.name,
+      subtitle: _about(person),
+      chevron: open != null,
+      onTap: open == null ? null : () => open(person),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -152,9 +143,13 @@ class VaultPage extends StatelessWidget {
       for (final peer in facts.entry.peers) groupDeviceId(peer.nodeId),
     };
     // Someone gets the changes as a file: no device of theirs is connected.
-    final byFile = facts.others.any(
-      (person) => !person.devices.keys.any(connected.contains),
-    );
+    // Comments never go over a direct sync: they always go as a file.
+    final byFile =
+        _comments ||
+        facts.others.any(
+          (person) => !person.devices.keys.any(connected.contains),
+        );
+    final sends = byFile && (!_readsOnly || _comments);
     return Scaffold(
       appBar: AppBar(title: Text(facts.entry.name)),
       body: ListView(
@@ -179,9 +174,11 @@ class VaultPage extends StatelessWidget {
             divider: false,
             children: [
               if (_readsOnly)
-                const AppTile(
+                AppTile(
                   icon: AppIcons.edit,
-                  title: 'You can read this box',
+                  title: _comments
+                      ? 'You can comment on this box'
+                      : 'You can read this box',
                   subtitle: 'You can’t change its pages',
                 ),
               if (share != null)
@@ -216,16 +213,16 @@ class VaultPage extends StatelessWidget {
                       : 'Get the newest, or send something back',
                   onTap: actions.sendPages,
                 ),
-              if (byFile && !_readsOnly && pending > 0)
+              if (sends && pending > 0)
                 AppTile(
                   icon: Icons.upload_file_outlined,
                   title: 'Send changes',
                   subtitle:
                       '${pending == 1 ? '1 change' : '$pending changes'}, as '
-                      'a file for who is not connected',
+                      'a file for ${_comments ? 'those who edit' : 'who is not connected'}',
                   onTap: () => actions.sendFile?.call(GroupFile.changes),
                 ),
-              if (byFile && !_readsOnly && sentBefore)
+              if (sends && sentBefore)
                 AppTile(
                   icon: Icons.history,
                   title: 'Send last changes again',

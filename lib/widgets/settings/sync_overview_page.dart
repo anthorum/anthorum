@@ -51,6 +51,7 @@ class SyncOverviewPage extends StatefulWidget {
     this.attention,
     this.onVault,
     this.onAdd,
+    this.onPerson,
   });
 
   /// Starts on the Boxes view.
@@ -62,6 +63,9 @@ class SyncOverviewPage extends StatefulWidget {
   /// Opens the Add page of a box, from its card and from Give it a box; null
   /// opens the box's page, and Give it a box offers the picked box at once.
   final Future<void> Function(String vaultId)? onAdd;
+
+  /// Opens the sheet of one person on a box card.
+  final Future<void> Function(String vaultId, String personId)? onPerson;
 
   final Future<SyncOverview> Function() load;
   final SyncActions actions;
@@ -259,6 +263,11 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
     if (mounted) await _reload();
   }
 
+  Future<void> _showPerson(String vaultId, String personId) async {
+    await widget.onPerson!(vaultId, personId);
+    if (mounted) await _reload();
+  }
+
   /// Picks a box for [device], then opens its Add page.
   Future<void> _pickBox(SyncOverview data, OverviewDevice device) async {
     final id = await pickBoxFor(context, data, device);
@@ -415,6 +424,9 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
           onAdd: widget.onAdd == null
               ? null
               : () => unawaited(_addTo(vault.id)),
+          onPerson: widget.onPerson == null
+              ? null
+              : (person) => unawaited(_showPerson(vault.id, person)),
         ),
     ];
     final deviceCards = _deviceCards(data, devices, activity);
