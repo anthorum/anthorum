@@ -8,6 +8,9 @@
     "AddPersonDialog": [
       "add_person_dialog"
     ],
+    "AddToBoxPage": [
+      "add_to_box_page"
+    ],
     "AddToNoteSheet": [
       "add_to_note_sheet",
       "add_to_note_popover"
@@ -389,6 +392,7 @@
     "PropertyField": "design-system component (lib/ds), opens a picker dialog",
     "SettingsPage": "design-system shell every Settings page uses, not a screen",
     "TableHost": "controller host around DatabaseScreen, draws nothing of its own",
+    "_AddRoute": "loads AddToBoxPage, which is framed",
     "_ProgressDialog": "progress only: it closes by itself when the work ends",
     "_VaultRoute": "loads VaultPage, which is framed"
   },

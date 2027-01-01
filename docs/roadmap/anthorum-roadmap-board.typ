@@ -2724,7 +2724,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "BD.3",
   text: "One Add page for every box and device: a device of mine (a known one with a tap, a new one with a code), a...",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "now"),
 )

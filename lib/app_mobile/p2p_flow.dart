@@ -53,6 +53,8 @@ import 'home_flow.dart';
 abstract interface class P2pHost implements HomeHost {
   Future<void> lookGroupEnded();
 
+  Future<void> showAddPage(VaultEntry entry);
+
   int get controllerRevision;
 
   set controllerRevision(int value);
@@ -119,6 +121,10 @@ class P2pFlow extends HomeFlow<P2pHost> {
   final _p2pClosed = <String, P2pService>{};
 
   Timer? _p2pClosedTimer;
+
+  /// The closed box whose pairing page is open: its service stays up even
+  /// while it has no device yet.
+  String? _p2pPairing;
 
   /// The syncs of closed vaults that still run.
   final _closedSyncs = <String, Future<bool>>{};
@@ -242,12 +248,16 @@ class P2pFlow extends HomeFlow<P2pHost> {
   /// Returns the names of those that did not sync since [at].
   Future<List<String>> tellPeers(
     DateTime at, {
+    String? vaultId,
     Duration limit = const Duration(seconds: 12),
   }) async {
-    final service = p2pService;
+    final service = vaultId == null ? p2pService : _p2pClosed[vaultId];
     // Direct sync is off or did not start: none of them hears it now.
     if (service == null) {
-      return [for (final p in vaultRegistry?.active.peers ?? const []) p.name];
+      final entry = vaultId == null
+          ? vaultRegistry?.active
+          : vaultRegistry?.entries.where((e) => e.id == vaultId).firstOrNull;
+      return [for (final p in entry?.peers ?? const <PeerEntry>[]) p.name];
     }
     List<String> waiting() => [
       for (final peer in service.peers())
@@ -374,6 +384,43 @@ class P2pFlow extends HomeFlow<P2pHost> {
     if (await home.openVaultForCode(other)) await showDevices(code: other);
   }
 
+  /// The pairing page of a box that stays closed; of the open one, its Share
+  /// page.
+  Future<void> showDevicesFor(String vaultId) async {
+    final registry = vaultRegistry;
+    if (registry == null) return;
+    if (vaultId == registry.activeId) return showDevices();
+    final entry = registry.entries.where((e) => e.id == vaultId).firstOrNull;
+    if (entry == null) return;
+    PairingCode? other;
+    _p2pPairing = vaultId;
+    try {
+      await syncClosedP2p();
+      final service = _p2pClosed[vaultId];
+      if (!context.mounted) return;
+      if (service == null) {
+        showSnack(context, P2pNode.instance.unavailable ?? _noSync);
+        return;
+      }
+      other = await Navigator.of(context).push<PairingCode>(
+        MaterialPageRoute(
+          builder: (_) => DevicesPage(
+            service: service,
+            vaultName: entry.name,
+            peerErrors: _p2pClosedErrors[vaultId] ?? const {},
+          ),
+        ),
+      );
+      await service.pairingEnds;
+    } finally {
+      // Keeps the service only if the box has a device now.
+      _p2pPairing = null;
+      await syncClosedP2p();
+    }
+    if (other == null || !context.mounted) return;
+    if (await home.openVaultForCode(other)) await showDevices(code: other);
+  }
+
   /// Every box and paired device on one screen: Settings > Devices opens its
   /// Devices view, the list of boxes its Boxes view.
   Future<void> showSyncOverview({bool boxes = false}) async {
@@ -414,6 +461,12 @@ class P2pFlow extends HomeFlow<P2pHost> {
                 .where((e) => e.id == vaultId)
                 .firstOrNull;
             if (entry != null) await home.showVaultPage(entry);
+          },
+          onAdd: (vaultId) async {
+            final entry = registry.entries
+                .where((e) => e.id == vaultId)
+                .firstOrNull;
+            if (entry != null) await home.showAddPage(entry);
           },
         ),
       ),
@@ -786,8 +839,10 @@ class P2pFlow extends HomeFlow<P2pHost> {
       for (final entry in registry.entries)
         if (entry.id != registry.activeId &&
             entry.shareSource == null &&
-            !registry.pausedVaults.contains(entry.id) &&
-            (entry.peers.isNotEmpty || entry.shareRecipients.isNotEmpty))
+            (entry.id == _p2pPairing ||
+                !registry.pausedVaults.contains(entry.id) &&
+                    (entry.peers.isNotEmpty ||
+                        entry.shareRecipients.isNotEmpty)))
           entry.id: entry,
     };
     for (final id in _p2pClosed.keys.toList()) {

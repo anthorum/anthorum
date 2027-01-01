@@ -2,6 +2,8 @@
 # `build.py audit --queue`; emptied by `build.py all --save` on the Mac.
 add_person_dialog_dark.json	missing
 add_person_dialog_light.json	missing
+add_to_box_page_dark.json	missing
+add_to_box_page_light.json	missing
 share_with_sheet_dark.json	stale
 share_with_sheet_light.json	stale
 sync_backup_sheet_dark.json	missing

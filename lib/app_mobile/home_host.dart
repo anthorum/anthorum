@@ -564,9 +564,6 @@ class _HomeHost
   Future<void> shareWithSomeone() => _s._sharePlace();
 
   @override
-  Future<void> addPerson() => _s._addPerson();
-
-  @override
   Future<void>? get assetLoadFuture => _s._assetLoadFuture;
 
   @override
@@ -967,6 +964,13 @@ class _HomeHost
       _s._vaultPage.showVaultPage(entry);
 
   @override
+  Future<void> showAddPage(VaultEntry entry) => _s._vaultPage.add.show(entry);
+
+  @override
+  Future<void> showDevicesFor(String vaultId) =>
+      _s._p2p.showDevicesFor(vaultId);
+
+  @override
   Future<void> forgetVault(VaultEntry entry) => _s._vaults.forgetVault(entry);
 
   @override
@@ -977,8 +981,8 @@ class _HomeHost
       _s._vaults.moveVaultToAppStorage(entry);
 
   @override
-  Future<void> endGroup(GroupSpace space, String me) =>
-      _s._group.end(space, me);
+  Future<void> endGroup(GroupSpace space, String me, VaultEntry box) =>
+      _s._group.end(space, me, box);
 
   @override
   Future<void> sendGroupChanges(GroupSpace space, GroupFile file) =>
@@ -1017,7 +1021,8 @@ class _HomeHost
   Future<void> settleProjectMoves() => _s._projectVaults.settle();
 
   @override
-  Future<List<String>> tellPeers(DateTime at) => _s._p2p.tellPeers(at);
+  Future<List<String>> tellPeers(DateTime at, [String? vaultId]) =>
+      _s._p2p.tellPeers(at, vaultId: vaultId);
 
   @override
   Future<void> stopP2p() => _s._p2p.stopP2p();

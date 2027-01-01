@@ -15,7 +15,9 @@ import 'package:anthorum_ui/date_format.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/remove_asks.dart';
+import 'package:anthorum/widgets/add_to_box_page.dart';
 import 'package:anthorum/widgets/settings/sync_overview_page.dart';
+import 'package:anthorum_core/anthorum_core.dart' show GroupMember;
 
 import '../support/fake_bluetooth.dart';
 import 'support/frame_digest.dart';
@@ -576,6 +578,43 @@ void main() {
       );
       await tester.pumpAndSettle();
       _check(tester, 'sync_give_vault_sheet', brightness);
+    });
+
+    testWidgets('add_to_box_page ${brightness.name} frame', (tester) async {
+      await _phone(tester);
+      final data = overview();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: anthorumTheme(brightness),
+          home: AddToBoxPage(
+            choices: AddChoices(
+              name: 'Thesis',
+              where: 'Only on this phone',
+              devices: [
+                OverviewDevice(
+                  nodeId: 'tablet',
+                  name: 'Old tablet',
+                  tags: const [],
+                  links: data.devices.first.links,
+                  missing: const [],
+                ),
+              ],
+              people: const [
+                KnownPerson(
+                  member: GroupMember(id: 'marco', name: 'Marco'),
+                  nodeIds: ['marco'],
+                ),
+              ],
+            ),
+            onDevice: (_) {},
+            onNewDevice: () {},
+            onPerson: (_, _) {},
+            onNewPerson: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      _check(tester, 'add_to_box_page', brightness);
     });
 
     testWidgets('sync_backup_sheet ${brightness.name} frame', (tester) async {

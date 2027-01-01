@@ -137,6 +137,7 @@ class BoxCard extends StatelessWidget {
     required this.data,
     required this.online,
     required this.onOpen,
+    this.onAdd,
     this.activity,
   });
 
@@ -147,8 +148,11 @@ class BoxCard extends StatelessWidget {
   final Map<String, String> online;
   final SyncActivityState? activity;
 
-  /// Opens the box's page: from the header and from the add row.
+  /// Opens the box's page, from the header.
   final VoidCallback onOpen;
+
+  /// Opens the box's Add page; without one the add row opens its page.
+  final VoidCallback? onAdd;
 
   String _onDevice(OverviewDevice device, DeviceLink link) => [
     deviceSeen(device, online[device.nodeId]),
@@ -241,7 +245,7 @@ class BoxCard extends StatelessWidget {
           title: keeper == null
               ? 'Add a device or a person'
               : 'Add a device of mine',
-          onTap: onOpen,
+          onTap: onAdd ?? onOpen,
         ),
       ],
     );

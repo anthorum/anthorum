@@ -49,6 +49,7 @@ class SyncOverviewPage extends StatefulWidget {
     this.thisDevice,
     this.attention,
     this.onVault,
+    this.onAdd,
   });
 
   /// Starts on the Boxes view.
@@ -56,6 +57,10 @@ class SyncOverviewPage extends StatefulWidget {
 
   /// Opens the page of a box card; null opens its files and sync page.
   final Future<void> Function(String vaultId)? onVault;
+
+  /// Opens the Add page of a box, from its card and from Give it a box; null
+  /// opens the box's page, and Give it a box offers the picked box at once.
+  final Future<void> Function(String vaultId)? onAdd;
 
   final Future<SyncOverview> Function() load;
   final SyncActions actions;
@@ -241,6 +246,26 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
     await _reload();
   }
 
+  Future<void> _addTo(String vaultId) async {
+    await widget.onAdd!(vaultId);
+    if (mounted) await _reload();
+  }
+
+  /// Picks a box for [device], then opens its Add page.
+  Future<void> _pickBox(SyncOverview data, OverviewDevice device) async {
+    final id = await showAppSheet<String>(
+      context,
+      isScrollControlled: true,
+      builder: (_) => GiveVaultSheet(
+        data: data,
+        targets: [device],
+        title: 'Give a box to ${device.name}',
+        everyone: 'It has this one',
+      ),
+    );
+    if (id != null && mounted) await _addTo(id);
+  }
+
   Future<void> _backUp(List<OverviewVault> boxes) async {
     final id = await showAppSheet<String>(
       context,
@@ -388,6 +413,9 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
           online: _online,
           activity: activity,
           onOpen: () => unawaited(_openVault(vault)),
+          onAdd: widget.onAdd == null
+              ? null
+              : () => unawaited(_addTo(vault.id)),
         ),
     ];
     final deviceCards = _deviceCards(data, devices, activity);
@@ -597,6 +625,8 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
                   device.paused ||
                   !device.links.any((link) => link.kind == DeviceLinkKind.sync)
               ? null
+              : widget.onAdd != null
+              ? () => unawaited(_pickBox(data, device))
               : () => unawaited(
                   _give(
                     data,
