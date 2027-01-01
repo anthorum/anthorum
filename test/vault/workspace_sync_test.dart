@@ -14,6 +14,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         groupSpacePath,
         setGroupRole,
         writeGroupMe;
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:drift/native.dart';
 import 'package:anthorum/database/anthorum_database.dart';
@@ -26,6 +27,7 @@ import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_lock.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum_ui/vault_storage.dart';
+import 'package:anthorum/sync_when.dart';
 import 'package:anthorum/workspace_controller.dart';
 import '../support/memory_vault.dart';
 import '../support/scan_inspector.dart';
@@ -1091,6 +1093,43 @@ void main() {
       canSkipPoll(dirty: false, lastEtag: '"same"', currentEtag: null),
       isFalse,
     );
+  });
+
+  test('while sync waits only a person starts one', () async {
+    final previousOverrides = HttpOverrides.current;
+    HttpOverrides.global = null;
+    addTearDown(() => HttpOverrides.global = previousOverrides);
+    final server = await GatedWebDavServer.start();
+    addTearDown(() => server.server.close(force: true));
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    SyncWhen.instance
+      ..start(paces: const {'wifi': 'asked'})
+      ..stop();
+    addTearDown(
+      () => SyncWhen.instance
+        ..start(paces: const {})
+        ..stop(),
+    );
+    final controller = WorkspaceController(
+      taskScheduler: TaskScheduler(),
+      inspector: ScanInspector(),
+      reconcileTasks: (_) async {},
+    );
+    addTearDown(controller.dispose);
+    await controller.openVault(
+      const VaultEntry(id: 'local', name: 'Local box', path: '/not-used'),
+      storage: MemoryVault(),
+    );
+    await waitUntil(() => controller.index != null);
+    controller.cloud = server.config;
+    await controller.pollTick();
+    for (final trigger in ['autosave', 'note-close', 'background', 'startup']) {
+      expect(await controller.syncNow(trigger: trigger), isFalse);
+    }
+    expect(server.propfinds, 0);
+    await controller.syncNow();
+    expect(server.propfinds, greaterThan(0));
   });
 
   test(

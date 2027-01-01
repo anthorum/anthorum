@@ -85,6 +85,7 @@ void main() {
   late List<bool> bigFiles;
   Future<void> Function()? onSavePeers;
   final paused = <String>{};
+  var held = false;
 
   PeerEntry peer(String id) =>
       PeerEntry(nodeId: id, name: 'Device $id', pairedAt: DateTime.utc(2026));
@@ -105,6 +106,7 @@ void main() {
     bigFiles = [];
     onSavePeers = null;
     paused.clear();
+    held = false;
     service = P2pService(
       vaultId: 'v1',
       vault: vault,
@@ -205,6 +207,7 @@ void main() {
         return true;
       },
       isPaused: paused.contains,
+      isHeld: () => held,
       onConnected: (id) async => paused.remove(id),
       node: node,
       pairNative:
@@ -291,6 +294,26 @@ void main() {
       const PairedPeer(nodeId: 'c', name: 'Tablet', code: 'mine'),
     );
     expect(paused, isEmpty);
+  });
+
+  test('while sync waits nobody is let in and nothing goes out, and then the '
+      'other device is asked', () async {
+    final asked = await other((_) => true);
+    final scanner = await scanning();
+    peers = [peer('b')];
+    held = true;
+    expect(scanner.allowedPeers, isEmpty);
+    await scanner.syncAll(ask: true);
+    expect(await scanner.syncWith('b'), isFalse);
+    expect(asked, isEmpty);
+    expect(synced, isEmpty);
+    // Not a pause: the person set none.
+    expect(scanner.paused('b'), isFalse);
+
+    held = false;
+    expect(scanner.allowedPeers, ['b']);
+    await scanner.syncAll(ask: true);
+    expect(asked.isNotEmpty || synced.isNotEmpty, isTrue);
   });
 
   test('a sync that did not start says why', () async {

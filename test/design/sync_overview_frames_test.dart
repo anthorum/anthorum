@@ -10,6 +10,7 @@ import 'package:anthorum/p2p/peer_entry.dart';
 import 'package:anthorum/p2p/sync_attention.dart';
 import 'package:anthorum/p2p/sync_overview.dart';
 import 'package:anthorum/sync_notices.dart';
+import 'package:anthorum/sync_when.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum_ui/date_format.dart';
 import 'package:anthorum_ui/ds/constants.dart';
@@ -125,12 +126,21 @@ Future<BluetoothSync> _bluetooth() async {
   return bluetooth;
 }
 
+SyncWhen _when() => SyncWhen()
+  ..start(
+    paces: const {'mobile': 'halfHour', 'roaming': 'day'},
+    lastAt: DateTime.now(),
+  )
+  ..stop();
+
 SyncActions _actions({
   BluetoothSync? bluetooth,
+  SyncWhen? when,
   List<(String, List<String>)>? given,
   List<String>? log,
 }) => SyncActions(
   bluetooth: bluetooth,
+  when: when,
   setTags: (id, tags) async => log?.add('tags $id ${tags.join(',')}'),
   addDevice: () async => log?.add('add'),
   syncNow: (_) async => null,
@@ -344,14 +354,38 @@ void main() {
   for (final brightness in Brightness.values) {
     testWidgets('sync_overview_page ${brightness.name} frame', (tester) async {
       await _phone(tester, height: 2400);
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SyncWhen.channel,
+        (_) async => 'wifi',
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SyncWhen.channel,
+          null,
+        ),
+      );
+      final when = _when();
+      await when.follow();
       await tester.pumpWidget(
         _dashboard(
           brightness,
-          actions: _actions(bluetooth: await _bluetooth()),
+          actions: _actions(bluetooth: await _bluetooth(), when: when),
         ),
       );
       await tester.pumpAndSettle();
       _check(tester, 'sync_overview_page', brightness);
+
+      await tester.tap(find.text('When to sync'));
+      await tester.pumpAndSettle();
+      _check(tester, 'sync_when_sheet', brightness);
+      await tester.tap(find.byKey(const ValueKey('sync-when-roaming')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Only when I ask').last);
+      await tester.pumpAndSettle();
+      expect(when.paceOf(SyncNet.roaming), SyncPace.asked);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Roaming: only when I ask'), findsOneWidget);
 
       // The tag filter keeps the family devices and the vaults they get.
       await tester.tap(find.text('family · 1'));

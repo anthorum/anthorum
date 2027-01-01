@@ -22,6 +22,7 @@ import 'bluetooth_tiles.dart';
 import 'box_cards.dart';
 import 'sync_detail_pages.dart';
 import 'sync_parts.dart';
+import 'sync_when_sheet.dart';
 
 export '../../p2p/sync_record.dart' show SyncRecordSize;
 export 'box_cards.dart';
@@ -107,6 +108,7 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
     super.initState();
     _running = {...?widget.activity?.value.running.keys};
     widget.activity?.addListener(_changed);
+    _actions.when?.addListener(_waitChanged);
     _recheck = Timer.periodic(
       const Duration(seconds: 60),
       (_) => unawaited(_reload(probe: true)),
@@ -120,10 +122,15 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
   @override
   void dispose() {
     widget.activity?.removeListener(_changed);
+    _actions.when?.removeListener(_waitChanged);
     _recheck?.cancel();
     _lifecycle.dispose();
     _latest.dispose();
     super.dispose();
+  }
+
+  void _waitChanged() {
+    if (mounted) setState(() {});
   }
 
   void _changed() {
@@ -417,7 +424,12 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
         padding: const EdgeInsets.all(kSpace16),
         children: [
           SyncActivityCard(
-            headline: syncHeadline(data, activity, needsYou: needs.length),
+            headline: syncHeadline(
+              data,
+              activity,
+              needsYou: needs.length,
+              waits: _actions.when?.waits,
+            ),
             showFailures: !needs.any(
               (item) => item.kind == SyncAttentionKind.failed,
             ),
@@ -549,6 +561,26 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
             bluetooth: _actions.bluetooth,
             names: {for (final d in data.devices) d.nodeId: d.name},
           ),
+          if (_actions.when case final times?)
+            Padding(
+              padding: const EdgeInsets.only(top: kSpace8),
+              child: Card(
+                margin: EdgeInsets.zero,
+                child: AppTile(
+                  icon: Icons.schedule,
+                  title: 'When to sync',
+                  subtitle: times.summary,
+                  chevron: true,
+                  onTap: () => unawaited(
+                    showAppSheet<void>(
+                      context,
+                      isScrollControlled: true,
+                      builder: (_) => SyncWhenSheet(when: times),
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

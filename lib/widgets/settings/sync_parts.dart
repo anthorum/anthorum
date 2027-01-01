@@ -14,6 +14,7 @@ import '../../p2p/sync_attention.dart';
 import '../../p2p/sync_overview.dart';
 import '../../p2p/sync_record.dart';
 import '../../sync_notices.dart';
+import '../../sync_when.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/app_tile.dart';
@@ -45,6 +46,7 @@ class SyncActions {
     this.openFolder,
     this.vaultSize,
     this.skippedNames,
+    this.when,
     BluetoothSync? bluetooth,
   }) : bluetooth = bluetooth ?? BluetoothSync.instance;
 
@@ -97,6 +99,9 @@ class SyncActions {
   /// The files of a vault skipped here for their names.
   final List<String> Function(String vaultId)? skippedNames;
 
+  /// When sync runs by itself; null hides the choice.
+  final SyncWhen? when;
+
   /// Sync over Bluetooth with paired phones nearby.
   final BluetoothSync bluetooth;
 }
@@ -133,6 +138,7 @@ SyncHeadline syncHeadline(
   SyncOverview data,
   SyncActivityState? activity, {
   required int needsYou,
+  String? waits,
 }) {
   SyncHeadline quiet(String title, [IconData icon = AppIcons.syncReady]) =>
       (icon: icon, title: title, tone: SyncTone.quiet);
@@ -149,6 +155,10 @@ SyncHeadline syncHeadline(
       },
       tone: SyncTone.error,
     );
+  }
+  if (waits != null &&
+      data.vaults.any((v) => v.cloud || v.deviceIds.isNotEmpty)) {
+    return quiet(waits, Icons.schedule);
   }
   final waiting = data.filesWaiting();
   if (waiting > 0) {

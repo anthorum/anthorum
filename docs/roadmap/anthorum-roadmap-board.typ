@@ -613,7 +613,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "ID.86",
-  text: "A paired device that no person in the list names yet counts as an editor until its first finished sync",
+  text: "The Sync page of a box does not say that sync waits for Wi-Fi or its time",
   status: "todo",
   tags: ("idea",),
   properties: (column: "later"),
@@ -710,6 +710,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.98",
   text: "A wrapped line of a list starts at the margin in the editor, not under its text (D-007 of the persona...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.99",
+  text: "A paired device that no person in the list names yet counts as an editor until its first finished sync",
   status: "todo",
   tags: ("idea",),
   properties: (column: "later"),
@@ -2658,7 +2666,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "When to sync",
   status: "todo",
   tags: ("g5",),
-  properties: (left: "partly built; left: everything but the pause per device and per vault", column: "later"),
+  properties: (left: "partly built; left: a try on a phone with roaming, pause everything, charging, battery, speed limit, full disk", column: "now"),
 )
 
 #tylog.task(

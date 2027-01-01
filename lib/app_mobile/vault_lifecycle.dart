@@ -17,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:anthorum_ui/anthorum_home.dart';
 import '../battery_mode.dart';
+import '../sync_when.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/dialogs.dart';
@@ -103,6 +104,8 @@ abstract interface class VaultLifecycleHost implements HomeHost {
 
   Future<void> syncClosedP2p();
 
+  void followSyncWhen(VaultRegistry registry);
+
   Future<void> leaveClosedVault(String id);
 
   TaskScheduler get taskScheduler;
@@ -184,6 +187,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
       home.batteryMode?.setting = BatteryModeSetting.parse(
         registry.batteryMode,
       );
+      home.followSyncWhen(registry);
       if (Platform.isAndroid) {
         if (registry.entries.isEmpty) {
           start = await _askStart();
@@ -509,9 +513,9 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
                 when NextcloudSync.isStopped(here.storage)) {
               return;
             }
-            await (entry.shareSource != null
-                ? home.checkLiveShare(quiet: true)
-                : home.startP2p());
+            if (entry.shareSource == null) return home.startP2p();
+            if (SyncWhen.instance.holds(entry.id)) return;
+            await home.checkLiveShare(quiet: true);
           }),
     );
     unawaited(home.askKeepSyncingOnce());

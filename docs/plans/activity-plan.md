@@ -4678,7 +4678,7 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.83 Try the five new role questions (Q1-NOMATCH, Q2-COUNT, Q3-COLOUR, D3-VAGUE, D3-REPEAT) with claude:sonnet on the Mac, so that the review before a release asks them there too (found 2027-01-01)
 - [x] `idea` ID.84 a box whose other people have all left reads Only you but still offers Delete for everyone (found 2027-01-01) (2027-01-01: done: it is deleted like a box of your own)
 - [x] `idea` ID.85 Give a box on the device page and on a tag, and the Share with someone sheet, do not use the new Add page yet (found 2027-01-01) (2027-01-01: done: the device page and the Share with someone sheet open the Add page; a tag still gives a box to all its devices at once, which the Add page of one box cannot)
-- [ ] `idea` ID.86 A paired device that no person in the list names yet counts as an editor until its first finished sync; treat it as a reader without blocking new people from joining (needs a change to pairing; lib/p2p/reader_guard.dart) (found 2027-01-01)
+- [ ] `idea` ID.86 The Sync page of a box does not say that sync waits for Wi-Fi or its time; only the Devices page does (found 2027-01-01)
 - [ ] `idea` ID.87 The Bluetooth mark of a phone is made from its public id only, can be played back by another app, and the phone keeps looking for devices that never answer: make it from a secret of the pair (changes what devices send; BluetoothTag.kt, BluetoothSync.kt) (found 2027-01-01)
 - [ ] `idea` ID.88 Notes the app itself rewrote in bulk are sent before the question of a big sync is asked (lib/nextcloud_sync/sync_run.dart, pushLocal) (found 2027-01-01)
 - [ ] `idea` ID.89 The stop after a half-done deletion is forgotten when the app restarts, so a box that stays closed may sync before it is settled; the kept copy is safe (found 2027-01-01)
@@ -4691,6 +4691,7 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.96 The id of a person comes from the name, so a second person of the same name cannot be added to one box without another name (found 2027-01-01)
 - [ ] `idea` ID.97 Questions for the owner from the audit of 31 December: say "Paired" for a device that is offline; "the others will be told" when no device is reachable; "I have their code" is hidden in a box you only read; news of the owner that comes through a reader is not taken; deleting a detail also deletes a line in the text that differs from it; six lists are not the common list (found 2027-01-01)
 - [ ] `idea` ID.98 A wrapped line of a list starts at the margin in the editor, not under its text (D-007 of the persona round) (found 2027-01-01)
+- [ ] `idea` ID.99 A paired device that no person in the list names yet counts as an editor until its first finished sync; treat it as a reader without blocking new people from joining (needs a change to pairing; lib/p2p/reader_guard.dart) (found 2027-01-01)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 
@@ -4923,7 +4924,7 @@ Owner 2026-12-24: the device dashboard is still not at Syncthing's level; improv
 - [x] `G5` DD.16 Text saved in the same instant in which sync deletes or renames that file away is lost (next version, first of the sync tasks; found by random tests 2026-12-24, seeds 70038 and 70015); done-when: first it is shown whether typing in the app itself can hit it, not only another program; then the text is kept and the random rounds pass with typing at the moment of a delete
 - [ ] `G5` DD.7 Direction per vault and device: both ways, only send, only receive (after RC.1) (2026-12-30: partly built; left: only send or only receive between own devices; a person who only reads a shared vault is refused)
 - [ ] `G5` DD.8 Choose what a device keeps: whole vault, no large files, or picked folders (after RC.1)
-- [ ] `G5` DD.9 When to sync: pause everything, Wi-Fi only, charging, battery, speed limit, full disk (after RC.1) (2026-12-30: partly built; left: everything but the pause per device and per vault)
+- [ ] `G5` DD.9 When to sync: pause everything, Wi-Fi only, charging, battery, speed limit, full disk (after RC.1) (2027-01-01: partly built in PR 951; left: a try on a phone with roaming, pause everything, charging, battery, speed limit, full disk)
 - [ ] `G5` DD.10 Accept vaults from a trusted device without asking, off by default (after RC.1, with SR.7)
 - [ ] `G5` DD.11 Devices tell each other name, app version, free space and vault name (after RC.1) (2026-12-30: partly built; left: app version, free space and the vault name later on; the name of the device is sent)
 - [ ] `G5` DD.12 How this device can be reached: network, internet, relay, Windows firewall hint (after RC.1) (2026-12-30: partly built; left: how this device can be reached and the firewall hint; the way to each other device is shown)

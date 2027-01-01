@@ -68,6 +68,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     this.onUnpaired,
     this.onBigFile,
     this.isPaused,
+    this.isHeld,
     this.onConnected,
     this.reviewCount,
     P2pNode? node,
@@ -128,6 +129,10 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   /// A paused device: not let through the tunnel and not synced with.
   final bool Function(String peerId)? isPaused;
 
+  /// Sync waits for another network or its time (`SyncWhen`): like a pause in
+  /// both directions, or the other device would go on fetching.
+  final bool Function()? isHeld;
+
   /// A person connected [peerId] with a code: an old pause of it ends, which
   /// would stop the sync without a word.
   final Future<void> Function(String peerId)? onConnected;
@@ -139,6 +144,8 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   bool paused(String peerId) => _paused(peerId);
 
   bool _paused(String peerId) => isPaused?.call(peerId) ?? false;
+
+  bool _rests(String peerId) => _paused(peerId) || (isHeld?.call() ?? false);
 
   /// Devices that fetch this vault's live shares (docs/sharing.md); they get
   /// their share packages and nothing else.
@@ -747,9 +754,9 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   /// Node ids allowed to connect: paired devices and share recipients.
   List<String> _allowed() => {
     for (final peer in peers())
-      if (!_paused(peer.nodeId)) peer.nodeId,
+      if (!_rests(peer.nodeId)) peer.nodeId,
     for (final recipient in _recipients())
-      if (!_paused(recipient.nodeId)) recipient.nodeId,
+      if (!_rests(recipient.nodeId)) recipient.nodeId,
   }.toList();
 
   /// Null for a device paired with the vault (it may sync everything), the
@@ -1107,20 +1114,25 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
 
   /// One pass over every paired peer: sync those this device leads, poke the
   /// others when this device has writes they have not seen.
-  /// [patient]: as in [syncWith].
-  Future<void> syncAll({bool patient = false}) async {
+  /// [patient]: as in [syncWith]. [ask] pokes them also without such writes:
+  /// for a device that was closed to them until now.
+  Future<void> syncAll({bool patient = false, bool ask = false}) async {
     if (!running) return;
     for (final peer in peers()) {
-      await _pass(peer.nodeId, patient: patient);
+      await _pass(peer.nodeId, patient: patient, ask: ask);
     }
   }
 
-  Future<void> _pass(String peerId, {bool patient = false}) async {
-    if (_paused(peerId)) return;
+  Future<void> _pass(
+    String peerId, {
+    bool patient = false,
+    bool ask = false,
+  }) async {
+    if (_rests(peerId)) return;
     try {
       if (_leads(peerId)) {
         await syncWith(peerId, patient: patient);
-      } else if (vault.pendingSyncWritesFor(peerId).isNotEmpty) {
+      } else if (ask || vault.pendingSyncWritesFor(peerId).isNotEmpty) {
         final pending = vault.pendingSyncWritesFor(peerId);
         await _keepDeleted();
         if (await _notify(peerId)) {
@@ -1148,7 +1160,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
 
   bool _livePeer(String peerId) =>
       _liveOn &&
-      !_paused(peerId) &&
+      !_rests(peerId) &&
       peers().any((peer) => peer.nodeId == peerId);
 
   /// Opens a live socket to every paired device that has none and is not
@@ -1157,7 +1169,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     for (final peer in peers())
       if (running &&
           _liveOn &&
-          !_paused(peer.nodeId) &&
+          !_rests(peer.nodeId) &&
           !live.connected.contains(peer.nodeId))
         _dial(peer.nodeId, _liveEpoch),
   ]).whenComplete(() => _dialing = null);
@@ -1209,7 +1221,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   /// connect: for who asked for it, and where the next try is minutes away and
   /// would begin with a closed connection again.
   Future<bool> syncWith(String peerId, {bool patient = false}) async {
-    if (_paused(peerId)) return false;
+    if (_rests(peerId)) return false;
     var config = await peerConfig(peerId);
     // A sync against a peer that dropped off the network used to sit for
     // ~49 s on its first request (the loopback port accepts; the tunnel
@@ -1262,8 +1274,9 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     }
     return switch (route) {
       'refused' =>
-        '${peer.name} does not let this device in. If syncing is paused '
-            'there, resume it. If not, connect the two again with a new code.',
+        '${peer.name} does not let this device in now. Syncing may be '
+            'paused there, or wait for Wi-Fi or its time (Settings > Devices '
+            'there). If neither, connect the two again with a new code.',
       'offline' =>
         '${peer.name} can’t be reached. Open Anthorum on both devices, on '
             'one Wi-Fi or with internet.',
