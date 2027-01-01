@@ -4692,6 +4692,9 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.97 Questions for the owner from the audit of 31 December: say "Paired" for a device that is offline; "the others will be told" when no device is reachable; "I have their code" is hidden in a box you only read; news of the owner that comes through a reader is not taken; deleting a detail also deletes a line in the text that differs from it; six lists are not the common list (found 2027-01-01)
 - [ ] `idea` ID.98 A wrapped line of a list starts at the margin in the editor, not under its text (D-007 of the persona round) (found 2027-01-01)
 - [ ] `idea` ID.99 A paired device that no person in the list names yet counts as an editor until its first finished sync; treat it as a reader without blocking new people from joining (needs a change to pairing; lib/p2p/reader_guard.dart) (found 2027-01-01)
+- [ ] `idea` ID.100 On the Network map zoomed out on a phone about 20 dots pile up and some are cut at the edge, since dots keep their size (role tests of 0.55.0; packages/anthorum_ui/lib/graph.dart): spread them and leave room for a whole dot (found 2027-01-01)
+- [ ] `idea` ID.101 Five small faults of the role tests of 0.55.0, the graph has its own id: the switch on an extension's page says only "Off"; People has no Add person when empty; "Join" is the strong button under a red warning when joining a box; an empty whiteboard with drawing on gives no hint; a message at the bottom covers the buttons of a sheet opened right after (found 2027-01-01)
+- [ ] `idea` ID.102 The Xcode project names iOS 14, Flutter raises it to 15 at every build: write 15 in the project (found 2027-01-01)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 
