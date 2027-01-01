@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:anthorum_ui/date_format.dart' show shortStamp;
 import 'package:anthorum_core/storage.dart';
+import 'package:anthorum_ui/error_text.dart' show SetUpByHand;
 import 'package:anthorum_ui/vault_storage.dart' show userHome;
 
 String screenshotLaunchAgentPlist({
@@ -189,6 +190,8 @@ Future<void> configureScreenshotsOcr(
   bool? isMac,
 }) async {
   if (!(isMac ?? Platform.isMacOS)) return;
+  // A test never changes the jobs of the computer it runs on.
+  if (home == null && Platform.environment.containsKey('FLUTTER_TEST')) return;
   final exec = run ?? Process.run;
   if (!['off', 'watch', 'schedule', 'both'].contains(mode)) {
     throw ArgumentError('Invalid screenshot mode');
@@ -222,10 +225,10 @@ Future<void> configureScreenshotsOcr(
       ),
   ];
   if (await installedScreenshotMode(home: homeDir) == 'other') {
-    throw StateError(
-      'This Mac reads screenshots with a job set up by hand. Remove '
-      'it (org.anthorum.screenshots in $homeDir/Library/LaunchAgents) to set '
-      'it here',
+    throw const SetUpByHand(
+      'A job set up by hand reads them on this Mac. Move the '
+      'org.anthorum.screenshots file out of Library/LaunchAgents in your home '
+      'folder, then try again.',
     );
   }
   final uid = (await exec('/usr/bin/id', ['-u'])).stdout.toString().trim();
