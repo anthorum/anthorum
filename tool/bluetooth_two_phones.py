@@ -73,6 +73,12 @@ class Phone:
         word = "enable" if on else "disable"
         self.shell(f"svc wifi {word}; svc data {word}")
 
+    def direct_way(self, on):
+        """Off, as on a Wi-Fi that keeps its devices apart: no UDP leaves the
+        phone but DNS, so only a relay (TCP) joins the two."""
+        for table in ("iptables", "ip6tables"):
+            self.shell(f"su 0 {table} -w {'-D' if on else '-I'} OUTPUT -p udp ! --dport 53 -j DROP")
+
     def tap(self, *labels, seconds=60):
         end = time.time() + seconds
         while time.time() < end:
@@ -99,15 +105,6 @@ def until(what, seconds, ready, *phones):
     raise AssertionError(f"{what}: not after {seconds} s\n" + "\n".join(json.dumps(phone.state()) for phone in phones))
 
 
-def direct_way(open_):
-    """Closed, as on a Wi-Fi that keeps its devices apart: no UDP leaves this
-    computer but DNS, so only a relay (TCP) joins the two."""
-    for port in ("--dport", "--sport"):
-        rule = ["OUTPUT", "-p", "udp", port, "53", "-j", "ACCEPT"]
-        subprocess.run(["sudo", "iptables", "-D" if open_ else "-A", *rule], check=True)
-    subprocess.run(["sudo", "iptables", "-D" if open_ else "-A", "OUTPUT", "-p", "udp", "-j", "DROP"], check=True)
-
-
 def both_have(path, text):
     return lambda a, b: a["notes"].get(path) == text and b["notes"].get(path) == text
 
@@ -118,7 +115,8 @@ def trial(apk, one, two):
         phone.install(apk)
     until("both tunnels run", 120, lambda a, b: a["self"] and b["self"], *both)
     print("no direct way between the two", flush=True)
-    direct_way(False)
+    for phone in both:
+        phone.direct_way(False)
     two.order("pair", one.order("code"), seconds=120)
     one.order("write", "notes/trial-net.typ", "Written with a network")
     until("paired, and synced over the network", 120, both_have("notes/trial-net.typ", "Written with a network"), *both)
@@ -127,9 +125,9 @@ def trial(apk, one, two):
     # without one: twice over the relay, then twice with a direct way.
     print("both apps close and open again", flush=True)
     for round in range(4):
-        if round == 2:
-            direct_way(True)
         for phone in both:
+            if round == 2:
+                phone.direct_way(True)
             phone.shell(f"am force-stop {APP}")
             phone.inside("rm -f state", check=False)
         for phone in both:
