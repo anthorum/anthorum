@@ -9,7 +9,7 @@ Anthorum learns from your yes and no, and it mends what broke in your pages. The
 | 3. What it asks | Everything it would have to guess | Incoming > Asks you |
 | 4. Corrections reach every agent | A fact is held back when its text changed | Incoming > Asks you |
 
-It counts, it does not train: no model is trained on your pages, and nothing it learned leaves your vault. Every answer and every repair is a line in a log inside the vault (`_system/`). Lines are only added, and sync carries them, so all your devices know the same.
+It counts, it does not train: no model is trained on your pages, and nothing it learned leaves your box. Every answer and every repair is a line in a log inside the box (`_system/`). Lines are only added, and sync carries them, so all your devices know the same.
 
 ## 1. What it remembers
 
@@ -24,13 +24,13 @@ Links, tags and calendar events are accepted without asking only in text from yo
 
 ## 2. What it repairs by itself
 
-Broken links in the whole vault, and formatting leftovers (such as Markdown headings or star bullets) on daily pages, when there is exactly one right fix. Text from someone else is never repaired by itself.
+Broken links in the whole box, and formatting leftovers (such as Markdown headings or star bullets) on daily pages, when there is exactly one right fix. Text from someone else is never repaired by itself.
 
 - **One device repairs.** Incoming > Did by itself > Repair pages automatically says which one, and turns it off. If you choose none, a phone may take the job, after its first sync. The page shows the last run, even when nothing needed fixing. A computer looks at most every 15 minutes, after a page changed, also while Anthorum only stays open in the background. There it also looks for pages that Typst can't compile, if the Typst command line is installed: changed pages first, older ones a few each day. A phone doesn't.
-- **Undo.** Did by itself lists the repairs of the last 30 days, each with Undo: first those made without asking ("Recently auto-fixed"), then those you said yes to. When the page changed since, Undo looks for the repaired line itself. If it can't put the text back, it says so and changes nothing. An Undo that could not be saved stays in the list, to try again. In a shared vault that you may only read there are no repair cards and no Undo.
+- **Undo.** Did by itself lists the repairs of the last 30 days, each with Undo: first those made without asking ("Recently auto-fixed"), then those you said yes to. When the page changed since, Undo looks for the repaired line itself. If it can't put the text back, it says so and changes nothing. An Undo that could not be saved stays in the list, to try again. In a shared box that you may only read there are no repair cards and no Undo.
 - **Safety.** A repair is written in the log before the page changes; when that fails, it is not made. A run that leaves more broken links than before is taken back. An automatic repair also notes that a program wrote the page. If another device changed the same page meanwhile, sync keeps the copy a person typed, puts the other one under Older versions (Settings > Sync) and asks nobody. Did by itself lists those pages too, each with Undo.
 
-Some small repairs belong to other moments: a damaged page header is mended when the page is saved, two pages with one id are told apart when the vault is read, and sync joins changes line by line and asks when it cannot. `anthorum repair-merges` cleans up pages that an old merge damaged.
+Some small repairs belong to other moments: a damaged page header is mended when the page is saved, two pages with one id are told apart when the box is read, and sync joins changes line by line and asks when it cannot. `anthorum repair-merges` cleans up pages that an old merge damaged.
 
 ## 3. What it asks
 
@@ -42,7 +42,7 @@ A card in Incoming, when Anthorum would have to guess:
 - a repair with more than one possible fix, and every repair in text from someone else;
 - something only you can mend. Such a card has no fix, it opens the page: a page without a header, a password written in a page, an id that two pages share, leftovers of an old merge, a page that can't be read or that Typst can't compile, formatting without a sure fix. When the Mac worker found a fix for a page that doesn't compile, the card offers it.
 
-The Journal says how many questions wait, for example "3 questions in Incoming". In a vault with more than 1,000 pages this number leaves out the repairs until you open More or Incoming, because looking for them reads many pages.
+The Journal says how many questions wait, for example "3 questions in Incoming". In a box with more than 1,000 pages this number leaves out the repairs until you open More or Incoming, because looking for them reads many pages.
 
 A decision that an agent wrote down for you shows the whole decision, why, your own words when the agent passed them on, or the paragraph of your page it rests on (a tap opens it), and what Accept and Reject lead to: your AI agents follow it, or never get it.
 
@@ -60,7 +60,7 @@ With the switch in Settings > AI agents only suggest, and you decide on each edi
 
 ## What is not proven yet
 
-- **That learning makes the suggestions better.** Measured on 25 December 2026 on the owner's vault, with each name's own answers held back: of 16,258 places where a name is mentioned, the log changes the first suggestion for 14, and it makes 3 more links by itself. That is why the weak signals of older versions (a suggestion ignored for seven days, a link taken out again, the log of what was shown) are gone. Their lines stay in the vault and are skipped. The test cannot say more: pages made by accepting a suggestion stay in the vault, so "without the log" already profits from earlier answers. `anthorum eval-links --ask` finds the names worth asking about; `anthorum learn-report <vault>` counts answers, which is not the same as being right.
+- **That learning makes the suggestions better.** Measured on 25 December 2026 on the owner's box, with each name's own answers held back: of 16,258 places where a name is mentioned, the log changes the first suggestion for 14, and it makes 3 more links by itself. That is why the weak signals of older versions (a suggestion ignored for seven days, a link taken out again, the log of what was shown) are gone. Their lines stay in the box and are skipped. The test cannot say more: pages made by accepting a suggestion stay in the box, so "without the log" already profits from earlier answers. `anthorum eval-links --ask` finds the names worth asking about; `anthorum learn-report <vault>` counts answers, which is not the same as being right.
 - **That agent memory helps an agent.** Three test stages showed no effect.
 - **That a correction changes what an AI answers.** The measurement used made-up notes and shows what an agent is given, not what it then says.
 
