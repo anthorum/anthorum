@@ -26,7 +26,7 @@ Open the article in reading mode and select a sentence. You can highlight it, co
 
 == Papers and documents
 
-#anthorum.ref-note("fern-soil-2019")[The quiet work of soil] is a paper page, with room for your thoughts and the passages you mark. In Library, then Notes, then *New*, *New document* starts a longer text, such as a thesis, that is built as a PDF.
+#anthorum.ref-note("fern-soil-2019")[The quiet work of soil] is a paper page, with room for your thoughts and the passages you mark. In Library, then Pages, then *New*, *New document* starts a longer text, such as a thesis, that is built as a PDF.
 
 Articles, papers and documents belong to the Research extension, cards to Flashcards. Both are on in this tutorial.
 

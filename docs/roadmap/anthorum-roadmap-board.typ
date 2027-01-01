@@ -765,6 +765,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "ID.105",
+  text: "the tutorial named buttons the app had renamed (Share as PDF, Library > Notes, filter chips): no check...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.106",
   text: "The open points that CONTEXT.md carried since 0.12 are looked at once and closed or planned: autocomplete...",
   status: "todo",
   tags: ("idea",),
@@ -4026,6 +4034,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 )
 
 #tylog.task(
+  id: "FN.2",
+  text: "The features that have two names today get one (links to a page, Review, scans, recordings, search by...",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
   id: "WT.2",
   text: "Our own coding sessions change pages of the box only as suggestions: the session guide says so and the...",
   status: "todo",
@@ -5177,14 +5193,6 @@ This is the one list of planned work. Every planned task is on it, under its goa
 )
 
 #tylog.task(
-  id: "WT.6",
-  text: "One picture of the parts, made from the code: a script draws the features by group, the packages and the...",
-  status: "done",
-  tags: ("g11",),
-  properties: (column: "next"),
-)
-
-#tylog.task(
   id: "WT.7",
   text: "Three pages say what is true today: CONTEXT.md (its status and open work are of 0.11 and 0.12),...",
   status: "todo",
@@ -5206,22 +5214,6 @@ This is the one list of planned work. Every planned task is on it, under its goa
   status: "todo",
   tags: ("g11",),
   properties: (column: "later"),
-)
-
-#tylog.task(
-  id: "WT.10",
-  text: "A red night has an owner: the brief puts the failed full test first and says who took it, and the first...",
-  status: "done",
-  tags: ("g11",),
-  properties: (column: "next"),
-)
-
-#tylog.task(
-  id: "WT.11",
-  text: "Device checks before new versions: the status table leads with the built tasks that wait for a device, and...",
-  status: "done",
-  tags: ("g11",),
-  properties: (column: "next"),
 )
 
 == Later: parked, no date

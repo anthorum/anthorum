@@ -18,11 +18,11 @@ Search looks through pages, tasks, articles and the words in screenshots. Try `t
 
 == Favorites and Recent
 
-Library, then Notes, has a chip for the pages with a star and one for the pages you opened lately.
+Library, then Pages, has the filter *Shelf*: tick *Favorites* for the pages with a star, *Recent* for the pages you opened lately.
 
 == Every list works the same way
 
-Cards or table, search, filter chips, and *Filter and group* for the rest. What you learn in one list works in all of them.
+Cards or table, search, filters with ticks, and *Filter and group* for the rest. What you learn in one list works in all of them.
 
 == The graph
 

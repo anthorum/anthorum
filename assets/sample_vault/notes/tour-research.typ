@@ -10,7 +10,7 @@
 
 = Lesson 8: Formulas, sources and charts
 
-For study and research. A page can hold hard formulas, cite its sources and draw charts from your data. Tap *Read or edit* at the top and choose *Preview* to see this page finished, and *Share as PDF* to hand it in.
+For study and research. A page can hold hard formulas, cite its sources and draw charts from your data. Tap *Read or edit* at the top and choose *Preview* to see this page finished, and *Send this page as PDF* to hand it in.
 
 == Formulas
 

@@ -3,14 +3,18 @@ import 'package:anthorum_core/anthorum_core.dart'
     show Annotation, AnnotationKind;
 
 import '../review/review_store.dart' show DocumentReview;
+
 import 'package:anthorum_ui/ds/app_section.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/app_tile.dart';
 
 /// Called when a reader resolves or reopens [annotation]; [from] is the
 /// reviewer folder it came from, null for the reader's own.
-typedef ReviewResolve =
-    void Function(Annotation annotation, String? from, bool resolved);
+typedef ReviewResolve = void Function(
+  Annotation annotation,
+  String? from,
+  bool resolved,
+);
 
 // Frame: review_sheet
 /// The review of one document (RT.4): the reader's own marks, then each
@@ -48,7 +52,7 @@ class ReviewSheet extends StatefulWidget {
       AnnotationKind.highlight => 'Highlight',
       AnnotationKind.comment => a.comment ?? 'Comment',
       AnnotationKind.tag => '#${a.tag ?? ''}',
-      AnnotationKind.entity => 'Linked to ${a.entity ?? 'an entity'}',
+      AnnotationKind.entity => 'Linked to ${a.entity ?? 'a person or place'}',
     };
     return a.resolved ? 'Resolved · $what' : what;
   }

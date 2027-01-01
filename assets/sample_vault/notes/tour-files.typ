@@ -34,7 +34,7 @@ Library, then Screenshots, holds #anthorum.ref-note("shot-00000000005a0001")[a p
 
 == Share a page
 
-*Share as PDF* in the menu at the top makes a PDF of any page.
+*Send this page as PDF* in the menu at the top makes a PDF of any page.
 
 
 Next: #anthorum.ref-note("tour-read")[Lesson 7: Read and collect]
