@@ -723,6 +723,30 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "ID.100",
+  text: "On the Network map zoomed out on a phone about 20 dots pile up and some are cut at the edge, since dots...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.101",
+  text: "Five small faults of the role tests of 0.55.0, the graph has its own id: the switch on an extension's page...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.102",
+  text: "The Xcode project names iOS 14, Flutter raises it to 15 at every build: write 15 in the project (found...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
 == Goals
 
 #tylog.task(
