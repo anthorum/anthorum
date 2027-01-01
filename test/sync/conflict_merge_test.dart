@@ -802,10 +802,10 @@ void main() {
         find.text('…0 is done; release, open-items: 19 16', findRichText: true),
         findsOneWidget,
       );
-      expect(find.text('From Nextcloud'), findsNWidgets(3));
+      expect(find.text('From Nextcloud · kept'), findsNWidgets(3));
       // A tap takes this device's number in that one place.
       await tap(tester, '…1 is done; release, open-items: 35 40');
-      expect(find.text('From this device'), findsOneWidget);
+      expect(find.text('From this device · kept'), findsOneWidget);
       expect(
         find.text('…1 is done; release, open-items: 40 35', findRichText: true),
         findsOneWidget,
@@ -836,7 +836,7 @@ void main() {
       expect(find.text('Keep the one from the server'), findsOneWidget);
       expect(find.textContaining('from The server'), findsNothing);
       await look(tester);
-      expect(find.text('From the server'), findsOneWidget);
+      expect(find.text('From the server · kept'), findsOneWidget);
       expect(find.text('Only from the server · kept'), findsOneWidget);
     });
 
@@ -865,7 +865,7 @@ void main() {
       await everything(tester);
       // What is kept is not struck through.
       expect(find.text('Both kept'), findsOneWidget);
-      expect(find.text('From Nextcloud'), findsNothing);
+      expect(find.textContaining('From Nextcloud'), findsNothing);
       for (final row in tester.widgetList<RichText>(find.byType(RichText))) {
         row.text.visitChildren((span) {
           expect(span.style?.decoration, isNot(TextDecoration.lineThrough));

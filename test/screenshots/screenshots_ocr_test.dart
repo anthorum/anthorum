@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:anthorum/screenshots_ocr.dart';
+import 'package:anthorum_ui/error_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 import '../support/temp_dir.dart';
 
@@ -200,4 +201,48 @@ void main() {
     },
     skip: Platform.isMacOS ? false : 'LaunchAgents exist only on macOS',
   );
+
+  test('a job set up by hand is named without the folder of the account', () {
+    return expectLater(
+      () async {
+        final home = await homeDir('by-hand').create(recursive: true);
+        addTearDown(() => deleteTempDir(home));
+        await File('${home.path}/.local/bin/uv').create(recursive: true);
+        await writeAgent(home, 'org.anthorum.screenshots.plist', 'my own job');
+        try {
+          await configureScreenshotsOcr(
+            '/vault',
+            'watch',
+            '03:00',
+            home: home.path,
+            run: (_, _) async => throw StateError('nothing may run'),
+            isMac: true,
+          );
+        } catch (error) {
+          return errorText(error, doing: 'change when screenshots are read');
+        }
+        return '';
+      }(),
+      completion(
+        'Could not change when screenshots are read. A job set up by hand '
+        'reads them on this Mac. Move the org.anthorum.screenshots file out of '
+        'Library/LaunchAgents in your home folder, then try again.',
+      ),
+    );
+  });
+
+  test('a test run leaves the jobs of this computer alone', () async {
+    final ran = <String>[];
+    await configureScreenshotsOcr(
+      '/vault',
+      'off',
+      '03:00',
+      run: (exe, _) async {
+        ran.add(exe);
+        throw StateError('a job of this computer was touched');
+      },
+      isMac: true,
+    );
+    expect(ran, isEmpty);
+  });
 }

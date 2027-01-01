@@ -8,6 +8,7 @@ import 'package:anthorum/screenshots_ocr.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum_core/storage.dart';
 import 'package:flutter/services.dart';
+import 'package:anthorum_ui/error_text.dart' show SetUpByHand;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/temp_dir.dart';
@@ -67,7 +68,7 @@ void main() {
               return ProcessResult(0, 0, '501', '');
             },
           ),
-          throwsStateError,
+          throwsA(isA<SetUpByHand>()),
         );
       }
       expect(await agent.readAsString(), _byHand);

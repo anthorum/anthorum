@@ -345,6 +345,31 @@ void main() {
     expect(find.textContaining('skipped'), findsNothing);
   });
 
+  testWidgets('the table of waiting files names them like the cards', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      const SyncWaitingPage(
+        files: [
+          SyncWaitingFile(
+            vaultId: 'v1',
+            nodeId: 'pixel',
+            path: 'notes/garden.typ',
+          ),
+        ],
+        deviceNames: {'pixel': 'Pixel 8'},
+        vaultNames: {'v1': 'Allotment'},
+      ),
+    );
+    await tester.tap(find.byKey(const Key('list-layout')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Table'));
+    await tester.pumpAndSettle();
+    expect(find.text('garden'), findsOneWidget);
+    expect(find.textContaining('notes/garden.typ'), findsNothing);
+  });
+
   testWidgets('files skipped for their names are listed', (tester) async {
     await _pump(
       tester,

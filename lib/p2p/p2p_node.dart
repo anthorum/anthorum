@@ -61,6 +61,10 @@ class P2pNode {
       'Connecting devices did not start in time. Try again. If it stays like '
       'this, close Anthorum completely and open it.';
 
+  static const noStart =
+      'Connecting devices did not start. Close Anthorum completely and open '
+      'it, then try again.';
+
   static const noKey =
       "This device's password store did not open, so devices cannot connect. "
       'Unlock it, then try again.';
@@ -245,7 +249,10 @@ class P2pNode {
         unavailable = switch (error) {
           TimeoutException() => noAnswer,
           _KeyUnreadable() => noKey,
-          _ => errorText(error, doing: 'start direct device sync'),
+          _ => switch (errorCause(error)) {
+            final cause? => 'Connecting devices did not start. $cause',
+            null => noStart,
+          },
         };
       }
     }

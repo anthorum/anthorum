@@ -69,7 +69,7 @@ class SyncWaitingPage extends StatelessWidget {
       icon: Icons.schedule,
       items: files,
       fields: [
-        ContentField(_path, (file) => file.path),
+        ContentField(_path, (file) => conflictPageName(file.path)),
         ContentField(_select('device', 'Device', files.map(_device)), _device),
         ContentField(_select('vault', 'Vault', files.map(_vault)), _vault),
       ],

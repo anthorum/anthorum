@@ -21,6 +21,16 @@ class ReadsOnlyVault implements Exception {
   String toString() => said;
 }
 
+/// Something on this computer was set up by hand, so the app leaves it as it
+/// is; [said] names it and what to do.
+class SetUpByHand implements Exception {
+  const SetUpByHand(this.said);
+  final String said;
+
+  @override
+  String toString() => said;
+}
+
 /// What a person reads when something failed: "Could not save the note. The
 /// disk is full. Free some space, then try again."
 ///
@@ -68,6 +78,7 @@ String? errorCause(Object error) {
           'Open that vault, then try again.',
     // Their texts are written for the person.
     ReadsOnlyVault() ||
+    SetUpByHand() ||
     UnreadableSettings() ||
     NewerVaultFormat() ||
     DamagedBackup() ||

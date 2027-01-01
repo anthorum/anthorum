@@ -455,8 +455,8 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
           both
               ? 'Both kept'
               : takesRemote
-              ? 'From $_other'
-              : 'From this device',
+              ? 'From $_other · kept'
+              : 'From this device · kept',
           style: label,
         ),
         subtitle: Text.rich(
