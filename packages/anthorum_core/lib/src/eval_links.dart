@@ -11,6 +11,7 @@ import 'ontology.dart';
 import 'origin.dart';
 import 'scanner.dart';
 import 'storage.dart';
+import 'vault.dart';
 
 Future<EnrichMentions> _readMentions(
   VaultStorage storage,
@@ -113,6 +114,37 @@ Future<List<Map<String, Object?>>> sampleLinks(
   }
   rows.shuffle(Random(42));
   return rows.take(count).toList();
+}
+
+/// The names whose first suggestion is another one because of the answers,
+/// sorted; null without a readable index. Both sides resolve every mentions
+/// file of the box, without the links that accepts wrote into pages.
+Future<List<String>?> namesMovedByAnswers(VaultStorage storage) async {
+  final scanned = await loadVaultIndex(storage);
+  if (scanned == null) return null;
+  final answers = await loadEnrichLessons(storage);
+  final index = _withoutLedgerLinks(scanned, answers);
+  final ontology = (await loadOntology(storage)).ontology;
+  final without = EnrichMemory.build(index, const [], ontology);
+  final learned = EnrichMemory.build(index, answers, ontology);
+  final moved = <String, String>{};
+  for (final record in (await loadAllEnrichRecords(storage)).values) {
+    final mentions = EnrichMentions.tryParse(record);
+    final note = index.notesByPath[mentions?.note];
+    if (mentions == null || note == null) continue;
+    Map<EnrichMention, String?> first(EnrichMemory memory) => {
+      for (final d in resolveMentions(mentions, note, memory))
+        d.mention: d.target?.id,
+    };
+    final was = first(without);
+    final now = first(learned);
+    for (final mention in mentions.mentions) {
+      if (was[mention] != now[mention]) {
+        moved[enrichKey(mention.surface)] = mention.surface;
+      }
+    }
+  }
+  return moved.values.toList()..sort();
 }
 
 /// The index without the links that accepted mentions wrote back into notes.

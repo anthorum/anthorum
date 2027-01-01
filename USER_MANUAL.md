@@ -359,6 +359,8 @@ Write a diagram as [Mermaid](https://mermaid.js.org) text between a line that is
 
 A diagram that can't be drawn stays as text, with a line under it that says why. The [list of what is understood](docs/modules/mermaid.md) says which parts of Mermaid are left out.
 
+PlantUML (`@startuml`) is not read and stays as text.
+
 Reports filter project, date range, kind, tags, article status, and task status. Their reproducible source is stored under `outputs/`; PDF export writes a sibling `.pdf`. Both are syncable.
 
 ## Thesis and papers

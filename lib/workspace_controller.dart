@@ -41,6 +41,8 @@ import 'package:anthorum_core/anthorum_core.dart'
         openPageCards,
         formatDetectorTier,
         healChecks,
+        stoppedHealChecks,
+        silenceHealCheck,
         recentHeals,
         loadDecisions,
         phoneMayHeal,
@@ -1823,6 +1825,10 @@ class WorkspaceController extends ChangeNotifier {
       _declineHealCards(cards, 'rejected', now);
   Future<void> laterHealCards(List<HealCard> cards, {DateTime? now}) =>
       _declineHealCards(cards, 'ignored', now);
+
+  /// "Never ask this here": the kind [detector] ends for this vault.
+  Future<void> neverAskHeal(String detector, {DateTime? now}) =>
+      _neverAskHeal(detector, now);
 
   /// Something learned was forgotten or put back: every suggestion that was
   /// worked out for the current index is worked out again.

@@ -827,6 +827,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "ID.113",
+  text: "flutter analyze at the repository root passes in a fresh work tree: today it fails until...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
 == Goals
 
 #tylog.task(
@@ -4092,7 +4100,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "WT.2",
   text: "Our own coding sessions change pages of the box only as suggestions: the session guide says so and the...",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
   properties: (column: "now"),
 )
@@ -4100,7 +4108,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "WT.3",
   text: "Repair questions do not flood: one kind of question shows at most five cards with \"and N more\", one answer...",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
   properties: (column: "now"),
 )
@@ -4108,7 +4116,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "WT.4",
   text: "\"Last repair run\" says who repaired last and when: the open app writes its own finished run, and a refusal...",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
   properties: (column: "now"),
 )
@@ -4116,7 +4124,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "WT.5",
   text: "Learning is measured honestly: a yes given with \"accept all\" is counted apart from a yes on one card in...",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
   properties: (column: "now"),
 )
@@ -5237,7 +5245,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "The owner's accepted decisions reach every session by themselves: the Mac job that syncs the roadmap also...",
   status: "todo",
   tags: ("g11",),
-  properties: (column: "now"),
+  properties: (left: "built; left: the owner makes a private repository for the copy and connects it to the cloud sessions, docs/dev/roadmap-sync.md", column: "now"),
 )
 
 #tylog.task(
@@ -5251,7 +5259,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "WT.8",
   text: "A Mermaid block in an imported Markdown, Logseq or Obsidian page draws after the import, and the guide...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
   properties: (column: "later"),
 )

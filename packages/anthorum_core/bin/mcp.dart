@@ -789,16 +789,23 @@ Future<Object> callMcpTool(
   }
   final name = params['name'];
   final args = params['arguments'] as Map;
+  final rule = _noteTools.contains(name)
+      ? await readAgentWrites(LocalVaultStorage(root))
+      : null;
   final writes = NoteWrites(
     LocalVaultStorage(root),
     '$name',
     client: _clientLabel(client),
     propose:
-        _noteTools.contains(name) &&
-        (await readAgentWrites(LocalVaultStorage(root))).proposes(
-          name as String,
-          owner: args['owner'] is String ? args['owner'] as String : null,
-        ),
+        rule != null &&
+        (rule.proposes(
+              name as String,
+              owner: args['owner'] is String ? args['owner'] as String : null,
+            ) ||
+            // A coding session suggests page edits unless the vault says.
+            !rule.stated &&
+                const {'edit_note', 'daily_append'}.contains(name) &&
+                _isCodingClient(client)),
   );
   if (name == 'save_conversation' && writes.propose) {
     return reply(
@@ -1587,7 +1594,10 @@ Future<Object> callMcpTool(
     final storage = LocalVaultStorage(root);
     return reply(
       jsonEncode({
-        ...learnReportJson(await learnReport(storage, weeks: weeks as int?)),
+        ...learnReportJson(
+          await learnReport(storage, weeks: weeks as int?),
+          await namesMovedByAnswers(storage),
+        ),
         'checks': await learnCheckWeeks(LocalVaultStorage(root), weeks: weeks),
       }),
     );
@@ -1773,6 +1783,12 @@ const _noteTools = {
   'daily_append',
   'save_conversation',
 };
+
+/// Claude Code and Codex (`codex-mcp-client`), by the name they give.
+bool _isCodingClient(String? client) {
+  final name = _clientLabel(client).toLowerCase();
+  return name == 'claude-code' || name.startsWith('codex');
+}
 
 /// The client names itself: one short line, never trusted further.
 String _clientLabel(String? client) => switch (client

@@ -244,6 +244,42 @@ About 120.
     }
   });
 
+  test('a coding session suggests page edits unless the file says', () async {
+    Future<void> as(String client, String tool) async {
+      final answer =
+          await callMcpTool(vault, {
+                'name': tool,
+                'arguments': calls[tool],
+              }, client: client)
+              as Map;
+      expect(answer['isError'], isNot(true), reason: '$client $tool $answer');
+    }
+
+    final before = notes();
+    for (final client in ['claude-code', 'codex-mcp-client']) {
+      await as(client, 'edit_note');
+      await as(client, 'daily_append');
+    }
+    expect(notes(), before);
+    expect((await waitingAgentProposals(storage)).map((p) => p.tool).toSet(), {
+      'edit_note',
+      'daily_append',
+    });
+
+    // Tasks and the work log stay direct, and so do other clients.
+    await as('claude-code', 'add_task');
+    expect(read('notes/garden.typ'), contains('Buy putty'));
+    await as('claude-code', 'save_conversation');
+    expect(notes().length, greaterThan(before.length));
+    await as('Test agent', 'daily_append');
+    expect(read('daily/2026/12/2026-12-24.typ'), contains('A line'));
+
+    // The vault's own file allows it.
+    await writeAgentWrites(storage, const AgentWrites());
+    await as('claude-code', 'edit_note');
+    expect(read('notes/garden.typ'), contains('About 140.'));
+  });
+
   test('a change fits into a note that grew elsewhere since', () async {
     await propose();
     await call('edit_note', calls['edit_note']!);

@@ -1159,6 +1159,8 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
         onDecline: (cards) async =>
             decide(() => workspace.declineHealCards(cards)),
         onLater: (cards) async => decide(() => workspace.laterHealCards(cards)),
+        onNever: (detector) async =>
+            decide(() => workspace.neverAskHeal(detector)),
       ),
     ],
   ];

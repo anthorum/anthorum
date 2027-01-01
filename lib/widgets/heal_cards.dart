@@ -10,6 +10,7 @@ import 'package:anthorum_core/anthorum_core.dart'
 
 import '../heal_card.dart';
 import 'heal_look.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 
 export '../heal_card.dart';
@@ -230,9 +231,12 @@ List<List<HealCard>> healGroups(List<HealCard> cards) {
   return groups.values.toList();
 }
 
-/// Cards shown at first and added per "Show more": a vault with thousands of
-/// broken links built every card at once (FR recheck on the P30).
+/// Places of a card, and cards of one kind, added per "Show more": a vault with
+/// thousands of broken links built every card at once (FR recheck on the P30).
 const kHealCardsPage = 20;
+
+/// Cards of one kind shown before "and N more", so one kind can't flood.
+const kHealCardsOfKind = 5;
 
 /// The repairs that need an answer. The same repair in many places is one
 /// card; "Show all" lists its places, each with its own answer.
@@ -243,12 +247,16 @@ class HealCardsPanel extends StatefulWidget {
     required this.onAccept,
     required this.onDecline,
     required this.onLater,
+    required this.onNever,
     this.onOpen,
     this.titleOf,
     this.titleOfTarget,
   });
   final List<HealCard> cards;
   final Future<void> Function(List<HealCard>) onAccept, onDecline, onLater;
+
+  /// "Never ask this here" for one kind, named by its detector.
+  final Future<void> Function(String detector) onNever;
 
   /// Tap on the note title opens its path.
   final ValueChanged<String>? onOpen;
@@ -264,7 +272,8 @@ class HealCardsPanel extends StatefulWidget {
 }
 
 class _HealCardsPanelState extends State<HealCardsPanel> {
-  var _shown = kHealCardsPage;
+  /// The kinds opened past [kHealCardsOfKind], with how many cards they show.
+  final _kinds = <String, int>{};
 
   /// The open groups, by the first card, with how many places they show.
   final _open = <String, int>{};
@@ -274,18 +283,26 @@ class _HealCardsPanelState extends State<HealCardsPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final groups = healGroups(widget.cards);
-    final left = groups.length - _shown;
+    final kinds = <String, List<List<HealCard>>>{};
+    for (final group in healGroups(widget.cards)) {
+      (kinds[group.first.record.detector] ??= []).add(group);
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final group in groups.take(_shown)) _group(context, group),
-        if (left > 0)
-          _more(
-            const Key('heal-more'),
-            'Show more ($left left)',
-            () => setState(() => _shown += kHealCardsPage),
-          ),
+        for (final MapEntry(key: kind, value: groups) in kinds.entries) ...[
+          for (final group in groups.take(_kinds[kind] ?? kHealCardsOfKind))
+            _group(context, group),
+          if (groups.length > (_kinds[kind] ?? kHealCardsOfKind))
+            _more(
+              Key('heal-more-$kind'),
+              'and ${groups.length - (_kinds[kind] ?? kHealCardsOfKind)} more',
+              () => setState(
+                () => _kinds[kind] =
+                    (_kinds[kind] ?? kHealCardsOfKind) + kHealCardsPage,
+              ),
+            ),
+        ],
       ],
     );
   }
@@ -314,7 +331,24 @@ class _HealCardsPanelState extends State<HealCardsPanel> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(s.what, style: text.titleSmall),
+                Row(
+                  children: [
+                    Expanded(child: Text(s.what, style: text.titleSmall)),
+                    PopupMenuButton<String>(
+                      key: Key('heal-kind-$id'),
+                      tooltip: 'About this kind of question',
+                      icon: const Icon(AppIcons.overflow),
+                      onSelected: widget.onNever,
+                      itemBuilder: (_) => [
+                        // Surface: moreIncoming
+                        PopupMenuItem(
+                          value: first.record.detector,
+                          child: const Text('Never ask this here'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
                 if (group.length > 1)
                   Text(
                     pages == 1

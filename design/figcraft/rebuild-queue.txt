@@ -4,6 +4,8 @@ add_to_box_page_dark.json	stale
 add_to_box_page_light.json	stale
 incoming_new_page_type_dark.json	stale
 incoming_new_page_type_light.json	stale
+incoming_repairs_dark.json	stale
+incoming_repairs_light.json	stale
 person_sheet_dark.json	missing
 person_sheet_light.json	missing
 search_actions_dark.json	stale
