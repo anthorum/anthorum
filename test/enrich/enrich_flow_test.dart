@@ -1165,6 +1165,39 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('older audio comes below the newer that waits', (tester) async {
+    final (home, storage) = await _mount(tester);
+    const path = 'notes/audio.typ';
+    await storage.writeText(
+      '_system/enrich/audio/a.json',
+      jsonEncode({
+        'note': path,
+        'items': [
+          for (var i = 0; i < 20; i++)
+            {'id': 'audio:$i', 'text': 'Item $i.', 'kind': 'task'},
+        ],
+      }),
+    );
+    final oldIndex = home.workspace.index as VaultIndex;
+    home.workspace.index = VaultIndex(
+      notesByPath: {
+        ...oldIndex.notesByPath,
+        path: _note('audio', path, 'Recording', 'audio'),
+      },
+      backlinksByTarget: const {},
+    );
+    Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
+    await _pump(tester);
+    await _openIncoming(tester);
+    final older = find.text('Show older audio');
+    await revealInIncoming(tester, older);
+    await tester.tap(older);
+    await _pump(tester, () => older.evaluate().isEmpty);
+    await revealInIncoming(tester, find.text('Item 0.'));
+    await revealInIncoming(tester, find.text('Item 19.'));
+    await tester.pumpWidget(const SizedBox());
+  }, variant: desktop);
+
   testWidgets('audio proposal is accepted into its note and recorded', (
     tester,
   ) async {

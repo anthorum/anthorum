@@ -184,7 +184,7 @@ extension _WorkspaceHeal on WorkspaceController {
     String? program,
   }) async {
     if (_heldInEditor(opened, path) || await opened.storage.exists(path)) {
-      return mutateNote(path, transform, program: program);
+      return _healMutate(path, transform, program);
     }
     try {
       final slash = path.lastIndexOf('/');
@@ -198,10 +198,25 @@ extension _WorkspaceHeal on WorkspaceController {
       )) {
         return true;
       }
-    } catch (_) {
+    } catch (error, stack) {
+      AppLog.instance?.record('repair a page', error, stack);
       return false;
     }
-    return mutateNote(path, transform, program: program);
+    return _healMutate(path, transform, program);
+  }
+
+  /// The repair itself only says that it failed: the reason goes to the log.
+  Future<bool> _healMutate(
+    String path,
+    String Function(String current) transform,
+    String? program,
+  ) async {
+    try {
+      return await mutateNote(path, transform, program: program);
+    } catch (error, stack) {
+      AppLog.instance?.record('repair a page', error, stack);
+      rethrow;
+    }
   }
 
   Future<void> _appendHeal(Vault opened, List<HealRecord> rows) async {
@@ -355,6 +370,8 @@ extension _WorkspaceHeal on WorkspaceController {
       );
       if (outcome == HealOutcome.done && row != null) applied.add(row!);
     }
+    // Held in the editor after a refused save: the index can't judge it yet.
+    applied.removeWhere((r) => _heldInEditor(opened, r.edits.first.path));
     if (applied.isEmpty) {
       await logRun(found: records.length);
       return 0;

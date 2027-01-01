@@ -5,7 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/nextcloud_sync.dart' show loadSyncConflicts;
 import 'package:anthorum/scanner.dart';
 import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum/unsaved_text.dart';
 import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_registry.dart' show VaultEntry;
 import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/models.dart' show VaultIndex;
@@ -523,6 +525,54 @@ void main() {
       expect(await loadSyncConflicts(workspace.vault!), isEmpty);
     },
   );
+
+  test('text kept under the old name during a rename does not bring the old '
+      'page back', () async {
+    final busyStorage = await busy();
+    final kept = UnsavedTextStore(Directory('${root.path}-kept'));
+    addTearDown(() => kept.folder.delete(recursive: true));
+    workspace
+      ..entry = const VaultEntry(id: 'v', name: 'V', path: '')
+      ..unsavedStore = kept;
+    const old = 'notes/old-stem.typ';
+    workspace.replaceNote(old, await storage.readText(old));
+    busyStorage.beforeDelete = (path) async {
+      if (path != old) return;
+      // The person types on and leaves the app.
+      workspace.edit('${workspace.source}Typed late\n');
+      expect(workspace.keepUnsaved(), isTrue);
+    };
+    final result = await workspace.renameNote(old, 'Corrected');
+    expect(result.succeeded, isTrue, reason: result.message);
+    final (_, page) = (await kept.left('v')).single;
+    expect(page.path, 'notes/Corrected.typ');
+    expect(page.text, contains('Typed late'));
+    expect(await workspace.save(syncAfter: false), isTrue);
+    expect(await kept.left('v'), isEmpty);
+  });
+
+  test('a rename of the open page waits for the change before it', () async {
+    final busyStorage = await busy();
+    const old = 'notes/old-stem.typ';
+    workspace.replaceNote(old, await storage.readText(old));
+    final gate = Completer<void>();
+    final written = <String>[];
+    busyStorage.beforeWrite = (path) async {
+      written.add(path);
+      if (path == old) await gate.future;
+    };
+    final change = workspace.mutateNote(old, (text) => '${text}Added\n');
+    final renamed = workspace.renameNote(old, 'Corrected');
+    while (!written.contains(old)) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(written.where((path) => path.contains('renames')), isEmpty);
+    gate.complete();
+    expect(await change, isTrue);
+    expect((await renamed).succeeded, isTrue);
+    expect(await storage.readText('notes/Corrected.typ'), contains('Added\n'));
+  });
 
   test('a save that asks for the old file during the rename does not write it '
       'again', () async {

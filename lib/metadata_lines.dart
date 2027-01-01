@@ -130,7 +130,7 @@ String editMetadataLines(
       continue;
     }
     // The header holds another value, the one that is shown: only that changes.
-    if (hasHeader && _headerDiffers(source, note.path, key)) continue;
+    if (headerDetailDiffers(source, key, path: note.path)) continue;
     final changed = replaceBodyDetail(
       source,
       key,
@@ -160,14 +160,6 @@ String editMetadataLines(
   }
   if (!hasHeader) return replaceNoteHeader(source, after);
   return withHelperImport(changeNoteHeader(source, before, after));
-}
-
-/// Whether the header of [source] gives the detail [key] another value than the
-/// lines of its text.
-bool _headerDiffers(String source, String path, String key) {
-  Object? read(String source) => scanNote(path, source).properties[key];
-  return jsonEncode(read(source)) !=
-      jsonEncode(read(removeNoteProperty(source, key)));
 }
 
 /// The header for [note] after editing its [lines]: aliases, tags and parents

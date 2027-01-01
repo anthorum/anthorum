@@ -83,6 +83,61 @@ void main() {
     expect(find.text('5 Mar 1991'), findsOneWidget);
   });
 
+  testWidgets('a date picked for a value that changed meanwhile is not lost in '
+      'silence', (tester) async {
+    String? written;
+    PropertyField field(List<String> dates) => PropertyField(
+      column: _born,
+      value: dates.join(', '),
+      lines: dates,
+      detail: true,
+      onChanged: (value) => written = value,
+    );
+    await _pump(tester, field(['1990-02-01', '1991-03-04']));
+    await tester.tap(find.text('4 Mar 1991'));
+    await tester.pumpAndSettle();
+    // A sync changes the line.
+    await _pump(tester, field(['1990-02-01', '1992-06-07']));
+    await tester.tap(find.text('5'));
+    await tester.tap(find.text('Choose'));
+    await tester.pumpAndSettle();
+    expect(written, isNull);
+    expect(find.textContaining('your date was not saved'), findsOneWidget);
+  });
+
+  // A computer takes the focus away with the window; a phone keeps it.
+  testWidgets(
+    'a field emptied to paste from another app stays open meanwhile',
+    (tester) async {
+      final written = <String>[];
+      await _pump(
+        tester,
+        PropertyField(
+          column: const TableColumn('city', ColumnType.text),
+          value: 'Porto',
+          detail: true,
+          onChanged: written.add,
+        ),
+      );
+      await tester.tap(find.text('Porto'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('property-edit')), '');
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pumpAndSettle();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(written, isEmpty);
+      await tester.enterText(find.byKey(const Key('property-edit')), 'Faro');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      expect(written, ['Faro']);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
+
   testWidgets('a table cell with two dates is edited as text', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

@@ -1702,6 +1702,7 @@ class WorkspaceController extends ChangeNotifier {
     return _queueNoteMutation(
       path,
       () => _mutateNote(opened, generation, path, transform, program),
+      change: true,
     );
   }
 
@@ -2667,6 +2668,8 @@ class WorkspaceController extends ChangeNotifier {
       // One more try: a new worker takes the place of the one that stopped.
       found = await _searchIndexed(query, tag, status, limit, someWords);
     }
+    final recent = recentWrites.search(query, tag: tag, status: status);
+    final recentPaths = {for (final hit in recent) hit.path};
     final merged = withRecentResults(
       found.where((hit) {
         if (recentWrites.isDeleted(hit.path)) return false;
@@ -2674,9 +2677,12 @@ class WorkspaceController extends ChangeNotifier {
         // pages are not.
         return hit.kind == 'task' ||
             query.trim().isEmpty ||
-            recentWrites.sourceFor(hit.path) == null;
+            recentWrites.sourceFor(hit.path) == null ||
+            // The search below asks for every word.
+            hit.matchedIn == SearchMatch.someWords &&
+                !recentPaths.contains(hit.path);
       }),
-      recentWrites.search(query, tag: tag, status: status),
+      recent,
       query,
     );
     return merged.take(limit).toList();

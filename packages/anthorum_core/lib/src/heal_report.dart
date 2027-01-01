@@ -391,7 +391,14 @@ Future<_Compiled> _checkTypstBatch(
   final saved = await _readCursor(root);
   final lastPath = saved['lastPath'] as String?;
   final lastRun = DateTime.tryParse('${saved['checkedAt']}');
-  var recentDone = <String>{...?((saved['recentDone'] as List?)?.whereType<String>())};
+  // The pages done in this round, each with its time then: one that was changed
+  // again is due again.
+  var recentDone = <String, int>{
+    if (saved['recentDone'] case final Map<Object?, Object?> done)
+      for (final MapEntry(:key, :value) in done.entries)
+        if (key is String && value is int) key: value,
+  };
+  final times = <String, int>{};
   Future<void> remember(String? next, DateTime? since, {bool whole = true}) =>
       writeFileAtomic(
         File('${root.path}/$_cursorPath'),
@@ -399,7 +406,7 @@ Future<_Compiled> _checkTypstBatch(
           jsonEncode({
             'lastPath': ?next,
             'checkedAt': ?since?.toIso8601String(),
-            if (recentDone.isNotEmpty) 'recentDone': recentDone.toList(),
+            if (recentDone.isNotEmpty) 'recentDone': recentDone,
             // A part of the round leaves the whole one due.
             'ranAt': ?whole ? now.toIso8601String() : saved['ranAt'],
           }),
@@ -416,14 +423,19 @@ Future<_Compiled> _checkTypstBatch(
     for (final path in paths) {
       try {
         final modified = await noteFiles[path]!.lastModified();
+        times[path] = modified.microsecondsSinceEpoch;
         if (modified.isAfter(lastRun)) changed.add((path, modified));
       } on FileSystemException {
         // Gone since the listing.
       }
     }
     changed.sort((a, b) => b.$2.compareTo(a.$2));
-    recent.addAll(changed.take(_typstRecentLimit).map((e) => e.$1)
-        .where((path) => !recentDone.contains(path)));
+    recent.addAll(
+      changed
+          .take(_typstRecentLimit)
+          .map((e) => e.$1)
+          .where((path) => recentDone[path] != times[path]),
+    );
   }
   final todo = [
     ...recent,
@@ -443,15 +455,19 @@ Future<_Compiled> _checkTypstBatch(
       }
       final path = todo[i];
       try {
-        final run = await runTypst([
-          'compile',
-          '--root',
-          root.path,
-          '--diagnostic-format',
-          'short',
-          noteFiles[path]!.path,
-          '${output.path}/$i.pdf',
-        ], executable: executable, workingDirectory: root.path);
+        final run = await runTypst(
+          [
+            'compile',
+            '--root',
+            root.path,
+            '--diagnostic-format',
+            'short',
+            noteFiles[path]!.path,
+            '${output.path}/$i.pdf',
+          ],
+          executable: executable,
+          workingDirectory: root.path,
+        );
         if (batch.contains(path)) checked++;
         if (run.exitCode == 0) {
           passed.add(path);
@@ -480,7 +496,9 @@ Future<_Compiled> _checkTypstBatch(
       ? todo[seen - 1]
       : lastPath;
   if (seen < recent.length) {
-    recentDone.addAll(recent.take(seen));
+    for (final path in recent.take(seen)) {
+      recentDone[path] = times[path]!;
+    }
   } else {
     recentDone = {};
   }

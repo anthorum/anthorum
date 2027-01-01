@@ -19,6 +19,9 @@ class MemoryVault extends VaultStorage {
   /// Refuses to write notes; other files go through.
   bool failNotes = false;
 
+  /// The one page it refuses to write.
+  String? refused;
+
   /// How often a file was read.
   int readBytesCalls = 0;
 
@@ -110,7 +113,7 @@ class MemoryVault extends VaultStorage {
   @override
   Future<void> writeBytes(String path, List<int> bytes) async {
     if (full) throw const FileSystemException('No space left on device');
-    if (failNotes && path.endsWith('.typ')) {
+    if (path == refused || failNotes && path.endsWith('.typ')) {
       throw const FileSystemException('injected write failure');
     }
     writes.add(path);

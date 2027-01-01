@@ -13,6 +13,7 @@ import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show
+        loadRedirects,
         PageAnswer,
         PageRequest,
         pageRequestsDir,
@@ -33,6 +34,18 @@ class _LinkInspector extends ScanInspector {
         value: {'schema': 1, 'entity': 'link', 'target': link},
       ),
   ];
+}
+
+/// Says when a page is about to go.
+class _Watched extends LocalVaultStorage {
+  _Watched(super.root);
+  Future<void> Function(String path)? beforeDelete;
+
+  @override
+  Future<void> delete(String path) async {
+    await beforeDelete?.call(path);
+    await super.delete(path);
+  }
 }
 
 class _Log extends AppLog {
@@ -290,6 +303,22 @@ void main() {
     expect(said.path, 'notes/a.typ');
     expect(await storage.readText('notes/a.typ'), kept);
   });
+
+  // Stopped in between, the next start would say that the page is not there.
+  test(
+    'the old names lead to the kept page before the other one goes',
+    () async {
+      final watched = storage = _Watched(root);
+      Map<String, String>? then;
+      watched.beforeDelete = (path) async {
+        if (path == 'notes/b.typ') then = await loadRedirects(storage);
+      };
+      final request = await ask(join);
+      await open();
+      expect((await answer(request)).ok, isTrue);
+      expect(then?['id-b'], 'id-a');
+    },
+  );
 
   test('watching that broke starts again', () async {
     final before = PageRequests.firstPause;

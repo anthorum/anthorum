@@ -46,33 +46,28 @@ Future<bool> markFirstPage(
   final removed = <NoteRef>[];
   for (final note in index.notes) {
     if (note.path == page.path || !isFirstPage(note)) continue;
+    // Also one that was not saved: the open page has the change already.
+    removed.add(note);
     if (!await write(note, _unmarked)) {
       for (final old in removed) {
-        await write(
-          old,
-          (source) => replaceNoteProperty(source, firstPageField, true),
-        );
+        await write(old, _marked);
       }
       return false;
     }
-    removed.add(note);
   }
-  final saved = await write(
-    page,
-    on
-        ? (source) => replaceNoteProperty(source, firstPageField, true)
-        : _unmarked,
-  );
+  final saved = await write(page, on ? _marked : _unmarked);
   if (!saved) {
+    // The open page keeps an unsaved change and saves it later: it goes back.
+    await write(page, on ? _unmarked : _marked);
     for (final old in removed) {
-      await write(
-        old,
-        (source) => replaceNoteProperty(source, firstPageField, true),
-      );
+      await write(old, _marked);
     }
   }
   return saved;
 }
+
+String _marked(String source) =>
+    replaceNoteProperty(source, firstPageField, true);
 
 String _unmarked(String source) => removeNoteProperty(source, firstPageField);
 

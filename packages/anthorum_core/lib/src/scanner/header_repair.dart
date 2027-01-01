@@ -543,7 +543,8 @@ String removeNoteProperty(String source, String key) {
 /// [source] with its detail [key] set to [value] (null takes it away) where the
 /// page has it: in the `name:: value` lines of the text, else in the header.
 /// Never in both: the header wins when the page is read, so the line on the
-/// page would say something else than Details. [path] is the page's: it says
+/// page would say something else than Details. Where the two differ already, the
+/// line was never shown: then only the header changes. [path] is the page's: it says
 /// which lines are read ([_detailsAtTopOnly]).
 String replaceDetail(
   String source,
@@ -551,6 +552,9 @@ String replaceDetail(
   Object? value, {
   String path = '',
 }) {
+  if (value != null && headerDetailDiffers(source, key, path: path)) {
+    return replaceNoteProperty(source, key, value);
+  }
   if (replaceBodyDetail(source, key, value, path: path) case final changed?) {
     return _noteHeader(changed) == null
         ? changed
@@ -559,6 +563,18 @@ String replaceDetail(
   return value == null
       ? removeNoteProperty(source, key)
       : replaceNoteProperty(source, key, value);
+}
+
+/// Whether the header of [source] gives the detail [key] another value than the
+/// lines of its text.
+bool headerDetailDiffers(String source, String key, {String path = ''}) {
+  if (_noteHeader(source) == null) return false;
+  String read(String source) =>
+      jsonEncode(scanNote(path, source).properties[key]);
+  final text = removeNoteProperty(source, key);
+  return text != source &&
+      bodyDetailKeys(text, path: path).contains(key) &&
+      read(source) != read(text);
 }
 
 /// [source] with its lines `key:: …` changed to say [value], a text or several

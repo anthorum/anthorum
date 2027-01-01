@@ -22,16 +22,17 @@ Future<void> saveDetail(
   final messenger = ScaffoldMessenger.of(context);
   try {
     var saved = false;
+    var path = page.path;
     if (identical(workspace.vault, from)) {
       if (toldReader(context, workspace)) return;
       try {
         saved = await workspace.mutateNote(page.path, change);
       } on NoteDeletedException {
-        saved = await _saveRenamed(workspace, from, page, change);
+        (saved, path) = await _saveRenamed(workspace, from, page, change);
       }
     }
     if (saved || !context.mounted || toldReader(context, workspace)) return;
-    if (identical(workspace.vault, from) && workspace.note == page.path) {
+    if (identical(workspace.vault, from) && workspace.note == path) {
       if (workspace.noteIsExtension) {
         showSnack(context, 'Could not update that page: it takes no changes.');
         return;
@@ -50,7 +51,8 @@ Future<void> saveDetail(
   }
 }
 
-Future<bool> _saveRenamed(
+/// Whether it was saved, and the path the page has now.
+Future<(bool, String)> _saveRenamed(
   WorkspaceController workspace,
   Vault? from,
   NoteRef page,
@@ -77,12 +79,13 @@ Future<bool> _saveRenamed(
   if (path == null) {
     // Renamed on another device: the page can be newer than the index.
     await workspace.refreshIndex(updateStatus: false, always: true);
-    if (!identical(workspace.vault, from)) return false;
+    if (!identical(workspace.vault, from)) return (false, page.path);
     path = find();
   }
   if (path == null) throw NoteDeletedException();
-  return workspace.mutateNote(
+  final saved = await workspace.mutateNote(
     path,
     (source) => same(source) ? change(source) : throw NoteDeletedException(),
   );
+  return (saved, path);
 }

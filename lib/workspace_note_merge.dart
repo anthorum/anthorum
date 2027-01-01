@@ -441,39 +441,7 @@ extension _DuplicateMerge on WorkspaceController {
       });
     }
     final now = DateTime.now().toIso8601String();
-    final deleted = await _queueNoteMutation(preview.loser, () async {
-      if (!identical(vault, opened) ||
-          note == preview.loser ||
-          await opened.readText(preview.loser) !=
-              preview.before[preview.loser]) {
-        throw StateError('The page changed; preview the merge again.');
-      }
-      // Its text must still be on the kept page.
-      final kept = survivorSource;
-      if (kept != null &&
-          (preview.survivor == note
-                  ? source
-                  : await opened.readText(preview.survivor)) !=
-              kept) {
-        throw StateError('The kept page changed; preview the merge again.');
-      }
-      try {
-        await _persistNote(
-          opened,
-          preview.loser,
-          null,
-          over: preview.before[preview.loser],
-        );
-      } on _WrittenMeanwhile {
-        throw StateError('The page changed; preview the merge again.');
-      }
-      opened.markLocallyWritten(preview.loser);
-      return true;
-    });
-    if (!deleted) {
-      throw StateError('Could not delete ${pageStem(preview.loser)}.');
-    }
-    await _appendDecisions(opened, [
+    final decisions = [
       Decision(
         at: now,
         device: device,
@@ -492,7 +460,42 @@ extension _DuplicateMerge on WorkspaceController {
           target: survivor?.id ?? '',
           context: 'merge',
         ),
-    ]);
+    ];
+    final deleted = await _queueNoteMutation(preview.loser, () async {
+      if (!identical(vault, opened) ||
+          note == preview.loser ||
+          await opened.readText(preview.loser) !=
+              preview.before[preview.loser]) {
+        throw StateError('The page changed; preview the merge again.');
+      }
+      // Its text must still be on the kept page.
+      final kept = survivorSource;
+      if (kept != null &&
+          (preview.survivor == note
+                  ? source
+                  : await opened.readText(preview.survivor)) !=
+              kept) {
+        throw StateError('The kept page changed; preview the merge again.');
+      }
+      // Before the page goes: stopped in between, its names still lead to the
+      // kept page, and a request for this merge is known to be done.
+      await _appendDecisions(opened, decisions);
+      try {
+        await _persistNote(
+          opened,
+          preview.loser,
+          null,
+          over: preview.before[preview.loser],
+        );
+      } on _WrittenMeanwhile {
+        throw StateError('The page changed; preview the merge again.');
+      }
+      opened.markLocallyWritten(preview.loser);
+      return true;
+    });
+    if (!deleted) {
+      throw StateError('Could not delete ${pageStem(preview.loser)}.');
+    }
     await refreshIndex(always: true);
   }
 }
