@@ -2,6 +2,10 @@
 # `build.py audit --queue`; emptied by `build.py all --save` on the Mac.
 db_reverse_list_sheet_dark.json	stale
 db_reverse_list_sheet_light.json	stale
+db_typst_refused_dialog_dark.json	stale
+db_typst_refused_dialog_light.json	stale
+db_typst_rich_cell_dark.json	stale
+db_typst_rich_cell_light.json	stale
 filter_editor_dark.json	stale
 filter_editor_light.json	stale
 main_entity_page_dark.json	stale

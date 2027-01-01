@@ -96,7 +96,7 @@ void main() {
   ) async {
     await _open(tester);
     await _click(tester, 0, 1);
-    expect(find.text('Edit as Typst'), findsOneWidget);
+    expect(find.text('Edit as code'), findsOneWidget);
     expect(tester.widget<TextField>(_richField).controller!.text, _rich);
 
     await tester.tap(find.text('Cancel'));
@@ -104,7 +104,7 @@ void main() {
     // The first column opens the record, so the plain cell is in column 1.
     await _click(tester, 1, 1);
     expect(_plainField, findsOneWidget);
-    expect(find.text('Edit as Typst'), findsNothing);
+    expect(find.text('Edit as code'), findsNothing);
   });
 
   testWidgets('saving rich source commits one row and reloads the grid', (
@@ -120,7 +120,7 @@ void main() {
     expect(source.saves.single.edited, {
       0: ['Mara', '#strong[Lead] engineers'],
     });
-    expect(find.text('Edit as Typst'), findsNothing);
+    expect(find.text('Edit as code'), findsNothing);
     expect(source.loads, 2);
   });
 
@@ -150,7 +150,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(_refusal), findsOneWidget);
-    expect(find.text('Edit as Typst'), findsOneWidget);
+    expect(find.text('Edit as code'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(find.text('Lead engineer'), findsOneWidget);
@@ -167,7 +167,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Could not save.'), findsOneWidget);
-    expect(find.text('Edit as Typst'), findsOneWidget);
+    expect(find.text('Edit as code'), findsOneWidget);
   });
 
   testWidgets('read-only rich cell opens record peek, not Typst editor', (
@@ -176,7 +176,7 @@ void main() {
     await _open(tester, source: _Source(readOnly: true));
     await _click(tester, 0, 1);
 
-    expect(find.text('Edit as Typst'), findsNothing);
+    expect(find.text('Edit as code'), findsNothing);
     expect(_richField, findsNothing);
     expect(find.byKey(const Key('record-side-panel')), findsOneWidget);
   });

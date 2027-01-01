@@ -340,7 +340,7 @@
     "c": [
      {
       "t": "dialog",
-      "title": "Edit as Typst",
+      "title": "Edit as code",
       "action": "Save",
       "c": [
        {
@@ -349,7 +349,7 @@
         "c": [
          {
           "t": "text",
-          "v": "Typst source",
+          "v": "Code of this cell",
           "style": "labelMedium",
           "color": "onSurfaceVariant"
          },

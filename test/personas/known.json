@@ -29,7 +29,7 @@
     "why": "Appears only after tapping Sync with GitHub, for 4 seconds; covering the panel is test timing",
     "date": "2026-12-31"
   },
-  "B1-QUIT|_RichCellDialog|Edit as Typst": {
+  "B1-QUIT|_RichCellDialog|Edit as code": {
     "verdict": "kept",
     "why": "Opens only for formatted cells, and deliberately edits their Typst source so the formatting is not lost",
     "date": "2026-12-31"

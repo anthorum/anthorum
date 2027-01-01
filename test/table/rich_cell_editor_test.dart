@@ -41,16 +41,16 @@ Future<({List<String> calls, Future<bool> result})> _open(
 }
 
 void main() {
-  testWidgets('shows the Typst source dialog', (tester) async {
+  testWidgets('shows the dialog for the code of a cell', (tester) async {
     await _open(tester, submit: (_) async => null);
     await tester.pumpAndSettle();
-    expect(find.text('Edit as Typst'), findsOneWidget);
+    expect(find.text('Edit as code'), findsOneWidget);
     expect(find.byKey(_field), findsOneWidget);
     expect(
       tester.widget<TextField>(find.byKey(_field)).controller!.text,
       _source,
     );
-    expect(find.text('Typst text, saved exactly as typed.'), findsOneWidget);
+    expect(find.text('Saved exactly as you type it.'), findsOneWidget);
     expect(find.text('Cancel'), findsOneWidget);
     expect(find.text('Save'), findsOneWidget);
   });
@@ -80,7 +80,7 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(next.calls, ['#strong[Lead] engineers']);
-    expect(find.text('Edit as Typst'), findsNothing);
+    expect(find.text('Edit as code'), findsNothing);
     expect(await next.result, isTrue);
   });
 
@@ -118,7 +118,7 @@ void main() {
       '#strong[Lead] engineers',
       '#strong[Lead engineers]',
     ]);
-    expect(find.text('Edit as Typst'), findsNothing);
+    expect(find.text('Edit as code'), findsNothing);
     expect(await opened.result, isTrue);
   });
 

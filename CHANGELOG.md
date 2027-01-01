@@ -44,6 +44,7 @@ their history is in the commit log and the GitHub release notes.
 - The file of a whiteboard with pen strokes is smaller. In a family tree, a word such as "mother" or a first name alone is usually no longer taken for a surname.
 - The page of a paired device shows changes at once after Pause, Resume, Sync now and a finished sync. The time of the last sync is kept when Anthorum restarts.
 - When two pages can't be joined, Anthorum names the line in the way.
+- A table cell with bold words or a link opens as "Edit as code" and says that it is saved exactly as you type it. Before, the title named Typst, which a new user does not know.
 - A sync in the background that fails leaves a line in the log (Android). Where you agreed to error reports, it is reported at the next start.
 - About says since when this version is on the device.
 - The filter of a board or a table closes with **Use this filter**, a button of its own below the values. Before, "Done" stood beside the status that is also called Done.

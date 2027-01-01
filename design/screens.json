@@ -715,22 +715,22 @@
       "status": "covered",
       "test": "test/design/typst_frames_test.dart",
       "knownDrift": [
-        "Typst source",
+        "Code of this cell",
         "Cancel"
       ],
       "driftReasons": {
-        "Typst source": "screen: the Typst source label has a different text style and colour from the frame.",
+        "Code of this cell": "screen: the Code of this cell label has a different text style and colour from the frame.",
         "Cancel": "screen: the dialog buttons appear in a different order from the frame."
       }
     },
     "db_typst_rich_cell": {
       "status": "covered",
       "knownDrift": [
-        "Typst source",
+        "Code of this cell",
         "Cancel"
       ],
       "driftReasons": {
-        "Typst source": "screen: the Typst source label has a different text style and colour from the frame.",
+        "Code of this cell": "screen: the Code of this cell label has a different text style and colour from the frame.",
         "Cancel": "screen: the dialog buttons appear in a different order from the frame."
       },
       "test": "test/design/typst_frames_test.dart"
@@ -1720,8 +1720,8 @@
       "db_typst_cards": "8f4a5e8ff8e6c80dce3536e78c1e91154a141e980d433069ac908c8e463ef015",
       "db_typst_footer": "344d01dd9c3703a3bef7500476ef1114eb11bf0b2eece01643b8c596c7e802ec",
       "db_typst_merged": "ececfea499e69fbc67c95001622ee8e071f7860ac6b8c677ec78187fc4f13e1a",
-      "db_typst_refused_dialog": "b3b35bcd71eeda04b7ae3aed07ed73cbb6091e8833116416b0b81eb7e97a6fef",
-      "db_typst_rich_cell": "a6f8a3111fbdb66cf663c6ceed5e52ea61ae7e49a1d8d50eb624943579fc59cf",
+      "db_typst_refused_dialog": "b900eae70b3551bd0f4d2844f9d8e98aaa02466a4d7ead47f37399f43534ec51",
+      "db_typst_rich_cell": "6424cc41cda9fd1d494c17364aa84c014483e63b700db6a353d5696ab988549f",
       "delete_vault_blocked": "dc91956fec1d1872e15bf041ba58c8b7640b62023ad0a1de369faf17c1e91112",
       "delete_vault_dialog": "9766fd1a646c311d510c5b9729a99df406fba1a9073d966cffede497e71faf0a",
       "diagram_class": "728a60781176adddcbf69d371136f22c4a6ba98410738600970aba0679bdcb6b",
