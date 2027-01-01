@@ -4676,6 +4676,8 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.81 The tray of tasks without a date in the timeline builds every chip at once: measure it with a thousand tasks (lib/widgets/gantt_view.dart) (found 2027-01-01)
 - [ ] `idea` ID.82 On a wide window the button of a row stands far from its words on three more pages: Recently deleted, the pages to make, and the vault problems in Search (found by M-FAR) (found 2027-01-01)
 - [ ] `idea` ID.83 Try the five new role questions (Q1-NOMATCH, Q2-COUNT, Q3-COLOUR, D3-VAGUE, D3-REPEAT) with claude:sonnet on the Mac, so that the review before a release asks them there too (found 2027-01-01)
+- [ ] `idea` ID.84 a box whose other people have all left reads Only you but still offers Delete for everyone (found 2027-01-01)
+- [ ] `idea` ID.85 Give a box on the device page and on a tag, and the Share with someone sheet, do not use the new Add page yet (found 2027-01-01)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 

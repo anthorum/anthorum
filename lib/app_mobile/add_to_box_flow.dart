@@ -88,15 +88,15 @@ class AddToBoxFlow extends HomeFlow<AddToBoxHost> {
         device.links.any((link) => link.kind == DeviceLinkKind.sync) &&
         !device.links.any((link) => link.vaultId == entry.id);
 
-    // Who is in another box of mine and not in this one, by name.
-    final here = {for (final p in box.others) p.name.toLowerCase()};
+    // Who is in another box of mine and not in this one. By the person's id:
+    // two people with one name stay two, each with their own devices.
+    final here = {for (final p in box.others) p.id};
     final known = <String, (GroupMember, Map<String, String>)>{};
     for (final other in facts) {
       for (final person in other.others) {
-        final name = person.name.toLowerCase();
-        if (here.contains(name)) continue;
-        final before = known[name]?.$2 ?? const <String, String>{};
-        known[name] = (person, {...before, ...person.devices});
+        if (here.contains(person.id)) continue;
+        final before = known[person.id]?.$2 ?? const <String, String>{};
+        known[person.id] = (person, {...before, ...person.devices});
       }
     }
     return AddChoices(

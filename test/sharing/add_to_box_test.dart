@@ -114,9 +114,22 @@ void main() {
         ),
       );
       await writeGroupMe(family.storage, me);
+      // Another Marco, in another box: a second person, not the first one's
+      // second device.
+      final course = await box('course', 'Course');
+      await shareOwnVault(course.storage, name: course.name, you: 'Ana');
+      await joinMembers(
+        course.storage,
+        GroupMember(
+          id: 'marco-2',
+          name: 'Marco',
+          devices: {groupDeviceId('other'): 'Other phone'},
+        ),
+      );
+      await writeGroupMe(course.storage, me);
       registry = VaultRegistry(
         File('${dir.path}/vaults.json'),
-        [journal, family, thesis],
+        [journal, family, thesis, course],
         journal.id,
         deviceId: 'this-device',
       );
@@ -170,7 +183,13 @@ void main() {
     await tap(onPage('Old tablet'));
     await settleUntil(tester, () => host.given.isNotEmpty);
 
-    await tap(onPage('Marco'));
+    await settleUntil(
+      tester,
+      () => onPage('Marco').evaluate().isNotEmpty,
+      pump: const Duration(milliseconds: 100),
+    );
+    expect(onPage('Marco'), findsNWidgets(2));
+    await tap(onPage('Marco').first);
     await settleUntil(
       tester,
       () => find.byType(TextField).evaluate().isNotEmpty,

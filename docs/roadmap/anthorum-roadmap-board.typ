@@ -595,6 +595,22 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "ID.84",
+  text: "a box whose other people have all left reads Only you but still offers Delete for everyone (found 2027-01-01)",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.85",
+  text: "Give a box on the device page and on a tag, and the Share with someone sheet, do not use the new Add page...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
 == Goals
 
 #tylog.task(
