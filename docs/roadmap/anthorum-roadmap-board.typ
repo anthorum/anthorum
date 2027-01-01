@@ -758,7 +758,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.104",
   text: "A person who can comment has their comments carried only by a change file, not by a direct sync between...",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "next"),
 )
