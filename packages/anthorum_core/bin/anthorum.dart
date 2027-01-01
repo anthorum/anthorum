@@ -1327,9 +1327,9 @@ Future<int> _sessionLog(List<String> args) async {
       }
     }
   }
-  final repoName = Directory(repo).absolute.uri.pathSegments
-      .where((s) => s.isNotEmpty)
-      .last;
+  final repoName = Directory(
+    repo,
+  ).absolute.uri.pathSegments.where((s) => s.isNotEmpty).last;
   final entry = buildSessionLog(
     repo: repoName,
     commits: commits.reversed.toList(),
@@ -1489,8 +1489,9 @@ Future<int> _migrateMentions(List<String> args) async {
     var count = 0;
     while (count < lines.length &&
         (lines[count].trim().isEmpty ||
-            RegExp(r'^\s*(?:[-+*]\s*)?#(?:tylog|anthorum)\.(?:ref-note|tag)\(')
-                .hasMatch(lines[count]))) {
+            RegExp(
+              r'^\s*(?:[-+*]\s*)?#(?:tylog|anthorum)\.(?:ref-note|tag)\(',
+            ).hasMatch(lines[count]))) {
       entries.add(lines[count++]);
     }
     final tail = lines.skip(count).join('\n');
@@ -1532,10 +1533,9 @@ Future<int> _migrateMentions(List<String> args) async {
           continue;
         }
       } else if (tagLine) {
-        final tags = RegExp(r'#(?:tylog|anthorum)\.tag\("([^"\\]+)"\)')
-            .allMatches(line)
-            .map((m) => m[1]!)
-            .toList();
+        final tags = RegExp(
+          r'#(?:tylog|anthorum)\.tag\("([^"\\]+)"\)',
+        ).allMatches(line).map((m) => m[1]!).toList();
         final next = addEnrichHeaderTags(body, relative, tags);
         if (next != body ||
             tags.every((t) => scanNote(relative, body).tags.contains(t))) {
@@ -1894,9 +1894,9 @@ Future<int> _packBuild(List<String> args) async {
   }
   final ClassPackSpec spec;
   try {
-    final json = jsonDecode(
-      await File(options['--spec']!).readAsString(),
-    ) as Map<String, dynamic>;
+    final json =
+        jsonDecode(await File(options['--spec']!).readAsString())
+            as Map<String, dynamic>;
     spec = ClassPackSpec(
       id: json['id'] as String,
       name: json['name'] as String,
@@ -2651,9 +2651,9 @@ Future<int> _cleanLegacy(List<String> args) async {
   } else {
     applyLegacyMoves(moves, paths).forEach(stdout.writeln);
   }
-  final left = legacyLeftovers(paths)
-      .where((path) => !moves.any((move) => move.from == path))
-      .toList();
+  final left = legacyLeftovers(
+    paths,
+  ).where((path) => !moves.any((move) => move.from == path)).toList();
   if (left.isNotEmpty) {
     stdout.writeln('left for you to check:');
     for (final path in left) {
@@ -2961,8 +2961,9 @@ Future<int> _dedupe(List<String> args) async {
       var decisionDevice = 'cli';
       if (apply) {
         try {
-          final existing = (await storage.readText('.anthorum/cli-device-id'))
-              .trim();
+          final existing = (await storage.readText(
+            '.anthorum/cli-device-id',
+          )).trim();
           if (existing.isNotEmpty) decisionDevice = existing;
         } on FileSystemException {
           // This computer has no id yet: the rows go to `cli`.
@@ -3123,8 +3124,9 @@ int _compareArticleOwners(
 ) {
   final aStem = _stem(a.path);
   final bStem = _stem(b.path);
-  final preferred = _preferredArticleStem(bStem)
-      .compareTo(_preferredArticleStem(aStem));
+  final preferred = _preferredArticleStem(
+    bStem,
+  ).compareTo(_preferredArticleStem(aStem));
   if (preferred != 0) return preferred;
   final length = bStem.length.compareTo(aStem.length);
   if (length != 0) return length;
@@ -3424,10 +3426,12 @@ class _RepositoryAssets {
     final files = <String, List<int>>{
       AnthorumVaultPaths.helper: await current.readAsBytes(),
       AnthorumVaultPaths.newHelper: await renamed.readAsBytes(),
-      AnthorumVaultPaths.theme: await File('${vaultAssets.path}/theme.typ')
-          .readAsBytes(),
-      AnthorumVaultPaths.export: await File('${vaultAssets.path}/export.typ')
-          .readAsBytes(),
+      AnthorumVaultPaths.theme: await File(
+        '${vaultAssets.path}/theme.typ',
+      ).readAsBytes(),
+      AnthorumVaultPaths.export: await File(
+        '${vaultAssets.path}/export.typ',
+      ).readAsBytes(),
     };
     final toml = await File('${package.path}/typst.toml').readAsString();
     final versionMatch = RegExp(
@@ -3718,9 +3722,9 @@ Future<int> _proposals(List<String> args) async {
       }
       return 0;
     case [final action && ('accept' || 'reject'), final id]:
-      final proposal = (await waitingAgentProposals(storage))
-          .where((p) => p.id == id)
-          .firstOrNull;
+      final proposal = (await waitingAgentProposals(
+        storage,
+      )).where((p) => p.id == id).firstOrNull;
       if (proposal == null) {
         stderr.writeln('proposals: no waiting proposal $id');
         return 1;
@@ -3910,8 +3914,9 @@ Future<int> _facts(List<String> args) async {
       stderr.writeln('facts: ${error.message}');
       return 1;
     }
-    final fact = (await readFactRecords(LocalVaultStorage(root)))
-        .singleWhere((f) => f.id == id);
+    final fact = (await readFactRecords(
+      LocalVaultStorage(root),
+    )).singleWhere((f) => f.id == id);
     await decide(fact, 'accepted');
     stdout.writeln('$id: accepted');
     for (final cite in fact.cites) {
@@ -4065,8 +4070,9 @@ Future<int> _facts(List<String> args) async {
       await amendFactRecord(root, old, {
         'valid_until': DateTime.now().toIso8601String().substring(0, 10),
       });
-      old = (await readFactRecords(LocalVaultStorage(root)))
-          .singleWhere((f) => f.id == target);
+      old = (await readFactRecords(
+        LocalVaultStorage(root),
+      )).singleWhere((f) => f.id == target);
     }
   }
   final item = waiting.where((w) => w.fact.id == target).firstOrNull;
