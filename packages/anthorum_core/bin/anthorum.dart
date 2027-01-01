@@ -21,6 +21,7 @@ import 'package:anthorum_core/src/doc_edges.dart';
 import 'package:anthorum_core/src/native_edges.dart';
 
 import 'mcp.dart';
+import 'mcp_http.dart';
 import 'page_commands.dart';
 
 void main(List<String> arguments) =>
@@ -1168,10 +1169,55 @@ Future<int> _call(List<String> args) async {
 }
 
 Future<int> _mcp(List<String> args) async {
-  if (args.length != 1 || args.single.startsWith('--')) {
+  if (args.length == 1 && !args.single.startsWith('--')) {
+    await serveMcp(Directory(args.single).absolute, stdin, stdout);
+    return 0;
+  }
+  if (args.isEmpty || args.first.startsWith('--')) {
     throw _UsageException('mcp requires <vault>');
   }
-  await serveMcp(Directory(args.single).absolute, stdin, stdout);
+  final root = Directory(args.first).absolute;
+  final folder = Directory(AppPaths.current().mcpDoor);
+  if (args.length == 2 && args[1] == '--new-key') {
+    await checkMcpVault(root);
+    final key = await DoorKeys(folder, root).newKey();
+    stderr.writeln(
+      'The door key, shown only now. The old key and every sign-in have ended.',
+    );
+    stdout.writeln(key);
+    return 0;
+  }
+  var http = false, port = mcpHttpPort;
+  String? publicUrl;
+  for (var i = 1; i < args.length; i++) {
+    if (args[i] == '--http') {
+      http = true;
+    } else if (args[i] == '--port' && i + 1 < args.length) {
+      port = int.tryParse(args[++i]) ?? -1;
+    } else if (args[i] == '--public-url' && i + 1 < args.length) {
+      publicUrl = args[++i];
+    } else {
+      throw _UsageException('mcp: unknown or unfinished option ${args[i]}');
+    }
+  }
+  if (!http || publicUrl == null || port < 0 || port > 65535) {
+    throw _UsageException(
+      'mcp over the web requires --http --public-url https://name.example.org',
+    );
+  }
+  await checkMcpVault(root);
+  final server = await McpHttp.start(
+    root,
+    keys: DoorKeys(folder, root),
+    publicUrl: publicUrl,
+    port: port,
+  );
+  stderr.writeln(
+    'The online door listens on http://${server.address.address}:'
+    '${server.port} for ${server.publicUrl}/mcp. Stop this program to close '
+    'it.',
+  );
+  await server.done;
   return 0;
 }
 

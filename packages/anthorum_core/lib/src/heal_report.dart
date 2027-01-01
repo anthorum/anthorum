@@ -61,12 +61,14 @@ String _installedTypst() {
 /// What the repair engine finds in the vault now, for a person or an agent to
 /// read. It repairs nothing itself. With [checkPages] it reads every page
 /// ([checkVaultPages]); without it the cards of the last look are listed.
+/// [view] is the vault as the caller may see it, when that is not all of it.
 Future<Map<String, Object?>> healReport(
   Directory root, {
   bool checkPages = true,
   Duration? budget,
+  VaultStorage? view,
 }) async {
-  final storage = LocalVaultStorage(root);
+  final storage = view ?? LocalVaultStorage(root);
   if ((await inspectVaultStorage(storage)).kind !=
       VaultStorageKind.validVault) {
     throw StateError('Anthorum vault marker is missing or invalid');

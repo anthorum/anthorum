@@ -1774,6 +1774,8 @@
         "lib/widgets/agent_proposal_tile.dart",
         "lib/widgets/settings/agent_writes_switch.dart",
         "packages/anthorum_core/bin/mcp.dart",
+        "packages/anthorum_core/bin/mcp_http.dart",
+        "packages/anthorum_core/bin/mcp_online.dart",
         "packages/anthorum_core/lib/src/agent_edits.dart",
         "packages/anthorum_core/lib/src/markdown_typst.dart",
         "packages/anthorum_core/lib/src/note_edit.dart",

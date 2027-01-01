@@ -2,7 +2,7 @@
 
 Anthorum exposes a local Model Context Protocol (MCP) server over
 standard input and output. It lets an MCP client search note source text and
-read a note by its Anthorum ID, edit an existing note (append, or replace a section), list its backlinks and tasks, append text to an existing daily note, add tasks to notes and change them, upsert an owned record, and list what the repair engine finds. It also saves agent conversations, lists Incoming notes, reads repository maps, and reads and proposes decisions. It does not open a network listener. Refreshing a health report writes report and scan cursor files under `_system/heal/`.
+read a note by its Anthorum ID, edit an existing note (append, or replace a section), list its backlinks and tasks, append text to an existing daily note, add tasks to notes and change them, upsert an owned record, and list what the repair engine finds. It also saves agent conversations, lists Incoming notes, reads repository maps, and reads and proposes decisions. It opens no network listener unless you start it with `--http` ([Online door](#online-door)). Refreshing a health report writes report and scan cursor files under `_system/heal/`.
 
 ## Requirements and launch command
 
@@ -74,8 +74,57 @@ supported list; a missing `clientCapabilities` gets `-32602`.
 
 Clients that still open with `initialize` (2024-11-05, 2025-03-26,
 2025-06-18, 2025-11-25) are served as before, and `initialize` returns the
-same `instructions`. Only stdio is offered, so there are no sessions or HTTP
-headers to handle.
+same `instructions`. Over HTTP (`--http`) the server keeps no session, and
+each message stands alone.
+
+## Online door
+
+A chat on the web cannot start a program on your computer. `--http` opens the
+same server to it over HTTP:
+
+```sh
+anthorum mcp /path/to/vault --new-key
+anthorum mcp /path/to/vault --http --public-url https://name.example.org
+```
+
+The server listens on `127.0.0.1` only, on port 8765 or the one of `--port`.
+No option changes the address. `--public-url` is the https address that a
+tunnel of your own brings to that port; the server does not make the tunnel.
+In the chat, add a connector with the address `https://name.example.org/mcp`.
+
+**The key.** `--new-key` shows the door key once. Only its SHA-256 is kept, in
+`mcp-door` in the folder of this computer ([App folders](app-folders.md)),
+never in the vault. Without a key `--http` does not start. Who has the key
+reads every note that is not closed: keep it like a password.
+
+**The sign-in.** A chat registers itself and opens a page that names the
+address you give access to. Check that address, then type the door key. The
+chat gets a token for 24 hours and a second one, for 30 days, that renews it
+and is replaced at each use (OAuth 2.1 with PKCE). A program that can send a
+header may use the key itself: `Authorization: Bearer <key>`. After ten wrong
+tries in a minute the door refuses every wrong try for a minute; the right key
+or token still gets in, so nobody can lock the owner out.
+
+**The rules**, whatever the vault's own rule for agents says:
+
+- Every change to a note is a proposal that waits in Incoming.
+- `save_conversation`, `rename_page`, starting or stopping the time clock, and
+  a new health report are refused.
+- A note with the tag `private` does not exist here, and no note in a folder
+  listed in `_system/settings/agents.json`:
+  `{"online_closed": ["notes/family/"]}`. Where an open note names a closed
+  one, the answer says `[closed]`. While that file cannot be read, every call
+  is refused.
+- The door knows a closed note by its names: id, title, aliases and path. What
+  an open note tells about it in other words is the text of the open note, and
+  is shown.
+
+**The log.** Each call is a line in `_system/online/calls.jsonl`: the time, the
+tool, the client, the ids of the notes asked for, and `ok` or `error`. It holds
+no text, key or token.
+
+**To close the door** stop the program. `--new-key` makes the old key and every
+token worthless at once, also while the server runs.
 
 ## Pages
 
