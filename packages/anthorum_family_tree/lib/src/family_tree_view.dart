@@ -286,23 +286,7 @@ class FamilyToolbar extends StatelessWidget {
                 children: [
                   _layoutMenu(right),
                   if (view.focus case final focus?) ...[
-                    InputChip(
-                      key: const Key('family-focus'),
-                      avatar: const Icon(
-                        Icons.center_focus_strong,
-                        size: kIconSmall,
-                      ),
-                      label: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 88),
-                        child: Text(
-                          titleOf(focus),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      onDeleted: () =>
-                          onChanged(view.copyWith(focus: () => null)),
-                      deleteButtonTooltipMessage: 'Whole tree',
-                    ),
+                    // before the name, so that a narrow phone shows both
                     stepper(
                       'family-up',
                       Icons.north,
@@ -316,6 +300,20 @@ class FamilyToolbar extends StatelessWidget {
                       view.down,
                       depths.down,
                       (n) => onChanged(view.copyWith(down: n)),
+                    ),
+                    InputChip(
+                      key: const Key('family-focus'),
+                      label: ConstrainedBox(
+                        // no wider: the cross has to stay in view at 360 dp
+                        constraints: const BoxConstraints(maxWidth: 64),
+                        child: Text(
+                          titleOf(focus),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      onDeleted: () =>
+                          onChanged(view.copyWith(focus: () => null)),
+                      deleteButtonTooltipMessage: 'Whole tree',
                     ),
                   ],
                   if (onHome != null)

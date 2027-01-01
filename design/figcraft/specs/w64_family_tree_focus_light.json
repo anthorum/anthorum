@@ -32,41 +32,6 @@
     },
     {
      "t": "row",
-     "name": "Chip",
-     "h": 32,
-     "radius": "small",
-     "pad": [
-      0,
-      "s8"
-     ],
-     "gap": "s4",
-     "cross": "center",
-     "border": "outlineVariant",
-     "c": [
-      {
-       "t": "icon",
-       "v": "center_focus_strong",
-       "size": "dense",
-       "color": "onSurfaceVariant"
-      },
-      {
-       "t": "text",
-       "v": "Reed Ann",
-       "style": "labelLarge",
-       "color": "onSurfaceVariant",
-       "w": "hug",
-       "name": "Label"
-      },
-      {
-       "t": "icon",
-       "v": "close",
-       "size": "dense",
-       "color": "onSurfaceVariant"
-      }
-     ]
-    },
-    {
-     "t": "row",
      "name": "Stepper",
      "h": "tap",
      "pad": [
@@ -114,6 +79,35 @@
        "style": "bodyMedium",
        "color": "onSurface",
        "w": "hug"
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Chip",
+     "h": 32,
+     "radius": "small",
+     "pad": [
+      0,
+      "s8"
+     ],
+     "gap": "s4",
+     "cross": "center",
+     "border": "outlineVariant",
+     "c": [
+      {
+       "t": "text",
+       "v": "Reed Ann",
+       "style": "labelLarge",
+       "color": "onSurfaceVariant",
+       "w": "hug",
+       "name": "Label"
+      },
+      {
+       "t": "icon",
+       "v": "close",
+       "size": "dense",
+       "color": "onSurfaceVariant"
       }
      ]
     },

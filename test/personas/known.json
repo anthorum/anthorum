@@ -474,11 +474,6 @@
     "why": "A 4-second message with no action; covering the last row is only test timing",
     "date": "2026-12-31"
   },
-  "Q1-LONG|Whiteboard|Generations down:": {
-    "verdict": "real",
-    "why": "the second stepper is out of view on a narrow phone and nothing shows that the row moves; in the plan as PT.10",
-    "date": "2026-12-31"
-  },
   "Q2-CONFLICT|SyncConflictDialog|Text to keep": {
     "verdict": "kept",
     "why": "Known decision: \"Text to keep\" is the step after \"Edit the text myself\"; both versions are shown before it",
