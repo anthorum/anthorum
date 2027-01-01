@@ -134,6 +134,7 @@ class _RecentlyDeletedPageState extends State<RecentlyDeletedPage> {
   @override
   Widget build(BuildContext context) => SettingsPage(
     title: 'Recently deleted',
+    asList: true,
     children: [
       LoadView<List<_Row>>(
         load: _load,

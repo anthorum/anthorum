@@ -347,6 +347,23 @@ Future<void> giveVaultTo(
   );
 }
 
+/// Asks which box [device] gets; the Add page of that box does the rest.
+Future<String?> pickBoxFor(
+  BuildContext context,
+  SyncOverview data,
+  OverviewDevice device, {
+  String? name,
+}) => showAppSheet<String>(
+  context,
+  isScrollControlled: true,
+  builder: (_) => GiveVaultSheet(
+    data: data,
+    targets: [device],
+    title: 'Give a box to ${name ?? device.name}',
+    everyone: 'It has this one',
+  ),
+);
+
 // Frame: sync_give_vault_sheet
 /// Picks a vault to give [targets] (a tag's devices, or one device). Returns
 /// the vault id; devices already syncing it are left alone.

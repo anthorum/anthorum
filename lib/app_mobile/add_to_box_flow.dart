@@ -58,7 +58,10 @@ class AddToBoxFlow extends HomeFlow<AddToBoxHost> {
     // that is not there.
     if (entry.storageKind != 'android-tree' &&
         !Directory(entry.path).existsSync()) {
-      showSnack(context, '${entry.name} did not open: its folder is not there.');
+      showSnack(
+        context,
+        '${entry.name} did not open: its folder is not there.',
+      );
       return;
     }
     await Navigator.of(context).push(
@@ -130,10 +133,11 @@ class AddToBoxFlow extends HomeFlow<AddToBoxHost> {
   }
 
   Future<int> _give(VaultEntry entry, List<String> nodeIds) async =>
-      await home.syncPages(vaultRegistry!).actions.giveVault?.call(
-        entry.id,
-        nodeIds,
-      ) ??
+      await home
+          .syncPages(vaultRegistry!)
+          .actions
+          .giveVault
+          ?.call(entry.id, nodeIds) ??
       0;
 
   Future<void> _giveDevice(VaultEntry entry, OverviewDevice device) async {
@@ -163,7 +167,11 @@ class AddToBoxFlow extends HomeFlow<AddToBoxHost> {
     var space = await readGroupSpace(storage);
     if (space == null) {
       if (!context.mounted) return null;
-      final you = await askAddPerson(context, entry.name);
+      final you = await askAddPerson(
+        context,
+        entry.name,
+        pages: _isOpen(entry) ? workspace.index?.notesByPath.length : null,
+      );
       if (you == null) return null;
       await shareOwnVault(storage, name: entry.name, you: you);
       await _changed(entry);
@@ -307,15 +315,13 @@ class _AddRouteState extends State<_AddRoute> {
           onDevice: (device) => unawaited(
             _run('offer the box', () => flow._giveDevice(entry, device)),
           ),
-          onNewDevice: () => unawaited(
-            _run('add a device', () => flow._newDevice(entry)),
-          ),
+          onNewDevice: () =>
+              unawaited(_run('add a device', () => flow._newDevice(entry))),
           onPerson: (person, role) => unawaited(
             _run('add a person', () => flow._addKnown(entry, person, role)),
           ),
-          onNewPerson: (role) => unawaited(
-            _run('add a person', () => flow._addNew(entry, role)),
-          ),
+          onNewPerson: (role) =>
+              unawaited(_run('add a person', () => flow._addNew(entry, role))),
         ),
       ),
     );

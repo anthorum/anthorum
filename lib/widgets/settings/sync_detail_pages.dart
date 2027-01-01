@@ -69,6 +69,7 @@ class SyncDevicePage extends StatefulWidget {
     this.latest,
     this.onChanged,
     this.activity,
+    this.onAdd,
   });
 
   final OverviewDevice device;
@@ -84,6 +85,9 @@ class SyncDevicePage extends StatefulWidget {
 
   /// How the device is reachable now, when the dashboard checked.
   final String? route;
+
+  /// Opens the Add page of a box; null offers the picked box at once.
+  final Future<void> Function(String vaultId)? onAdd;
 
   @override
   State<SyncDevicePage> createState() => _SyncDevicePageState();
@@ -228,14 +232,23 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
     Navigator.of(context).pop();
   }
 
-  Future<void> _give() => giveVaultTo(
-    context,
-    data: data,
-    targets: [device],
-    title: 'Give a box to $_name',
-    everyone: '$_name has it',
-    give: actions.giveVault!,
-  );
+  Future<void> _give() async {
+    final add = widget.onAdd;
+    if (add == null) {
+      return giveVaultTo(
+        context,
+        data: data,
+        targets: [device],
+        title: 'Give a box to $_name',
+        everyone: '$_name has it',
+        give: actions.giveVault!,
+      );
+    }
+    final id = await pickBoxFor(context, data, device, name: _name);
+    if (id == null || !mounted) return;
+    await add(id);
+    if (mounted) await widget.onChanged?.call();
+  }
 
   static String linkState(DeviceLink link) {
     switch (link.kind) {

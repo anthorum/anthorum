@@ -8,7 +8,7 @@ their history is in the commit log and the GitHub release notes.
 ### Added
 
 - **Boxes and devices**, one screen from the list of boxes and from Settings > Devices. Boxes shows each box with its state, the devices it is on and the people it is with; Devices shows each device with its boxes and the ones it does not have. What needs you stays on top.
-- **One Add page** for any box, from its card, its page or **Give it a box** on a device: a device of yours or a person, and whether they can edit or only read. The box you have open stays open.
+- **One Add page** for any box, from its card, its page or **Give it a box** on a device: a device of yours or a person, and whether they can edit or only read. **Give a box** on a device's page and **Add a person** under Share with someone open it too. The box you have open stays open.
 - **Add a person** on a box of your own shares that same box: it says how many pages they get, asks once, and shows the invitation. No new box is made, and when the other people have left it says **Only you** again.
 - Edit details says at once when a page takes no changes (the page a moved project left behind), instead of taking what is filled in and dropping it.
 - A big sync asks first. When it would delete more than 10 files, or rewrite at least 50 files and half of the box, it stops before anything moves and shows what would be added, changed, moved and deleted, and where. You can put the deleted files back, go on, or decide later. Things you delete in the app itself don't ask again, and new files never do.
@@ -25,7 +25,7 @@ their history is in the commit log and the GitHub release notes.
 ### Fixed
 
 - A search in Citations that finds nothing says "No matches", not that there are no entries. Search in an empty box says "Nothing to search yet" instead of "No matches".
-- On a wide window Help and Repairs are as wide as a list, so a switch stays near its text.
+- On a wide window Help, Repairs, Recently deleted, the missing pages and the problems in Search are as wide as a list, so a switch or button stays near its text.
 - Two connected phones find each other sooner after Anthorum starts. A first call that began before the other phone was there hung for up to half a minute, and sync gave up before that; now it calls again after 5 seconds, and Sync now and closed boxes wait for it.
 - On Android, sync between devices picks up sooner when the phone changes to another Wi-Fi or to mobile data while Anthorum is open.
 - When device sync could not start, such as while the phone's password store was locked, it tries again by itself. Before, it stayed off until Anthorum was closed.

@@ -133,6 +133,8 @@ class _Walk {
       if (Platform.environment['PERSONA_DEBUG'] != null) _dumpOverflow(tester);
     }
     final text = _visibleText(tester);
+    // The owner's name for the Sync page; the word anywhere else still counts.
+    text.remove('Sync');
     for (final word in persona.wordsToAvoid) {
       final re = RegExp('\\b${RegExp.escape(word)}\\b', caseSensitive: false);
       final hit = text.where(re.hasMatch).toList()..sort();
@@ -322,4 +324,3 @@ void main() {
     );
   }
 }
-

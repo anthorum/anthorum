@@ -11,6 +11,7 @@ import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/settings/sync_overview_page.dart';
 import 'package:flutter/services.dart';
+import 'package:anthorum_ui/ds/app_tile.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -182,6 +183,48 @@ void main() {
     expect(find.text('soil'), findsOneWidget);
     expect(find.text('seeds.pdf'), findsOneWidget);
     expect(find.text('Waiting for Studio PC · Shed'), findsNWidgets(2));
+  });
+
+  testWidgets('Give a box on a device page opens the Add page of the box', (
+    tester,
+  ) async {
+    final data = SyncOverview.build([
+      VaultEntry(
+        id: 'v1',
+        name: 'Allotment',
+        path: '/v/allotment',
+        peers: [
+          PeerEntry(
+            nodeId: _nodeId,
+            name: 'Studio PC',
+            pairedAt: DateTime.utc(2026),
+          ),
+        ],
+      ),
+      VaultEntry(id: 'v2', name: 'Thesis', path: '/v/thesis'),
+    ], activeId: 'v1');
+    final given = <String>[], added = <String>[];
+    await _pump(
+      tester,
+      SyncDevicePage(
+        device: data.devices.single,
+        data: data,
+        actions: SyncActions(
+          setTags: (_, _) async {},
+          giveVault: (id, _) async {
+            given.add(id);
+            return 1;
+          },
+        ),
+        knownTags: const [],
+        onAdd: (id) async => added.add(id),
+      ),
+    );
+    await _tap(tester, 'Give a box');
+    await tester.tap(find.widgetWithText(AppTile, 'Thesis').last);
+    await tester.pumpAndSettle();
+    expect(added, ['v2']);
+    expect(given, isEmpty);
   });
 
   testWidgets('the ID copies', (tester) async {
