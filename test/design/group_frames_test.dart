@@ -344,6 +344,43 @@ void main() {
     });
   }
 
+  for (final brightness in Brightness.values) {
+    testWidgets('add_person_dialog ${brightness.name} frame', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      late BuildContext page;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: anthorumTheme(brightness),
+          home: Builder(
+            builder: (context) {
+              page = context;
+              return const Scaffold();
+            },
+          ),
+        ),
+      );
+      unawaited(askAddPerson(page, 'Journal', pages: 42));
+      await tester.pumpAndSettle();
+      final spec =
+          (jsonDecode(
+                    File(
+                      'design/figcraft/specs/add_person_dialog_${brightness.name}.json',
+                    ).readAsStringSync(),
+                  )
+                  as Map)
+              .cast<String, Object?>();
+      final result = compareScreen(
+        tester,
+        frameDigest(spec),
+        brightness: brightness,
+        unordered: const {'Cancel'},
+      );
+      expect(result.ok, isTrue, reason: result.toString());
+    });
+  }
+
   test('an ended vault says who ended it and who has not heard it', () {
     expect(
       GroupEndDialog.after(trip, me: 'ana').text,

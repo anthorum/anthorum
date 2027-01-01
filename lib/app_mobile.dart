@@ -2553,6 +2553,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final registry = vaultRegistry;
     void act() => onAction?.call();
     final vaults = await _vaultPage.allFacts();
+    VoidCallback then(Future<void> Function() run) =>
+        () => [act(), unawaited(run())];
     if (!mounted) return;
     await showAppSheet<void>(
       context,
@@ -2567,14 +2569,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           act();
           unawaited(_vaultPage.showVaultPage(entry));
         },
-        onOpenSharedFile: () {
-          act();
-          unawaited(_shares.openSharedFile());
-        },
-        onNewGroupSpace: () {
-          act();
-          unawaited(_group.newGroupSpace());
-        },
+        onOpenSharedFile: then(_shares.openSharedFile),
+        onNewGroupSpace: then(_group.newGroupSpace),
+        onDashboard: then(() => _p2p.showSyncOverview(boxes: true)),
         onOpenSample:
             registry == null ||
                 registry.active.storageKind == 'app-local' &&

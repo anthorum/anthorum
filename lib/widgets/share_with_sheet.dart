@@ -11,13 +11,15 @@ import '../vault_registry.dart';
 /// a vault of their own that another device has.
 ///
 /// [showSharePage] shows the Share page of the open vault, [newSharedVault]
-/// starts a shared vault and opens it.
+/// starts a shared vault and opens it, [addPerson] makes the open vault a
+/// shared one after asking, and shows its Share page.
 Future<void> openShareWithSomeone(
   BuildContext context, {
   required VaultRegistry registry,
   required Future<void> Function() showSharePage,
   required Future<void> Function(VaultEntry entry) switchVault,
   required Future<void> Function() newSharedVault,
+  required Future<void> Function() addPerson,
 }) async {
   final open = registry.active;
   final groups = await groupSpaces(registry.entries);
@@ -46,13 +48,15 @@ Future<void> openShareWithSomeone(
     await newSharedVault();
     // Cancelled at a name: nothing to share.
     if (registry.activeId != open.id) await showSharePage();
+  } else if (choice == ShareWith.addPerson) {
+    await addPerson();
   } else {
     await showSharePage();
   }
 }
 
 /// What the person picked besides another shared vault.
-enum ShareWith { newVault, openVault, theirCode }
+enum ShareWith { newVault, addPerson, theirCode }
 
 // Frame: share_with_sheet
 /// The choice of what to share. Pops a [ShareWith] or a [VaultEntry].
@@ -91,10 +95,10 @@ class ShareWithSheet extends StatelessWidget {
       ),
       if (!readOnly) ...[
         AppTile(
-          icon: Icons.folder_shared_outlined,
-          title: 'Everything in $open',
-          subtitle: 'All its pages, the same on both devices',
-          onTap: () => Navigator.pop(context, ShareWith.openVault),
+          icon: Icons.person_add_alt,
+          title: 'Add a person to $open',
+          subtitle: 'They get all its pages. It stays the same box',
+          onTap: () => Navigator.pop(context, ShareWith.addPerson),
         ),
         AppTile(
           icon: Icons.qr_code_scanner,

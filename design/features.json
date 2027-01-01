@@ -1566,7 +1566,11 @@
         "lib/diagnostics/report_queue.dart",
         "lib/diagnostics/report_text.dart",
         "lib/diagnostics/trail.dart",
-        "tool/error_reports.py"
+        "tool/error_reports.py",
+        "lib/box_facts.dart",
+        "lib/widgets/settings/box_cards.dart",
+        "lib/app_mobile/add_to_box_flow.dart",
+        "lib/widgets/add_to_box_page.dart"
       ]
     },
     "tutorial": {

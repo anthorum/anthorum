@@ -11,7 +11,7 @@ import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_facts.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/settings/devices_page.dart';
-import 'package:anthorum/widgets/share_with_sheet.dart';
+import 'package:anthorum/widgets/settings/sync_overview_page.dart';
 import 'package:anthorum/widgets/vault_page.dart';
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/anthorum_core.dart'
@@ -80,7 +80,7 @@ class _SlowSwitchHost implements VaultPageHost {
   }
 
   @override
-  Future<void> shareWithSomeone() async => shares++;
+  Future<void> showSyncDashboard() async => shares++;
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -201,7 +201,27 @@ void main() {
     await close(tester);
   });
 
-  for (final row in ['Add a device', 'Share with someone', 'Backup']) {
+  for (final row in ['Add a device', 'Add a person']) {
+    testWidgets('"$row" of a box whose folder is not there says so', (
+      tester,
+    ) async {
+      final home = await openTheirs(tester);
+      final open = home.workspace.vault;
+      await tester.tap(find.text(row));
+      await settle(tester, find.textContaining('did not open'));
+
+      expect(find.textContaining('did not open'), findsOneWidget);
+      // The page reads the box again.
+      await turn(tester);
+      await settle(tester, find.text('My devices'));
+      expect(find.byType(VaultPage), findsOneWidget);
+      expect(home.workspace.vault, same(open));
+      expect(Directory('${base.path}/theirs').existsSync(), isFalse);
+      await close(tester);
+    });
+  }
+
+  for (final row in ['Backup']) {
     testWidgets('"$row" of a vault that does not open leaves the open one '
         'alone', (tester) async {
       final home = await openTheirs(tester);
@@ -251,8 +271,8 @@ void main() {
     await turn(tester);
     await settle(tester, find.text('My devices'));
 
-    await tester.tap(find.text('Share with someone'));
-    await tester.tap(find.text('Share with someone'));
+    await tester.tap(find.text('Backup'));
+    await tester.tap(find.text('Backup'));
     await tester.pump();
     host.opened.complete();
     await turn(tester);
@@ -272,10 +292,10 @@ void main() {
         registry.entries.singleWhere((e) => e.id == 'theirs'),
       ),
     );
-    await tester.tap(find.text('Share with someone'));
-    await settle(tester, find.byType(ShareWithSheet));
+    await tester.tap(find.text('Backup'));
+    await settle(tester, find.byType(SyncOverviewPage));
 
-    expect(find.byType(ShareWithSheet), findsNothing);
+    expect(find.byType(SyncOverviewPage), findsNothing);
     await close(tester);
   });
 

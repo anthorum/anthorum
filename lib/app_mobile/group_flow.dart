@@ -39,7 +39,8 @@ abstract interface class GroupHost implements HomeHost {
 
   Future<void> removeVault(VaultEntry entry, {Future<void> Function()? onBack});
 
-  Future<List<String>> tellPeers(DateTime at);
+  /// Of the open box, or of the closed one with [vaultId].
+  Future<List<String>> tellPeers(DateTime at, [String? vaultId]);
 
   Future<void> showVaultPage(VaultEntry entry);
 }
@@ -76,6 +77,39 @@ class GroupFlow extends HomeFlow<GroupHost> {
     await home.openVault(entry);
     if (!context.mounted || workspace.entry?.id != entry.id) return;
     showSnack(context, 'Started $name. Tap Share with someone to invite them');
+  }
+
+  /// Makes the open vault a shared one, after saying what the person will get
+  /// and asking once. True when it is shared now and its Share page can be
+  /// shown.
+  Future<bool> addPerson() async {
+    final v = vault, entry = workspace.entry;
+    if (v == null || entry == null) return false;
+    if (!await saveToLeave() || !context.mounted) return false;
+    var added = false;
+    await guarded(context, 'add a person', () async {
+      if (await readGroupSpace(v.storage) != null) {
+        added = true;
+        return null;
+      }
+      if (!context.mounted) return null;
+      final you = await askAddPerson(
+        context,
+        entry.name,
+        pages: workspace.index?.notesByPath.length,
+      );
+      if (you == null || !context.mounted || vault != v) return null;
+      await withProgress(
+        context,
+        'Adding a person',
+        (_) => shareOwnVault(v.markedStorage, name: entry.name, you: you),
+      );
+      await workspace.reloadGroupRole();
+      home.queueCloudSync();
+      added = true;
+      return null;
+    });
+    return added && context.mounted && vault == v;
   }
 
   /// Opens the shared vault that [code] is for, a new one on this device when
@@ -119,8 +153,9 @@ class GroupFlow extends HomeFlow<GroupHost> {
 
   /// The devices connected to the open vault, also one paired since it opened.
   /// While vaults change, the registry already names the next one as active.
-  List<PeerEntry> get _peers {
-    final id = workspace.entry?.id;
+  List<PeerEntry> get _peers => _peersOf(workspace.entry?.id);
+
+  List<PeerEntry> _peersOf(String? id) {
     final entries = vaultRegistry?.entries ?? const <VaultEntry>[];
     return entries.where((entry) => entry.id == id).firstOrNull?.peers ??
         const [];
@@ -129,20 +164,25 @@ class GroupFlow extends HomeFlow<GroupHost> {
   /// Leaves [space], or ends it for everyone when [me] owns it, tells the
   /// devices that can be reached and removes the copy here. An ended vault
   /// stays until all of them have heard it: nobody else can tell them.
-  Future<void> end(GroupSpace space, String me) async {
-    final v = vault, entry = workspace.entry;
+  ///
+  /// A [box] that is not open stays closed: the open one stays the open one.
+  Future<void> end(GroupSpace space, String me, [VaultEntry? box]) async {
+    final closed = box != null && box.id != workspace.entry?.id;
+    final v = closed ? Vault.withStorage(box.storage) : vault;
+    final entry = closed ? box : workspace.entry;
     if (v == null || entry == null) return;
+    bool moved() => !closed && vault != v;
     final forEveryone = space.ownerId == me;
     final answer = await askGroupEnd(
       context,
       GroupEndDialog.before(
         space,
         forEveryone: forEveryone,
-        connected: _peers.isNotEmpty,
+        connected: _peersOf(entry.id).isNotEmpty,
       ),
     );
-    if (answer == null || !context.mounted || vault != v) return;
-    if (!await saveToLeave() || !context.mounted) return;
+    if (answer == null || !context.mounted || moved()) return;
+    if (!closed && !await saveToLeave() || !context.mounted) return;
     await guarded(context, 'end ${space.name}', () async {
       final at = DateTime.now();
       if (forEveryone) {
@@ -155,9 +195,9 @@ class GroupFlow extends HomeFlow<GroupHost> {
       final waiting = await withProgress(
         context,
         'Telling the others',
-        (_) => home.tellPeers(at),
+        (_) => home.tellPeers(at, closed ? entry.id : null),
       );
-      if (!context.mounted || vault != v) return null;
+      if (!context.mounted || moved()) return null;
       if (forEveryone && waiting.isNotEmpty) {
         showSnack(
           context,

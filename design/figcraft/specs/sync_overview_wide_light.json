@@ -8,11 +8,10 @@
  "top": [
   {
    "t": "appbar",
-   "v": "Devices",
+   "v": "Boxes and devices",
    "leading": "arrow_back",
    "actions": [
-    "history",
-    "add"
+    "history"
    ]
   }
  ],
@@ -97,196 +96,6 @@
      "c": [
       {
        "t": "col",
-       "name": "Devices",
-       "gap": "s8",
-       "w": "fill",
-       "c": [
-        {
-         "t": "text",
-         "v": "Devices · 3",
-         "style": "titleMedium"
-        },
-        {
-         "t": "row",
-         "name": "Cards",
-         "gap": "s8",
-         "w": "fill",
-         "c": [
-          {
-           "t": "card",
-           "name": "Device",
-           "pad": "s12",
-           "w": "fill",
-           "c": [
-            {
-             "t": "row",
-             "name": "Content",
-             "gap": "s12",
-             "cross": "start",
-             "c": [
-              {
-               "t": "icon",
-               "v": "devices_outlined",
-               "color": "onSurfaceVariant"
-              },
-              {
-               "t": "col",
-               "name": "Text",
-               "gap": 0,
-               "w": "fill",
-               "c": [
-                {
-                 "t": "text",
-                 "v": "MacBook Air",
-                 "style": "titleMedium"
-                },
-                {
-                 "t": "text",
-                 "v": "Online · via relay",
-                 "style": "bodyMedium",
-                 "color": "primary"
-                },
-                {
-                 "t": "text",
-                 "v": "Needs an app update",
-                 "style": "bodyMedium",
-                 "color": "onSurfaceVariant"
-                },
-                {
-                 "t": "text",
-                 "v": "Journal",
-                 "style": "bodySmall",
-                 "color": "onSurfaceVariant"
-                }
-               ]
-              }
-             ]
-            }
-           ]
-          },
-          {
-           "t": "card",
-           "name": "Device",
-           "pad": "s12",
-           "w": "fill",
-           "c": [
-            {
-             "t": "row",
-             "name": "Content",
-             "gap": "s12",
-             "cross": "start",
-             "c": [
-              {
-               "t": "icon",
-               "v": "devices_outlined",
-               "color": "onSurfaceVariant"
-              },
-              {
-               "t": "col",
-               "name": "Text",
-               "gap": 0,
-               "w": "fill",
-               "c": [
-                {
-                 "t": "text",
-                 "v": "Mama's phone",
-                 "style": "titleMedium"
-                },
-                {
-                 "t": "text",
-                 "v": "Online · on this network",
-                 "style": "bodyMedium",
-                 "color": "primary"
-                },
-                {
-                 "t": "text",
-                 "v": "Synced 3 h ago",
-                 "style": "bodyMedium",
-                 "color": "onSurfaceVariant"
-                },
-                {
-                 "t": "text",
-                 "v": "#family · Journal (shared), Family tree",
-                 "style": "bodySmall",
-                 "color": "onSurfaceVariant"
-                }
-               ]
-              }
-             ]
-            }
-           ]
-          }
-         ]
-        },
-        {
-         "t": "row",
-         "name": "Cards",
-         "gap": "s8",
-         "w": "fill",
-         "c": [
-          {
-           "t": "card",
-           "name": "Device",
-           "pad": "s12",
-           "w": "fill",
-           "c": [
-            {
-             "t": "row",
-             "name": "Content",
-             "gap": "s12",
-             "cross": "start",
-             "c": [
-              {
-               "t": "icon",
-               "v": "devices_outlined",
-               "color": "onSurfaceVariant"
-              },
-              {
-               "t": "col",
-               "name": "Text",
-               "gap": 0,
-               "w": "fill",
-               "c": [
-                {
-                 "t": "text",
-                 "v": "Pixel 8",
-                 "style": "titleMedium"
-                },
-                {
-                 "t": "text",
-                 "v": "Not reachable · last seen 09:14",
-                 "style": "bodyMedium",
-                 "color": "onSurfaceVariant"
-                },
-                {
-                 "t": "text",
-                 "v": "2 changes waiting",
-                 "style": "bodyMedium",
-                 "color": "onSurfaceVariant"
-                },
-                {
-                 "t": "text",
-                 "v": "Journal, Family tree",
-                 "style": "bodySmall",
-                 "color": "onSurfaceVariant"
-                }
-               ]
-              }
-             ]
-            }
-           ]
-          },
-          {
-           "t": "box",
-           "name": "Empty",
-           "w": "fill"
-          }
-         ]
-        }
-       ]
-      },
-      {
-       "t": "col",
        "name": "Boxes",
        "gap": "s8",
        "w": "fill",
@@ -297,155 +106,341 @@
          "style": "titleMedium"
         },
         {
-         "t": "row",
-         "name": "Cards",
-         "gap": "s8",
+         "t": "card",
+         "name": "Box",
+         "pad": 0,
+         "gap": 0,
          "w": "fill",
          "c": [
           {
-           "t": "card",
-           "name": "Vault",
-           "pad": "s12",
-           "w": "fill",
-           "c": [
-            {
-             "t": "row",
-             "name": "Content",
-             "gap": "s12",
-             "cross": "start",
-             "c": [
-              {
-               "t": "icon",
-               "v": "folder_outlined",
-               "color": "onSurfaceVariant"
-              },
-              {
-               "t": "col",
-               "name": "Text",
-               "gap": 0,
-               "w": "fill",
-               "c": [
-                {
-                 "t": "text",
-                 "v": "Journal",
-                 "style": "titleMedium"
-                },
-                {
-                 "t": "text",
-                 "v": "Open · 2 changes waiting",
-                 "style": "bodyMedium",
-                 "color": "onSurfaceVariant"
-                },
-                {
-                 "t": "text",
-                 "v": "MacBook Air, Pixel 8 · shares to 1 device",
-                 "style": "bodySmall",
-                 "color": "onSurfaceVariant"
-                }
-               ]
-              }
-             ]
-            }
-           ]
+           "t": "tile",
+           "lead": "folder_outlined",
+           "title": "Journal",
+           "sub": "2 pages wait for Pixel 8",
+           "trail": "chevron_right"
           },
           {
-           "t": "card",
-           "name": "Vault",
-           "pad": "s12",
-           "w": "fill",
-           "c": [
-            {
-             "t": "row",
-             "name": "Content",
-             "gap": "s12",
-             "cross": "start",
-             "c": [
-              {
-               "t": "icon",
-               "v": "folder_outlined",
-               "color": "onSurfaceVariant"
-              },
-              {
-               "t": "col",
-               "name": "Text",
-               "gap": 0,
-               "w": "fill",
-               "c": [
-                {
-                 "t": "text",
-                 "v": "Family tree",
-                 "style": "titleMedium"
-                },
-                {
-                 "t": "text",
-                 "v": "Syncing 40/113",
-                 "style": "bodyMedium",
-                 "color": "tertiary"
-                },
-                {
-                 "t": "text",
-                 "v": "Mama's phone, Pixel 8",
-                 "style": "bodySmall",
-                 "color": "onSurfaceVariant"
-                }
-               ]
-              }
-             ]
-            }
-           ]
+           "t": "text",
+           "v": "On devices",
+           "style": "labelMedium",
+           "color": "onSurfaceVariant"
+          },
+          {
+           "t": "tile",
+           "lead": "smartphone_outlined",
+           "title": "This phone",
+           "sub": "here"
+          },
+          {
+           "t": "tile",
+           "lead": "devices_outlined",
+           "title": "MacBook Air",
+           "sub": "connected now"
+          },
+          {
+           "t": "tile",
+           "lead": "devices_outlined",
+           "title": "Mama's phone",
+           "sub": "connected now · gets some pages"
+          },
+          {
+           "t": "tile",
+           "lead": "devices_outlined",
+           "title": "Pixel 8",
+           "sub": "last seen 4 min ago · 2 pages wait"
+          },
+          {
+           "t": "text",
+           "v": "With people",
+           "style": "labelMedium",
+           "color": "onSurfaceVariant"
+          },
+          {
+           "t": "tile",
+           "lead": "person_outline",
+           "title": "Only you"
+          },
+          {
+           "t": "tile",
+           "lead": "add",
+           "title": "Add a device or a person"
           }
          ]
         },
         {
-         "t": "row",
-         "name": "Cards",
-         "gap": "s8",
+         "t": "card",
+         "name": "Box",
+         "pad": 0,
+         "gap": 0,
          "w": "fill",
          "c": [
           {
-           "t": "card",
-           "name": "Vault",
-           "pad": "s12",
-           "w": "fill",
-           "c": [
-            {
-             "t": "row",
-             "name": "Content",
-             "gap": "s12",
-             "cross": "start",
-             "c": [
-              {
-               "t": "icon",
-               "v": "folder_outlined",
-               "color": "onSurfaceVariant"
-              },
-              {
-               "t": "col",
-               "name": "Text",
-               "gap": 0,
-               "w": "fill",
-               "c": [
-                {
-                 "t": "text",
-                 "v": "Thesis",
-                 "style": "titleMedium"
-                },
-                {
-                 "t": "text",
-                 "v": "Only on this device",
-                 "style": "bodyMedium",
-                 "color": "onSurfaceVariant"
-                }
-               ]
-              }
-             ]
-            }
-           ]
+           "t": "tile",
+           "lead": "folder_outlined",
+           "title": "Family tree",
+           "sub": "Syncing 40/113",
+           "trail": "chevron_right"
           },
           {
-           "t": "box",
-           "name": "Empty",
-           "w": "fill"
+           "t": "text",
+           "v": "On devices",
+           "style": "labelMedium",
+           "color": "onSurfaceVariant"
+          },
+          {
+           "t": "tile",
+           "lead": "smartphone_outlined",
+           "title": "This phone",
+           "sub": "here"
+          },
+          {
+           "t": "tile",
+           "lead": "devices_outlined",
+           "title": "Mama's phone",
+           "sub": "connected now"
+          },
+          {
+           "t": "tile",
+           "lead": "devices_outlined",
+           "title": "Pixel 8",
+           "sub": "last seen 4 min ago"
+          },
+          {
+           "t": "text",
+           "v": "With people",
+           "style": "labelMedium",
+           "color": "onSurfaceVariant"
+          },
+          {
+           "t": "tile",
+           "lead": "person_outline",
+           "title": "Only you"
+          },
+          {
+           "t": "tile",
+           "lead": "add",
+           "title": "Add a device or a person"
+          }
+         ]
+        },
+        {
+         "t": "card",
+         "name": "Box",
+         "pad": 0,
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "tile",
+           "lead": "folder_outlined",
+           "title": "Thesis",
+           "sub": "Only on this phone · no copy",
+           "trail": "chevron_right"
+          },
+          {
+           "t": "text",
+           "v": "On devices",
+           "style": "labelMedium",
+           "color": "onSurfaceVariant"
+          },
+          {
+           "t": "tile",
+           "lead": "smartphone_outlined",
+           "title": "This phone",
+           "sub": "here"
+          },
+          {
+           "t": "text",
+           "v": "With people",
+           "style": "labelMedium",
+           "color": "onSurfaceVariant"
+          },
+          {
+           "t": "tile",
+           "lead": "person_outline",
+           "title": "Only you"
+          },
+          {
+           "t": "tile",
+           "lead": "add",
+           "title": "Add a device or a person"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "name": "Devices",
+       "gap": "s8",
+       "w": "fill",
+       "c": [
+        {
+         "t": "text",
+         "v": "Devices · 3",
+         "style": "titleMedium"
+        },
+        {
+         "t": "card",
+         "name": "This device",
+         "pad": 0,
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "tile",
+           "lead": "smartphone_outlined",
+           "title": "This phone",
+           "sub": "3 boxes · 3.9 GB"
+          },
+          {
+           "t": "tile",
+           "lead": "folder_outlined",
+           "title": "Journal",
+           "sub": "2 pages wait for Pixel 8"
+          },
+          {
+           "t": "tile",
+           "lead": "folder_outlined",
+           "title": "Family tree",
+           "sub": "Syncing 40/113"
+          },
+          {
+           "t": "tile",
+           "lead": "folder_outlined",
+           "title": "Thesis",
+           "sub": "Only on this phone · no copy"
+          }
+         ]
+        },
+        {
+         "t": "card",
+         "name": "Device",
+         "pad": 0,
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "tile",
+           "lead": "devices_outlined",
+           "title": "MacBook Air",
+           "sub": "Yours · connected now",
+           "trail": "chevron_right"
+          },
+          {
+           "t": "tile",
+           "lead": "folder_outlined",
+           "title": "Journal",
+           "sub": "Needs an app update"
+          },
+          {
+           "t": "tile",
+           "lead": "folder_off_outlined",
+           "title": "Family tree",
+           "sub": "Not on it"
+          },
+          {
+           "t": "tile",
+           "lead": "folder_off_outlined",
+           "title": "Thesis",
+           "sub": "Not on it"
+          },
+          {
+           "t": "tile",
+           "lead": "add",
+           "title": "Give it a box"
+          }
+         ]
+        },
+        {
+         "t": "card",
+         "name": "Device",
+         "pad": 0,
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "tile",
+           "lead": "devices_outlined",
+           "title": "Mama's phone",
+           "sub": "Yours · connected now · #family",
+           "trail": "chevron_right"
+          },
+          {
+           "t": "tile",
+           "lead": "folder_outlined",
+           "title": "Journal",
+           "sub": "Gets some pages"
+          },
+          {
+           "t": "tile",
+           "lead": "folder_outlined",
+           "title": "Family tree",
+           "sub": "Synced 3 h ago"
+          },
+          {
+           "t": "tile",
+           "lead": "folder_off_outlined",
+           "title": "Thesis",
+           "sub": "Not on it"
+          },
+          {
+           "t": "tile",
+           "lead": "add",
+           "title": "Give it a box"
+          }
+         ]
+        },
+        {
+         "t": "card",
+         "name": "Device",
+         "pad": 0,
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "tile",
+           "lead": "devices_outlined",
+           "title": "Pixel 8",
+           "sub": "Yours · last seen 4 min ago",
+           "trail": "chevron_right"
+          },
+          {
+           "t": "tile",
+           "lead": "folder_outlined",
+           "title": "Journal",
+           "sub": "2 pages wait"
+          },
+          {
+           "t": "tile",
+           "lead": "folder_outlined",
+           "title": "Family tree",
+           "sub": "Synced 1 d ago"
+          },
+          {
+           "t": "tile",
+           "lead": "folder_off_outlined",
+           "title": "Thesis",
+           "sub": "Not on it"
+          },
+          {
+           "t": "tile",
+           "lead": "add",
+           "title": "Give it a box"
+          }
+         ]
+        },
+        {
+         "t": "card",
+         "name": "Add",
+         "pad": 0,
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "tile",
+           "lead": "add",
+           "title": "Add a device"
           }
          ]
         }

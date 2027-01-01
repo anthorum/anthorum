@@ -1,5 +1,5 @@
 {
- "name": "Boxes sheet \u00b7 Light",
+ "name": "Boxes sheet · Light",
  "page": "Sheets & Dialogs",
  "mode": "light",
  "source": "lib/widgets/vaults_sheet.dart",
@@ -103,7 +103,7 @@
           "t": "tile",
           "lead": "folder_outlined",
           "title": "Journal",
-          "sub": "Open now \u00b7 Only on this phone",
+          "sub": "Open now · Only on this phone",
           "trail": "chevron_right",
           "name": "Vault",
           "selected": true
@@ -120,9 +120,15 @@
           "t": "tile",
           "lead": "folder_shared_outlined",
           "title": "Family tree",
-          "sub": "From Ana \u00b7 you can only read it",
+          "sub": "From Ana · you can only read it",
           "trail": "chevron_right",
           "name": "Vault"
+         },
+         {
+          "t": "tile",
+          "lead": "devices_outlined",
+          "title": "Boxes and devices",
+          "sub": "Where each box is and who has it"
          },
          {
           "t": "tile",

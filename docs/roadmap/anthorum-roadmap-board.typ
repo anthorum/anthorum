@@ -595,6 +595,22 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "ID.84",
+  text: "a box whose other people have all left reads Only you but still offers Delete for everyone (found 2027-01-01)",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.85",
+  text: "Give a box on the device page and on a tag, and the Share with someone sheet, do not use the new Add page...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
 == Goals
 
 #tylog.task(
@@ -2703,6 +2719,30 @@ This is the one list of planned work. Every planned task is on it, under its goa
   status: "todo",
   tags: ("g5",),
   properties: (left: "built; left: the same on a phone keyboard with word suggestions, with LV.5; in a made-up test with a very slow keyboard 3 of 1,000 texts of 60 letters had one letter in the wrong place or missing", column: "now"),
+)
+
+#tylog.task(
+  id: "BD.1",
+  text: "Any box can get a person: Add a person on a box of one's own writes the people record into that same box,...",
+  status: "done",
+  tags: ("g5",),
+  properties: (column: "now"),
+)
+
+#tylog.task(
+  id: "BD.2",
+  text: "One screen, Boxes and devices, with two views: a card per box (one line of state, the devices it is on,...",
+  status: "done",
+  tags: ("g5",),
+  properties: (column: "now"),
+)
+
+#tylog.task(
+  id: "BD.3",
+  text: "One Add page for every box and device: a device of mine (a known one with a tap, a new one with a code), a...",
+  status: "done",
+  tags: ("g5",),
+  properties: (column: "now"),
 )
 
 == G6 Paper archive results

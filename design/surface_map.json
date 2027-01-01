@@ -95,6 +95,7 @@
     "lib/rich_editor/popup_lists.dart": "editor",
     "lib/table/to_table_sheet.dart": "tables",
     "lib/widgets/action_results.dart": "barSearch",
+    "lib/widgets/add_to_box_page.dart": "moreShare",
     "lib/widgets/add_to_note_sheet.dart": "editor",
     "lib/widgets/ai_connections_settings.dart": "settingsAi",
     "lib/widgets/article_list.dart": "libraryArticles",
@@ -153,6 +154,10 @@
       "Share as setup": "settingsAi"
     },
     "lib/widgets/settings/bluetooth_tiles.dart": "settingsSync",
+    "lib/widgets/settings/box_cards.dart": {
+      "Add a device or a person": "moreShare",
+      "Give it a box": "settingsSync"
+    },
     "lib/widgets/settings/calendars_page.dart": {
       "Copy link": "settingsCalendars",
       "Google Calendar": "settingsCalendars",
@@ -250,6 +255,7 @@
       "Send some pages": "shares"
     },
     "lib/widgets/vaults_sheet.dart": {
+      "Boxes and devices": "settingsSync",
       "New box": "moreVaults",
       "New shared box": "vaultsGroupSpace",
       "Open an invitation or a file someone sent": "shares",
@@ -346,6 +352,7 @@
     "TriageMissingPagesScreen": "moreIncoming",
     "Whiteboard": "whiteboard",
     "YearRecapPage": "moreYear",
+    "_AddRoute": "moreShare",
     "_Asks._proposals()": "moreGraph",
     "_ExtensionsPageState._open()": "settingsExtensions",
     "_PairingScanner": "settingsSync",

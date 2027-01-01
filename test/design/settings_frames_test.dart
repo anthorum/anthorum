@@ -525,6 +525,7 @@ void main() {
                     onOpenSharedFile: () {},
                     onNewGroupSpace: () {},
                     onOpenSample: () {},
+                    onDashboard: () {},
                   ),
                 ),
               ),

@@ -13,7 +13,8 @@ import 'package:anthorum_core/anthorum_core.dart'
         groupSeen,
         pendingGroupChanges,
         readGroupMe,
-        readGroupSpace;
+        readGroupSpace,
+        setGroupRole;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:anthorum_ui/date_format.dart' show syncAgo;
@@ -21,6 +22,7 @@ import 'package:anthorum_ui/desktop.dart';
 import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/ds/load_view.dart';
 import 'package:anthorum_ui/vault_storage.dart' show VaultStorage;
+import '../box_facts.dart';
 import '../group_spaces.dart';
 import '../p2p/peer_entry.dart';
 import '../p2p/sync_overview.dart';
@@ -28,16 +30,18 @@ import '../share_spaces.dart';
 import '../nextcloud_sync.dart' show isNextcloudManagedVault;
 import '../sync_notices.dart';
 import '../sync_status.dart';
+import '../vault.dart' show Vault;
 import '../vault_facts.dart';
 import '../vault_p2p.dart';
 import '../vault_registry.dart';
 import '../widgets/join_sheet.dart';
 import '../widgets/settings/sync_overview_page.dart';
 import '../widgets/vault_page.dart';
+import 'add_to_box_flow.dart';
 import 'home_flow.dart';
 
 /// What [VaultPageFlow] needs from the home screen besides [HomeHost].
-abstract interface class VaultPageHost implements HomeHost {
+abstract interface class VaultPageHost implements AddToBoxHost {
   Directory? get localVaultDirectory;
 
   Future<void> switchVault(VaultEntry entry);
@@ -48,25 +52,17 @@ abstract interface class VaultPageHost implements HomeHost {
 
   Future<void> moveVaultToAppStorage(VaultEntry entry);
 
-  Future<void> shareWithSomeone();
-
   Future<void> showShares();
-
-  Future<void> showDevices();
 
   Future<void> showSyncDashboard();
 
-  Future<void> endGroup(GroupSpace space, String me);
+  Future<void> endGroup(GroupSpace space, String me, VaultEntry box);
 
   Future<void> sendGroupChanges(GroupSpace space, GroupFile file);
 
   Future<void> settleKeptCopy(GroupCopy copy);
 
   Future<void> setGroupPersonRole(GroupMember person, GroupRole role);
-
-  ({SyncActions actions, Future<SyncOverview> Function() load}) syncPages(
-    VaultRegistry registry,
-  );
 }
 
 /// What a vault's page shows, as read just now.
@@ -85,23 +81,12 @@ class VaultPageFlow extends HomeFlow<VaultPageHost> {
 
   var _switching = false;
 
+  /// The Add page of any box.
+  late final add = AddToBoxFlow(home);
+
   /// Every registered vault with its people, for the Vaults sheet.
-  Future<List<VaultFacts>> allFacts() async {
-    final entries = vaultRegistry?.entries ?? const <VaultEntry>[];
-    final shared = await sharedSpaces(entries);
-    final groups = await groupSpaces(entries);
-    return [
-      for (final entry in entries)
-        VaultFacts(
-          entry,
-          group: groups[entry.id],
-          me: groups.containsKey(entry.id)
-              ? await readGroupMe(entry.storage)
-              : null,
-          share: shared[entry.id],
-        ),
-    ];
-  }
+  Future<List<VaultFacts>> allFacts() =>
+      boxFacts(vaultRegistry?.entries ?? const <VaultEntry>[]);
 
   /// Returns when the page is closed.
   Future<void> showVaultPage(VaultEntry entry) async {
@@ -263,9 +248,9 @@ class VaultPageFlow extends HomeFlow<VaultPageHost> {
           }),
         );
       },
-      share: () => onThis('share', home.shareWithSomeone),
+      share: () => unawaited(run('add a person', () => add.show(entry))),
       sendPages: () => onThis('send pages', home.showShares),
-      addDevice: () => onThis('add a device', home.showDevices),
+      addDevice: () => unawaited(run('add a device', () => add.show(entry))),
       backup: () => onThis('show the backup', home.showSyncDashboard),
       openDevice: (peer) =>
           unawaited(run('show ${peer.name}', () => _openDevice(page, peer))),
@@ -284,13 +269,22 @@ class VaultPageFlow extends HomeFlow<VaultPageHost> {
         run('disconnect ${entry.name}', () => home.forgetVault(entry)),
       ),
       remove: group != null && me != null
-          ? () => onThis('end ${group.name}', () => home.endGroup(group, me))
+          ? () => unawaited(
+              run('end ${group.name}', () => home.endGroup(group, me, entry)),
+            )
           : () => unawaited(
               run('delete ${entry.name}', () => home.deleteVault(entry)),
             ),
-      setRole: (person, role) => onThis(
-        'choose who edits',
-        () => home.setGroupPersonRole(person, role),
+      setRole: (person, role) => unawaited(
+        run('choose who edits', () async {
+          if (_isOpen(entry)) return home.setGroupPersonRole(person, role);
+          await setGroupRole(
+            Vault.withStorage(entry.storage).markedStorage,
+            person.id,
+            role,
+            now: DateTime.now(),
+          );
+        }),
       ),
       sendFile: group == null
           ? null

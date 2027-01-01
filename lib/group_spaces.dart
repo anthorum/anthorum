@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io';
+import 'dart:io' show Directory;
 import 'dart:typed_data';
 
 import 'package:anthorum_core/anthorum_core.dart';
@@ -16,11 +16,16 @@ import 'package:anthorum/stay_awake.dart';
 /// Group spaces among the registry's vaults, by vault id (GW.1b).
 Future<Map<String, GroupSpace>> groupSpaces(List<VaultEntry> entries) async {
   final spaces = <String, GroupSpace>{};
+  // Also a box in a folder: any box can get a person. One that can't be read
+  // now is left out, not a reason to show none.
   for (final entry in entries) {
-    if (entry.storageKind != 'app-local') continue;
-    if (!await File('${entry.path}/$groupSpacePath').exists()) continue;
-    final space = await readGroupSpace(entry.storage);
-    if (space != null) spaces[entry.id] = space;
+    try {
+      if (!await entry.storage.exists(groupSpacePath)) continue;
+      final space = await readGroupSpace(entry.storage);
+      if (space != null) spaces[entry.id] = space;
+    } catch (error, stack) {
+      unawaited(AppLog.instance?.record('look who shares it', error, stack));
+    }
   }
   return spaces;
 }
@@ -72,27 +77,38 @@ Future<VaultEntry> createGroupVault(
   required String name,
   required String you,
   Directory? supportDirectory,
+}) => _newVault(
+  registry,
+  name,
+  supportDirectory,
+  (storage) => shareOwnVault(storage, name: name, you: you),
+);
+
+/// Makes the vault [storage] a shared one that [you] own: the record goes into
+/// this vault, and the pages it has are what the others start from.
+Future<void> shareOwnVault(
+  VaultStorage storage, {
+  required String name,
+  required String you,
 }) async {
   final me = GroupMember(id: groupMemberId(you), name: you);
   final now = DateTime.now();
   final id =
       '${groupMemberId(name)}-${now.millisecondsSinceEpoch.toRadixString(36)}';
-  return _newVault(registry, name, supportDirectory, (storage) async {
-    await createGroupSpace(
-      storage,
-      GroupSpace.ownedBy(
-        me,
-        // The cut may land on a dash, which an id can't start with.
-        id: (id.length > 41 ? id.substring(id.length - 41) : id).replaceFirst(
-          RegExp('^-+'),
-          '',
-        ),
-        name: name,
-        now: now,
+  await createGroupSpace(
+    storage,
+    GroupSpace.ownedBy(
+      me,
+      // The cut may land on a dash, which an id can't start with.
+      id: (id.length > 41 ? id.substring(id.length - 41) : id).replaceFirst(
+        RegExp('^-+'),
+        '',
       ),
-    );
-    await writeGroupMe(storage, me.id);
-  });
+      name: name,
+      now: now,
+    ),
+  );
+  await writeGroupMe(storage, me.id);
 }
 
 /// The shared vault that [code] connects: the one on this device, or a new one

@@ -1,0 +1,119 @@
+{
+ "name": "Add to a box · Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/add_to_box_page.dart",
+ "slot": 170,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Thesis",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": [
+    0,
+    0,
+    "s16",
+    0
+   ],
+   "gap": 0,
+   "c": [
+    {
+     "t": "col",
+     "pad": [
+      "s8",
+      "s16",
+      "s8",
+      "s16"
+     ],
+     "w": "fill",
+     "c": [
+      {
+       "t": "text",
+       "v": "Only on this phone",
+       "style": "bodyMedium"
+      }
+     ]
+    },
+    {
+     "t": "section",
+     "v": "A device of mine"
+    },
+    {
+     "t": "tile",
+     "lead": "devices_outlined",
+     "title": "Old tablet",
+     "sub": "Offer it the box"
+    },
+    {
+     "t": "tile",
+     "lead": "qr_code",
+     "title": "A new device",
+     "sub": "Show a code, scan it there"
+    },
+    {
+     "t": "section",
+     "v": "A person"
+    },
+    {
+     "t": "tile",
+     "lead": "person_outline",
+     "title": "Marco",
+     "sub": "Offer the box to their device"
+    },
+    {
+     "t": "tile",
+     "lead": "person_add_outlined",
+     "title": "Someone new",
+     "sub": "Send a code or a file"
+    },
+    {
+     "t": "section",
+     "v": "What they can do"
+    },
+    {
+     "t": "col",
+     "pad": [
+      0,
+      "s16",
+      "s8",
+      "s16"
+     ],
+     "w": "fill",
+     "c": [
+      {
+       "t": "segmented",
+       "items": [
+        "Can edit",
+        "Reads only"
+       ],
+       "sel": 0
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "pad": [
+      "s8",
+      "s16",
+      "s8",
+      "s16"
+     ],
+     "w": "fill",
+     "c": [
+      {
+       "t": "text",
+       "v": "The box stays the same box. It is shared from the moment someone else has it, and yours alone again when the last person leaves.",
+       "style": "bodyMedium"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

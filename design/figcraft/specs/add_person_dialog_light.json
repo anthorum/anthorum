@@ -1,0 +1,60 @@
+{
+ "name": "Add person dialog · Light",
+ "page": "Sheets & Dialogs",
+ "mode": "light",
+ "source": "lib/widgets/group_sheet.dart",
+ "slot": 988,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "center",
+    "cross": "center",
+    "pad": [
+     0,
+     "s24"
+    ],
+    "c": [
+     {
+      "t": "dialog",
+      "title": "Add a person to Journal?",
+      "action": "Add a person",
+      "c": [
+       {
+        "t": "text",
+        "v": "They get all its 42 pages and later changes. The box stays the same box.",
+        "style": "bodyMedium",
+        "w": "fill"
+       },
+       {
+        "t": "input",
+        "hint": "Your name, shown to them"
+       }
+      ],
+      "cancel": "Cancel"
+     }
+    ]
+   }
+  }
+ ]
+}

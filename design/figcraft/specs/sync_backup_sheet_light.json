@@ -1,0 +1,76 @@
+{
+ "name": "Back up a box sheet · Light",
+ "page": "Sheets & Dialogs",
+ "mode": "light",
+ "source": "lib/widgets/settings/sync_overview_page.dart",
+ "slot": 990,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Back up another box",
+      "sub": "Opens the box, where you turn the backup on.",
+      "gap": 0,
+      "c": [
+       {
+        "t": "col",
+        "pad": [
+         0,
+         "s16",
+         "s16",
+         "s16"
+        ],
+        "gap": 0,
+        "c": [
+         {
+          "t": "tile",
+          "lead": "folder_outlined",
+          "title": "Journal",
+          "trail": "chevron_right"
+         },
+         {
+          "t": "tile",
+          "lead": "folder_outlined",
+          "title": "Family tree",
+          "trail": "chevron_right"
+         },
+         {
+          "t": "tile",
+          "lead": "folder_outlined",
+          "title": "Thesis",
+          "trail": "chevron_right"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -7,6 +7,9 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- **Boxes and devices**, one screen from the list of boxes and from Settings > Devices. Boxes shows each box with its state, the devices it is on and the people it is with; Devices shows each device with its boxes and the ones it does not have. What needs you stays on top.
+- **One Add page** for any box, from its card, its page or **Give it a box** on a device: a device of yours or a person, and whether they can edit or only read. The box you have open stays open.
+- **Add a person** on a box of your own shares that same box: it says how many pages they get, asks once, and shows the invitation. No new box is made, and when the other people have left it says **Only you** again.
 - Edit details says at once when a page takes no changes (the page a moved project left behind), instead of taking what is filled in and dropping it.
 - A big sync asks first. When it would delete more than 10 files, or rewrite at least 50 files and half of the box, it stops before anything moves and shows what would be added, changed, moved and deleted, and where. You can put the deleted files back, go on, or decide later. Things you delete in the app itself don't ask again, and new files never do.
 - Search finds the page for a whole question, such as "who did we meet at the harbour". Before, a page had to hold every word. Pages with only some of the words come after the others and say so, and a page found by its meaning says "similar meaning". A word also finds its other endings. Agents get the same with `search`, where such a page is marked `some_words`.
