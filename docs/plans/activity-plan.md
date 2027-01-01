@@ -4672,6 +4672,7 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.78 An offered vault that this device already has is recognised by its synced id, not by its name (SR.5 gave vaults the id) (found 2026-12-31)
 - [x] `G1` ID.79 One place for errors of Android's background sync: they reach no error report, only the app log (found 2026-12-31) (done 2026-12-31: kept for the next start, only after Agree)
 - [ ] `idea` ID.80 A test that builds dates in this year's December fails from 1 January (Incoming frames): look for other tests that need a later day of the year (found 2027-01-01)
+- [ ] `idea` ID.81 The tray of tasks without a date in the timeline builds every chip at once: measure it with a thousand tasks (lib/widgets/gantt_view.dart) (found 2027-01-01)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 
