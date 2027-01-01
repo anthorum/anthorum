@@ -8,6 +8,7 @@ import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/workspace_controller.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_core/models.dart' show VaultIndex;
 import 'package:anthorum_core/storage.dart' show indexDirtyPath;
 import 'package:anthorum_core/anthorum_core.dart'
@@ -554,6 +555,23 @@ void main() {
     expect(result.failure, RenameNoteFailure.writeFailed);
     expect(await storage.exists('notes/Corrected.typ'), isFalse);
     expect(await storage.readText(old), contains('line ${lines - 1}\n'));
+  });
+
+  test('a failed rename leaves no page name in the app log', () async {
+    final busyStorage = await busy();
+    final log = AppLog.instance = AppLog(File('${root.path}/app.log'));
+    addTearDown(() => AppLog.instance = null);
+    busyStorage.afterWrite = (path) async {
+      if (path == 'notes/Corrected.typ') {
+        throw FileSystemException('Cannot write file', '${root.path}/$path');
+      }
+    };
+    final result = await workspace.renameNote('notes/old-stem.typ', 'Corrected');
+    expect(result.failure, RenameNoteFailure.writeFailed);
+    await log.record('end', 'end', null);
+    final written = await log.file.readAsString();
+    expect(written, contains('Cannot write file'));
+    expect(written, isNot(contains('Corrected.typ')));
   });
 
   for (final late in [false, true]) {
