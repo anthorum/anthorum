@@ -10,7 +10,7 @@
 
 use crate::api::p2p_tunnel::{PairedPeer, PeerError, PeerErrorKind};
 use crate::frb_generated::StreamSink;
-use iroh::endpoint::{Connection, LocalTransportAddr, RecvStream, SendStream};
+use iroh::endpoint::{Connection, ConnectionError, LocalTransportAddr, RecvStream, SendStream};
 use iroh::{Endpoint, EndpointAddr, EndpointId, SecretKey, TransportAddr};
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
@@ -670,7 +670,10 @@ impl Node {
         };
         // A peer that has not paired us closes right after the handshake.
         tokio::select! {
-            _ = conn.closed() => "offline",
+            reason = conn.closed() => match reason {
+                ConnectionError::ApplicationClosed(end) if end.error_code == NOT_PAIRED.into() => "refused",
+                _ => "offline",
+            },
             _ = tokio::time::sleep(Duration::from_millis(300)) => self.shared.route(&conn),
         }
     }

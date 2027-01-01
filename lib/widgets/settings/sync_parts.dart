@@ -55,7 +55,7 @@ class SyncActions {
   final Future<void> Function()? addDevice;
 
   /// Syncs every vault shared with one device now; false on failure.
-  final Future<bool> Function(String nodeId)? syncNow;
+  final Future<String?> Function(String nodeId)? syncNow;
 
   /// Offers a vault to devices (SO.2); returns how many took the offer in.
   final Future<int> Function(String vaultId, List<String> nodeIds)? giveVault;
@@ -84,7 +84,7 @@ class SyncActions {
   final List<SyncWaitingFile> Function()? waiting;
 
   /// Syncs one vault with its devices now; false on failure.
-  final Future<bool> Function(String vaultId)? syncVault;
+  final Future<String?> Function(String vaultId)? syncVault;
 
   /// The copies sync kept of a vault's files.
   final Future<void> Function(String vaultId)? openVersions;
@@ -278,6 +278,7 @@ SyncHeadline syncHeadline(
 /// Without an answer from a check it says only when it was last seen.
 String deviceStatus(OverviewDevice device, String? route) {
   if (device.paused) return 'Paused';
+  if (route == 'refused') return 'Does not let this device in';
   if (route != null && route != 'offline') {
     return 'Online${routeSuffix(route)}';
   }
@@ -289,7 +290,9 @@ String deviceStatus(OverviewDevice device, String? route) {
         ? 'Not reachable'
         : 'Not reachable · last seen ${deviceSinceLabel(seen)}';
   }
-  return seen == null ? 'Not seen yet' : 'Last seen ${deviceSinceLabel(seen)}';
+  return seen == null
+      ? 'Not synced yet'
+      : 'Last seen ${deviceSinceLabel(seen)}';
 }
 
 /// How [deviceStatus] writes a past time; frame tests pin it to one clock.
@@ -302,7 +305,7 @@ String shortDeviceId(String nodeId) =>
 
 /// The tone of the connection line.
 SyncTone deviceTone(OverviewDevice device, String? route) =>
-    !device.paused && route != null && route != 'offline'
+    !device.paused && !const {null, 'offline', 'refused'}.contains(route)
     ? SyncTone.good
     : SyncTone.quiet;
 

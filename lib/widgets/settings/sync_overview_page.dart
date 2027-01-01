@@ -387,7 +387,7 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
                 : data.devices
                       .where(
                         (device) => switch (_online[device.nodeId]) {
-                          null || 'offline' => false,
+                          null || 'offline' || 'refused' => false,
                           _ => true,
                         },
                       )
