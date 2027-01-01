@@ -2,6 +2,11 @@
 
 An app pins a commit in its `pubspec.yaml`. To update: set `ref` to the new commit, `flutter pub get`, then run the walk with `--against` the last run of the old version.
 
+## Unreleased
+
+- **Five more questions for the roles:** a search without a hit that calls the place empty, a number that does not fit its list, a state shown by colour alone, a button named OK or Submit, a line that only repeats its title.
+- **Two more measurements, without a model:** "No matches" before anything was searched (`M-UNASKED`), and a switch far from its words in a wide window (`M-FAR`).
+
 ## 0.2.0 (31 December 2026)
 
 Nothing has to change in an app that used 0.1.0: `WalkApp`, `button_walk.json` and the commands stay. New is what an app can add.

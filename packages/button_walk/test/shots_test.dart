@@ -12,6 +12,30 @@ Widget _page(Widget child) => Scaffold(body: Center(child: child));
 Widget _button(String name, {VoidCallback? onPressed}) =>
     TextButton(onPressed: onPressed ?? () {}, child: Text(name));
 
+class _SearchPage extends StatelessWidget {
+  const _SearchPage({this.typed = '', this.filter = false});
+  final String typed;
+  final bool filter;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Column(
+      children: [
+        const SizedBox(height: 40),
+        TextFormField(
+          initialValue: typed,
+          decoration: const InputDecoration(labelText: 'Search'),
+        ),
+        FilterChip(
+          label: const Text('Letters'),
+          selected: filter,
+          onSelected: (_) {},
+        ),
+        const Text('No matches'),
+      ],
+    ),
+  );
+}
+
 /// A button "Open" that opens a sheet or dialog.
 Widget _opens(void Function(BuildContext context) open) =>
     _page(Builder(builder: (c) => _button('Open', onPressed: () => open(c))));
@@ -76,6 +100,7 @@ final _faults = <String, Widget>{
       ),
     ),
   ),
+  'M-UNASKED': const _SearchPage(),
 };
 
 final _good = <String, Widget>{
@@ -141,7 +166,13 @@ void main() {
     WidgetTester tester,
     Widget page, {
     Finder? open,
+    Size? size,
   }) async {
+    if (size != null) {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = size;
+      addTearDown(tester.view.reset);
+    }
     final semantics = tester.ensureSemantics();
     final log = <String>[];
     final shots = Shots(tester, folder, log: log.add);
@@ -292,6 +323,42 @@ void main() {
       open: find.byType(DropdownButton<int>),
     );
     expect(checks(shot), isNot(contains('M-WIDE')));
+  });
+
+  testWidgets('no matches is right after a search or with a filter on', (
+    tester,
+  ) async {
+    for (final page in [
+      const _SearchPage(typed: 'zebra'),
+      const _SearchPage(filter: true),
+    ]) {
+      final shot = await shoot(tester, page);
+      expect(checks(shot), isNot(contains('M-UNASKED')));
+    }
+  });
+
+  testWidgets('a switch at the far end of a wide row is named', (tester) async {
+    Widget row(double width, Widget end) => Scaffold(
+      body: Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: width,
+          child: ListTile(title: const Text('Repair pages'), trailing: end),
+        ),
+      ),
+    );
+    final button = Switch(value: true, onChanged: (_) {});
+    const wide = Size(1440, 900);
+    expect(
+      checks(await shoot(tester, row(1440, button), size: wide)),
+      contains('M-FAR'),
+    );
+    for (final good in [row(840, button), row(1440, const Text('On'))]) {
+      expect(
+        checks(await shoot(tester, good, size: wide)),
+        isNot(contains('M-FAR')),
+      );
+    }
   });
 
   testWidgets('an open menu is not judged in the dark', (tester) async {

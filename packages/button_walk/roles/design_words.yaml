@@ -14,3 +14,5 @@ checks:
   - {id: D3-ERROR, check: "errors say what happened and what to do next"}
   - {id: D3-SHORT, check: "labels fit without truncation at the persona's text size", measured: M-CUT}
   - {id: D3-GESTURE, only: desktop, check: "no phone-only wording or controls on the desktop (tap, swipe, long-press, camera-only actions)"}
+  - {id: D3-VAGUE, check: "only when a dialog or form asks to confirm or finish something: its main button says what will happen, such as Delete, Send or Save. Broken: it says OK, Yes, Submit or Continue and the act has to be read elsewhere. A message with nothing to decide, closed with OK, does not count"}
+  - {id: D3-REPEAT, check: "only when a line of text stands under a title or over a button: it tells something new. Broken: it says the title again in other words, or explains that the button can be pressed"}

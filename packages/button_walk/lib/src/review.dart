@@ -315,6 +315,7 @@ Future<Asked> ask({
 const _severity = {
   'M-OVERFLOW': 3, 'M-CLOSE': 3, 'M-NAME': 3, //
   'M-SIZE': 2, 'M-CUT': 2, 'M-CONTRAST': 2, 'M-MENU': 2, 'M-WIDE': 2, //
+  'M-UNASKED': 2, 'M-FAR': 2, //
   'M-WORD': 1,
 };
 

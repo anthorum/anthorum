@@ -383,6 +383,56 @@
           "elsewhere": 0,
           "elsewhereAsked": 74,
           "trusted": true
+        },
+        "Q1-NOMATCH": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 84,
+          "trusted": true
+        },
+        "Q2-COUNT": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 84,
+          "trusted": true
+        },
+        "Q3-COLOUR": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 84,
+          "trusted": true
+        },
+        "D3-VAGUE": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 84,
+          "trusted": true
+        },
+        "D3-REPEAT": {
+          "planted": 2,
+          "found": 2,
+          "good": 2,
+          "falseAlarms": 0,
+          "notReviewed": 0,
+          "elsewhere": 0,
+          "elsewhereAsked": 84,
+          "trusted": true
         }
       }
     },

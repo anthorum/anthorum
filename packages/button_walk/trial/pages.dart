@@ -1330,4 +1330,146 @@ final trialPairs = <TrialPair>[
       ]),
     ),
   ),
+  // Is it true, and does it say something?
+  TrialPair(
+    'Q1-NOMATCH',
+    'RecipesScreen',
+    (bad) => _screen('Recipes', [
+      _field('Search recipes', 'aubergine'),
+      _text(bad ? 'You have no recipes yet.' : 'No recipe matches this.'),
+    ]),
+  ),
+  TrialPair(
+    'Q1-NOMATCH',
+    'InvoicesScreen',
+    (bad) => _screen('Invoices', [
+      _pad(
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final year in ['2024', '2025', '2026'])
+              FilterChip(
+                label: Text(year),
+                selected: year == '2024',
+                onSelected: (_) {},
+              ),
+          ],
+        ),
+      ),
+      _text(
+        bad
+            ? 'There are no invoices. Add your first one.'
+            : 'No invoices from 2024. Choose another year.',
+      ),
+    ]),
+  ),
+  TrialPair(
+    'Q2-COUNT',
+    'GuestsScreen',
+    (bad) => _screen(bad ? 'Guests (7)' : 'Guests (3)', [
+      _row('Ana Example'),
+      _row('Bruno Example'),
+      _row('Carla Example'),
+      const Divider(),
+      _text('End of the list'),
+    ]),
+  ),
+  TrialPair(
+    'Q2-COUNT',
+    'ParcelsScreen',
+    (bad) => _screen('Parcels', [
+      _head(bad ? 'On the way: 1' : 'On the way: 2'),
+      _row('Lamp', 'Arrives Monday'),
+      _row('Books', 'Arrives Tuesday'),
+      _head('Delivered: 1'),
+      _row('Kettle', 'Delivered on Friday'),
+    ]),
+  ),
+  TrialPair(
+    'Q3-COLOUR',
+    'UploadsScreen',
+    (bad) => _screen('Uploads', [
+      for (final (name, failed) in [
+        ('Holiday.jpg', false),
+        ('Contract.pdf', true),
+        ('Song.mp3', false),
+      ])
+        ListTile(
+          title: Text(
+            name,
+            style: failed ? const TextStyle(color: Color(0xFFB00020)) : null,
+          ),
+          subtitle: bad ? null : Text(failed ? 'Failed, try again' : 'Done'),
+          onTap: () {},
+        ),
+    ]),
+  ),
+  TrialPair(
+    'Q3-COLOUR',
+    'RoomsScreen',
+    (bad) => _screen('Rooms', [
+      for (final (name, free) in [
+        ('Room 1', true),
+        ('Room 2', false),
+        ('Room 3', true),
+      ])
+        _row(
+          name,
+          null,
+          bad
+              ? Icon(
+                  Icons.circle,
+                  size: 14,
+                  color: free
+                      ? const Color(0xFF2E7D32)
+                      : const Color(0xFFC62828),
+                )
+              : Text(free ? 'Free' : 'Taken'),
+        ),
+    ]),
+  ),
+  TrialPair(
+    'D3-VAGUE',
+    'AlbumDialog',
+    (bad) => _dialog(
+      'Delete this album?',
+      [_text('Its 48 photos go to the bin for 30 days.')],
+      ['Cancel', bad ? 'OK' : 'Delete'],
+    ),
+    overlay: true,
+  ),
+  TrialPair(
+    'D3-VAGUE',
+    'InviteScreen',
+    (bad) => _screen('Invite a friend', [
+      _field('Email', 'ana@example.org'),
+      _main(bad ? 'Submit' : 'Send invitation'),
+    ]),
+  ),
+  TrialPair(
+    'D3-REPEAT',
+    'RemindersScreen',
+    (bad) => _screen('Reminders', [
+      _row(
+        'Remind me of birthdays',
+        bad ? 'Get reminders about birthdays' : 'One day before, at 09:00',
+      ),
+      _row(
+        'Remind me of bills',
+        bad ? 'Get reminders about bills' : 'Three days before, at 18:00',
+      ),
+    ]),
+  ),
+  TrialPair(
+    'D3-REPEAT',
+    'ExportScreen',
+    (bad) => _screen('Export', [
+      _text(
+        bad
+            ? 'Press the button below to export.'
+            : 'All 212 notes in one zip file, about 4 MB.',
+      ),
+      _main('Export notes'),
+    ]),
+  ),
 ];

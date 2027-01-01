@@ -16,3 +16,4 @@ checks:
   - {id: Q3-LANG, check: "only when the page shows text in a language other than English: its letters render and its dates are in that language. Broken: boxes or wrong signs for letters, or English day or month names beside that text"}
   - {id: Q3-TIP, only: desktop, check: "every icon-only button shows its name on hover (tooltip), so a mouse user can tell what it does", still: false}
   - {id: Q3-TOUCH, check: "every control is big enough for a finger (48 dp) or a mouse (24 dp)", measured: M-SIZE}
+  - {id: Q3-COLOUR, check: "only when some items of a list are in another state than the others, such as failed, late or unread: a word, a sign or a bolder text says so too. Broken: only the colour of the same text or the same dot differs"}

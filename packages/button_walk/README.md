@@ -91,6 +91,8 @@ The rest of `WalkApp` is optional: `doors` (places that no button leads to, and 
 
 The trial of 24 December 2026, 38 questions on 152 pages, is in `trial/trial.json`: `agents:sonnet` at 40 questions per request found 73 of 76 planted faults, accused none of the 76 good twins and is trusted for 33 questions; `claude:sonnet` at 40 per request found 72, accused 2 and is trusted for 29 (one of them, `B1-QUIT`, was taken out on 31 December: a second try accused a good page). Gemma 4 12B (same day, not in the shipped file) found 64, accused 28 and was trusted for 4. The planted faults are clear ones: a real page is harder.
 
+On 1 January 2027 five questions came in and were tried by themselves, 20 new pages and the 76 good ones of before: `Q1-NOMATCH`, `Q2-COUNT`, `Q3-COLOUR`, `D3-VAGUE`, `D3-REPEAT`. `agents:sonnet` found 10 of 10 planted faults and accused no good page. The ideas for them and for `M-UNASKED` and `M-FAR` come from the review lists of [unslop-anything](https://github.com/erkamyaman/unslop-anything) (MIT); no text or code was copied, and its matters of taste were left out.
+
 A question is trusted when every planted fault of it is found, no good twin is accused, and it is named on at most 1 good page of the other pairs ("Elsewhere" in the trial's table). `trial` asks each model of a list only what those before it are not trusted for (`--all`: every question), and keeps the results of other models in `trial.json`.
 
 `trial <out>` writes `trial.json` into `<out>`. `roles` and `daily` look for it in the folder of the run, then in each folder above it up to 3 levels, there also in a subfolder `trial*` (the newest first). `roles.md` names the file used. Without one, the package's own `trial/trial.json` counts. After a change of a question's wording run the trial again.
@@ -103,7 +105,7 @@ Roles are YAML files with `run: lens`, in the package's `roles/` and in the app'
 
 The package's 11: the first day, one month in, years of use; flows, data, reach (QA); system, interaction, words and picky (design); privacy. A file in `team` adds a role, or replaces one with the same `id`. `personas` is a folder with the app's people, one YAML file each: `id`, `who`, `words_to_avoid`. A shared role that names people the app doesn't have asks for all of the app's.
 
-A check with `measured: M-CUT` is answered by code and not asked. `M-WORD` finds a persona's `words_to_avoid` in buttons, headers and text. A check with `still: false` is never asked, because one picture can't answer it. `known.json` holds verdicts, `{"<finding id>": {"verdict": "real" | "false", "why": "...", "date": "..."}}`; false ones are only counted.
+A check with `measured: M-CUT` is answered by code and not asked. `M-WORD` finds a persona's `words_to_avoid` in buttons, headers and text. `M-UNASKED` is a page that says "No matches" before anything was searched, `M-FAR` a row over 1000 wide with its switch or button at the far end. A check with `still: false` is never asked, because one picture can't answer it. `known.json` holds verdicts, `{"<finding id>": {"verdict": "real" | "false", "why": "...", "date": "..."}}`; false ones are only counted.
 
 The trial's pages are built in `trial/pages.dart`, two pairs for each question that is asked. After a change, photograph them again: `TRIAL_OUT=trial flutter test test/trial_pages_test.dart` (or `--dart-define=TRIAL_OUT=trial`).
 

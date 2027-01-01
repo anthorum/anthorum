@@ -579,6 +579,22 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "ID.82",
+  text: "On a wide window the button of a row stands far from its words on three more pages: Recently deleted, the...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.83",
+  text: "Try the five new role questions (Q1-NOMATCH, Q2-COUNT, Q3-COLOUR, D3-VAGUE, D3-REPEAT) with claude:sonnet...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
 == Goals
 
 #tylog.task(

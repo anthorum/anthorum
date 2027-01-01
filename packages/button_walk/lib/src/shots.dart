@@ -22,6 +22,17 @@ final _leaves = RegExp(
   caseSensitive: false,
 );
 
+/// A search that found nothing. "No matches in Notes" names a filter: not meant.
+final _noMatch = RegExp(
+  r'^(no (matches|results)( found)?|nothing (found|matches))[.!]?$',
+  caseSensitive: false,
+);
+
+/// Wider than this, the words of a row and its switch lie too far apart.
+const _farRow = 1000;
+
+final _switches = RegExp(r'^(Switch|Checkbox|Radio|\w*Button)$');
+
 /// Icons are text in a font of their own.
 final _icons = RegExp(
   '[\uE000-\uF8FF\uFFFC\u{F0000}-\u{10FFFD}\\s]',
@@ -626,7 +637,11 @@ class Shots {
 
     // Under a sheet or dialog the page is dimmed: only what is on top.
     final root = surface?.root ?? tester.binding.rootElement;
-    if (root != null) _onstage(root, see);
+    if (root != null) {
+      _onstage(root, see);
+      _unasked(root, elements, fault);
+      _farApart(root, fault);
+    }
 
     if (surface == null) return faults;
     final (:kind, root: top, :rect) = surface;
@@ -675,6 +690,57 @@ class Shots {
     }
     return faults;
   }
+
+  /// A page that says a search found nothing before anything was asked.
+  void _unasked(
+    Element root,
+    List<_Element> elements,
+    void Function(String, int?, String, String) fault,
+  ) {
+    var fields = 0, asked = false;
+    _onstage(root, (e) {
+      final widget = e.widget;
+      if (widget is EditableText) {
+        fields++;
+        if (widget.controller.text.trim().isNotEmpty) asked = true;
+      } else if ('${widget.runtimeType}' == 'RawChip' &&
+          (widget as dynamic).selected == true) {
+        asked = true; // a filter is on
+      }
+    });
+    if (fields == 0 || asked) return;
+    for (final (i, e) in elements.indexed) {
+      if (_noMatch.hasMatch(e.label)) {
+        fault('M-UNASKED', i + 1, e.label, 'nothing was searched yet');
+      }
+    }
+  }
+
+  /// A row as wide as a big window, with its switch or button at the other end.
+  void _farApart(
+    Element root,
+    void Function(String, int?, String, String) fault,
+  ) => _onstage(root, (e) {
+    if ('${e.widget.runtimeType}' != 'ListTile') return;
+    final rect = _rect(e.renderObject);
+    if (rect == null || rect.width <= _farRow) return;
+    var control = false;
+    _onstage(e, (inner) {
+      final name = '${inner.widget.runtimeType}'.split('<').first;
+      if (_switches.hasMatch(name)) {
+        final place = _rect(inner.renderObject);
+        if (place != null && place.left > rect.center.dx) control = true;
+      }
+    });
+    if (!control) return;
+    fault(
+      'M-FAR',
+      null,
+      _textIn(e),
+      'its control is at the far end of a row ${rect.width.round()} wide, '
+          'over $_farRow',
+    );
+  });
 
   static double _area(Rect r) => r.width * r.height;
 
