@@ -205,12 +205,15 @@ void main() {
       isTrue,
     );
     expect(find.text('Removed for good in 30 days'), findsOneWidget);
+    // Two quick taps put it back once.
+    await tester.tap(find.text('Put back'));
     await tester.tap(find.text('Put back'));
     await settleUntil(
       tester,
       () => find.text('Nothing deleted lately').evaluate().isNotEmpty,
     );
     expect(back, 1);
+    expect(find.textContaining('Could not'), findsNothing);
     expect(
       File('${root.path}/mine/notes/trip.typ').readAsStringSync(),
       'Lisbon',

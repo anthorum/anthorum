@@ -2,6 +2,7 @@ const assert = require('node:assert');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const http = require('node:http');
+const Module = require('node:module');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
@@ -77,8 +78,67 @@ test('downloads, refuses a broken file, keeps the version that works', async (t)
   web.sum = sum();
   const newer = await run();
   assert.equal(fs.readFileSync(newer, 'utf8'), 'two');
+  const id = web.sum.slice(0, 16);
+  // Another window downloads; the older one was left by a stop.
+  for (const name of ['new-now', 'new-old']) fs.mkdirSync(path.join(storage, name));
+  fs.utimesSync(path.join(storage, 'new-old'), 0, 0);
   server.tidy(storage);
-  assert.deepEqual(fs.readdirSync(storage).sort(), [web.sum.slice(0, 16), 'current'].sort());
+  assert.deepEqual(fs.readdirSync(storage).sort(), [id, 'current', 'new-now'].sort());
+});
+
+test('Download starts the downloaded server, not the broken one again', async (t) => {
+  const storage = temp(t);
+  const started = [];
+  let changed;
+  let setting = '/broken/anthorum';
+  const nothing = { dispose() {} };
+  const fakes = {
+    vscode: {
+      window: {
+        createOutputChannel: () => ({ ...nothing, info() {}, warn() {}, error() {} }),
+        showInformationMessage: async () => 'Download',
+        showErrorMessage() {},
+        withProgress: (_, work) => work(),
+      },
+      ProgressLocation: {},
+      commands: { registerCommand: () => nothing, executeCommand: async () => {} },
+      workspace: {
+        onDidChangeConfiguration: (f) => { changed = f; return nothing; },
+        findFiles: async () => [],
+        getConfiguration: () => ({ get: (name) => (name === 'path' ? setting : false) }),
+      },
+    },
+    'vscode-languageclient/node': {
+      LanguageClient: class {
+        constructor(_, __, run) { this.command = run.command; }
+        async start() {
+          started.push(this.command);
+          if (this.command === '/broken/anthorum') throw new Error('broken');
+        }
+        async dispose() {}
+      },
+    },
+  };
+  const load = Module._load;
+  Module._load = (name, ...rest) => fakes[name] ?? load(name, ...rest);
+  t.after(() => { Module._load = load; });
+  t.mock.method(server, 'assetName', () => 'cli.tar.gz');
+  t.mock.method(server, 'download', async () => '/new/anthorum');
+  const until = async (count) => {
+    for (let i = 0; i < 100 && started.length < count; i++) await new Promise((done) => setTimeout(done, 5));
+  };
+  await require('../extension').activate({
+    subscriptions: [],
+    globalStorageUri: { fsPath: storage },
+    globalState: { get: () => 0, update: async () => {} },
+  });
+  await until(2);
+  assert.deepEqual(started, ['/broken/anthorum', '/new/anthorum']);
+  // A changed setting counts again.
+  setting = '/mine/anthorum';
+  changed({ affectsConfiguration: () => true });
+  await until(3);
+  assert.deepEqual(started.slice(2), ['/mine/anthorum']);
 });
 
 test('colours', async () => {

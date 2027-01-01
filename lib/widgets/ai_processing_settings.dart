@@ -58,6 +58,9 @@ class _AiProcessingSettingsState extends State<AiProcessingSettings> {
   List<WorkerStatus> _workers = const [];
   Timer? _workerTimer;
   bool _aiBusy = false;
+
+  /// Says what failed also after the page was left.
+  ScaffoldMessengerState? _messenger;
   final _discoveredModels = <String, List<String>>{};
 
   bool get _aiEnabled => widget.readAi != null && widget.writeAi != null;
@@ -91,6 +94,12 @@ class _AiProcessingSettingsState extends State<AiProcessingSettings> {
     } catch (error) {
       if (mounted) setState(() => _policyError = error);
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.maybeOf(context);
   }
 
   @override
@@ -166,10 +175,8 @@ class _AiProcessingSettingsState extends State<AiProcessingSettings> {
       if (identical(_ai, next)) _ai = whole;
       return true;
     } catch (error, stack) {
-      if (mounted) {
-        if (identical(_ai, next)) setState(() => _ai = _aiInFile);
-        _failed('save the AI settings', error, stack);
-      }
+      if (mounted && identical(_ai, next)) setState(() => _ai = _aiInFile);
+      _failed('save the AI settings', error, stack);
       return false;
     } finally {
       if (mounted) setState(() => _aiBusy = false);
@@ -399,7 +406,7 @@ class _AiProcessingSettingsState extends State<AiProcessingSettings> {
   }
 
   void _failed(String doing, Object error, StackTrace stack) =>
-      showError(ScaffoldMessenger.of(context), doing, error, stack: stack);
+      showError(_messenger!, doing, error, stack: stack);
 
   @override
   Widget build(BuildContext context) {

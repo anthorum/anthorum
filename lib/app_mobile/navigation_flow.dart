@@ -1094,7 +1094,14 @@ extension _NavigationFlow on _HomeScreenState {
       if (!convert) return;
       if (!mounted) return;
     }
-    final edited = await showEditDetailsDialog(context, current, ix.notes);
+    final synonyms = await loadTagSynonyms(v.storage);
+    if (!mounted) return;
+    final edited = await showEditDetailsDialog(
+      context,
+      current,
+      ix.notes,
+      synonyms: synonyms,
+    );
     if (edited == null || !mounted) return;
     if (note != path || !identical(vault, v)) {
       showSnack(context, 'Another page is open now. Nothing was changed.');

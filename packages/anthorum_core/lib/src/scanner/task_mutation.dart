@@ -60,8 +60,33 @@ String removeTask(String source, String id) {
   return source.replaceRange(start, end, '');
 }
 
+/// The own field that says what remains of a task that is built already
+/// (ID.64). Agents see it with every open task, whatever columns they ask for.
+const taskLeftField = 'left';
+
+/// The words of [taskLeftField] when the task last ended: while they are the
+/// same they are of that round, and nothing remains of them in the next one.
+const taskLeftDoneField = 'left_done';
+
+/// [source] with what remained of the task [id] marked as over, when the task
+/// ends with the status [next] or is opened again. The words stay: a board can
+/// have a field of that name.
+String _leftIsOver(String source, String id, String next) {
+  final call = _locateTaskCall(source, id).source;
+  const ended = {'done', 'cancelled'};
+  if (!ended.contains(next) && !ended.contains(taskField(call, 'status'))) {
+    return source;
+  }
+  final properties = _parseProperties(call);
+  final left = properties[taskLeftField];
+  return left == null || left == '' || '$left' == properties[taskLeftDoneField]
+      ? source
+      : setTaskProperty(source, id, taskLeftDoneField, '$left');
+}
+
 /// Records repeat completions and starts/stops the task clock on status transitions.
 String applyTaskStatus(String source, String id, String next, DateTime now) {
+  source = _leftIsOver(source, id, next);
   final call = _locateTaskCall(source, id);
   final timestamp = now.toUtc().toIso8601String();
   if (next == 'doing') {
@@ -118,7 +143,7 @@ String moveTaskToColumn(
     (status ?? 'todo') == target
         ? source
         : target == 'doing' && !clock
-        ? replaceTaskStatus(source, id, target)
+        ? replaceTaskStatus(_leftIsOver(source, id, target), id, target)
         : applyTaskStatus(source, id, target, now),
     id,
     isStatus ? null : column,

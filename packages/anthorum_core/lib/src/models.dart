@@ -528,6 +528,9 @@ class TaskRef {
       .fold(Duration.zero, (sum, entry) => sum + entry.elapsed!);
 }
 
+/// Marks, in a page's properties, the page its vault opens on.
+const firstPageField = 'first_page';
+
 /// The single kind vocabulary (plan: "Kinds become tags", cleanup step).
 /// Two lists used to drift apart — a 10-value `standardKinds` local to
 /// validation and a 5-value `structuralNoteKinds` in the app's widget
@@ -535,9 +538,6 @@ class TaskRef {
 ///
 /// Structural kinds are the app's own taxonomy (journal, pages, …);
 /// everything else — including any custom kind — renders as an entity page.
-/// Marks, in a page's properties, the page its vault opens on.
-const firstPageField = 'first_page';
-
 const structuralNoteKinds = {
   'daily',
   'note',

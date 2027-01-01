@@ -291,8 +291,15 @@ class _CalendarsPageState extends State<CalendarsPage> {
     final feed = feeds[index];
     final settings = widget.settings;
     final messenger = ScaffoldMessenger.of(context);
+    final opened = settings.workspace?.vault;
     _change(() => feeds.removeAt(index));
     showUndoSnack(context, 'Removed ${feed['name'] ?? 'calendar'}', () {
+      // The settings are those of the vault open now: a private link must not
+      // get into another one.
+      if (settings.workspace?.vault != opened) {
+        showSnackOn(messenger, 'Not put back: another box was opened.');
+        return;
+      }
       if (mounted ? this : _open case final page?) {
         // There already when the removal could not be saved.
         final list = page.feeds;

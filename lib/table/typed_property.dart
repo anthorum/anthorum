@@ -2,9 +2,10 @@ import 'package:anthorum_core/table.dart';
 import 'package:anthorum_core/anthorum_core.dart' show replaceDetail, scanNote;
 
 import 'package:anthorum_core/models.dart';
+import 'package:anthorum_core/project_vault.dart' show ownVaultOf;
 
 /// Why [note] cannot be edited (`ext`, `pack`, `openlabtwin`,
-/// `owner:<name>`), or null.
+/// `owner:<name>`, `own-box`), or null.
 String? noteLockReason(NoteRef note, Set<String> packPaths) =>
     note.path.startsWith('ext/')
     ? 'ext'
@@ -17,6 +18,9 @@ String? noteLockReason(NoteRef note, Set<String> packPaths) =>
     : note.path.startsWith('notes/records/') &&
           note.properties['owner'] is String
     ? 'owner:${note.properties['owner']}'
+    // The short page of a project in its own vault: Put back writes over it.
+    : ownVaultOf(note) != null
+    ? 'own-box'
     : null;
 
 /// [source] with [column]'s property set from the edited [text], stored with

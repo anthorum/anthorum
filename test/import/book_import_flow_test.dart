@@ -168,7 +168,28 @@ void main() {
       () => !shown(keep) || tester.widget<FilledButton>(keep).onPressed != null,
     );
     expect(find.text('Not saved yet'), findsOneWidget);
+    expect(find.textContaining('another box was opened'), findsOneWidget);
     expect(storage.files, isEmpty);
+    expect(other.files, isEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a box opened while the book is written gets nothing of it', (
+    tester,
+  ) async {
+    await read(tester);
+    final hold = workspace.hold = Completer<void>();
+    await tester.tap(find.text('Keep in My notes'));
+    await until(tester, () => storage.files.isNotEmpty);
+    final book = storage.files.length;
+    final other = MemoryVault();
+    workspace.vault = Vault.withStorage(other);
+    hold.complete();
+    await until(
+      tester,
+      () => shown(find.textContaining('another box was opened')),
+    );
+    expect(storage.files, hasLength(book));
     expect(other.files, isEmpty);
     await tester.pumpWidget(const SizedBox());
   });

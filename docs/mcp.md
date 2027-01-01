@@ -2,7 +2,7 @@
 
 Anthorum exposes a local Model Context Protocol (MCP) server over
 standard input and output. It lets an MCP client search note source text and
-read a note by its Anthorum ID, edit an existing note (append, or replace a section), list its backlinks and tasks, append text to an existing daily note, add tasks to notes and change them, upsert an owned record, and list what the repair engine finds. It also saves agent conversations, lists Incoming notes, reads repository maps, and reads and proposes decisions. It does not open a network listener. Refreshing a health report writes report and scan cursor files under `_system/health/`.
+read a note by its Anthorum ID, edit an existing note (append, or replace a section), list its backlinks and tasks, append text to an existing daily note, add tasks to notes and change them, upsert an owned record, and list what the repair engine finds. It also saves agent conversations, lists Incoming notes, reads repository maps, and reads and proposes decisions. It does not open a network listener. Refreshing a health report writes report and scan cursor files under `_system/heal/`.
 
 ## Requirements and launch command
 
@@ -131,8 +131,9 @@ anthorum tasks <vault> --parent g11 --where due:withinDays:14 --sort priority,du
 - `left` comes with every open task that has it, whatever the columns: the task
   is built already and only this remains, such as a try on a phone. Nobody
   builds it again. `update_task` sets it (`--left`), and an empty value takes
-  it away. A task that ends keeps it, but it is no longer shown. In the file it
-  is the task's own field `left`.
+  it away. A task that ends keeps it, but it is no longer shown, also not when
+  the task repeats or is opened again. In the file it is the task's own field
+  `left`, and `left_done` holds the words that are over.
 
 `update_task` changes what it is given and leaves the rest of the note as it
 was. `add_task` takes the same arguments for a new task. The rules are those of

@@ -293,6 +293,30 @@ void main() {
         applyTaskStatus(read(path), 'paint', 'done', now),
         contains('two tins'),
       );
+      // Opened again, and of a repeating task the next time, nothing is left
+      // of the round before; the words stay.
+      Future<Object?> shown() async => (await list({
+        'columns': ['text'],
+      })).singleWhere((t) => t['id'] == 'paint')['left'];
+      Future<void> app(String status) async => File(
+        '${vault.path}/$path',
+      ).writeAsString(applyTaskStatus(read(path), 'paint', status, now));
+      expect(await shown(), 'two tins');
+      await app('done');
+      await change({'id': 'paint', 'status': 'doing'});
+      expect(await shown(), isNull);
+      expect(read(path), contains('"left": "two tins"'));
+      await change({'id': 'paint', 'left': 'two tins'});
+      expect(await shown(), 'two tins');
+      final once = read(path);
+      await File(
+        '${vault.path}/$path',
+      ).writeAsString(setTaskFields(once, 'paint', recurrence: 'FREQ=WEEKLY'));
+      await app('done');
+      expect((await task('paint')).status, 'todo');
+      expect(await shown(), isNull);
+      expect(read(path), contains('"left": "two tins"'));
+      await File('${vault.path}/$path').writeAsString(once);
       await change({'id': 'paint', 'left': 'x'});
       await change({'id': 'paint', 'left': ''});
       expect((await task('paint')).properties.containsKey('left'), false);

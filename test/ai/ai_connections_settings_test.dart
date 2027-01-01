@@ -497,6 +497,45 @@ void main() {
     expect(file.connections.map((c) => c.label), ['Studio', 'Slow']);
   });
 
+  testWidgets('a save that fails after the page was left is said', (
+    tester,
+  ) async {
+    final write = Completer<void>();
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigator,
+        home: const Scaffold(body: Text('Home')),
+      ),
+    );
+    unawaited(
+      navigator.currentState!.push(
+        MaterialPageRoute<void>(
+          builder: (_) => Scaffold(
+            body: SingleChildScrollView(
+              child: AiProcessingSettings(
+                section: AiSettingsSection.audio,
+                read: () async => const AudioPolicy(),
+                write: (_) async {},
+                processNow: () async {},
+                readAi: () async => const AiSettings(connections: [studio]),
+                writeAi: (_) => write.future,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tap(tester, dropdown('Server').first);
+    await tap(tester, find.text('Studio').last);
+    navigator.currentState!.pop();
+    await tester.pumpAndSettle();
+    write.completeError(const FileSystemException('refused'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Could not save the AI settings'), findsOne);
+  });
+
   testWidgets('the old key stays when the new one was not kept', (
     tester,
   ) async {

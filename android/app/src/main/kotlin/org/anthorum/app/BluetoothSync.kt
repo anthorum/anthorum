@@ -75,7 +75,7 @@ internal class BluetoothSync(
         } catch (e: Exception) {
             // SecurityException: the permission was taken back meanwhile.
             Log.w(TAG, "Bluetooth sync", e)
-            fault = e.message ?: e.javaClass.simpleName
+            tell(e.message ?: e.javaClass.simpleName)
         }
     }
 
@@ -127,6 +127,7 @@ internal class BluetoothSync(
 
     private fun tick() {
         if (!adapter.isEnabled) {
+            fault = null
             radio.stop()
             for (one in known.values) one.peer.close()
             return
@@ -267,7 +268,15 @@ internal class BluetoothSync(
 
     override fun failed(what: String) {
         Log.w(TAG, what)
+        tell(what)
+    }
+
+    /// Keeps [what] went wrong until a link opens or Bluetooth is off; a fault
+    /// that is there already is not told again.
+    private fun tell(what: String) {
+        if (fault == what) return
         fault = what
+        events.changed()
     }
 
     override fun linked(peer: BluetoothPeer) {

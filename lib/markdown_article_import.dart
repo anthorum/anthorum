@@ -303,16 +303,18 @@ MarkdownDuplicateMatch classifyMarkdownDuplicate(
   return const MarkdownDuplicateMatch(MarkdownDuplicateKind.newArticle);
 }
 
+// `#:~:text=` is a marked passage, a place on the page.
+final _pageFragment = RegExp('^#(?!:~:).*[/=!]');
 final _trackingName = RegExp(r'^(?:utm_.*|gclid|fbclid|mc_cid|mc_eid|igshid)$');
 
 /// An address as two articles are compared by it: without tracking parameters
-/// and without a `#place` on the page. A fragment with a `/` can be a page of
-/// its own. Notes keep the address as it was saved.
+/// and without a `#place` on the page. A fragment with a `/`, `=` or `!` can be
+/// a page of its own. Notes keep the address as it was saved.
 String? _comparedAddress(Object? value) {
   var url = _firstText(value);
   if (url == null) return null;
   var hash = url.indexOf('#');
-  if (hash >= 0 && !url.substring(hash).contains('/')) {
+  if (hash >= 0 && !_pageFragment.hasMatch(url.substring(hash))) {
     url = url.substring(0, hash);
     hash = -1;
   }

@@ -9,8 +9,9 @@ import 'package:anthorum_ui/ds/constants.dart';
 Future<String Function(String source)?> showEditDetailsDialog(
   BuildContext context,
   NoteRef note,
-  Iterable<NoteRef> notes,
-) async {
+  Iterable<NoteRef> notes, {
+  Map<String, String> synonyms = const {},
+}) async {
   final title = TextEditingController(text: note.title);
   // The plain kind is `note` in the file and Page on the screen.
   final kind = TextEditingController(
@@ -97,5 +98,6 @@ Future<String Function(String source)?> showEditDetailsDialog(
     notes,
     title: newTitle.isEmpty ? null : newTitle,
     kind: newKind.isEmpty ? null : newKind,
+    synonyms: synonyms,
   );
 }

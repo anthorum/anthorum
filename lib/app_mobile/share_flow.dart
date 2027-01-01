@@ -134,7 +134,7 @@ class ShareFlow extends HomeFlow<ShareHost> {
     ScaffoldMessenger.of(context).removeCurrentSnackBar();
     showSnack(
       context,
-      'Sent this one page as PDF, not the whole of '
+      '${isDesktopTarget() ? 'Saved' : 'Sent'} this one page as PDF, not the whole of '
       '${place == null ? 'your pages' : '"$place"'}.',
       duration: const Duration(seconds: 10),
       action: SnackBarAction(
