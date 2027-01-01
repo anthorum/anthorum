@@ -119,6 +119,7 @@ class _RepairsPageState extends State<RepairsPage> {
     if (state == null) {
       return SettingsPage(
         title: 'Repairs',
+        asList: true,
         children: [
           if (_failed case final failed?)
             AppEmptyState.error(
@@ -144,6 +145,7 @@ class _RepairsPageState extends State<RepairsPage> {
       });
     return SettingsPage(
       title: 'Repairs',
+      asList: true,
       children: [
         // One switch to a screen reader, with the row's words as its name.
         MergeSemantics(
