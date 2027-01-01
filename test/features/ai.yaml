@@ -110,6 +110,31 @@ flows:
     why: "if the review cannot be computed, the card must say so instead of staying blank"
     expect: "Review failed"
     on: [review_slm_card]
+  - id: AI-ONLINE-OPEN
+    verb: act
+    why: "one switch puts a box online for a chat on the web, and nothing goes online before it"
+    expect: "Online access"
+    on: [settings_ai, settings_online_access, settings_online_access_open]
+  - id: AI-ONLINE-STATE
+    verb: view
+    why: "you must see whether the box can be reached right now"
+    expect: "Open while Anthorum runs on this computer"
+    on: [settings_online_access_open]
+  - id: AI-ONLINE-KEY
+    verb: view
+    why: "the key is shown once, and you must know that before you leave"
+    expect: "Shown only now. Keep it like a password."
+    on: [settings_online_access_open]
+  - id: AI-ONLINE-NEW-KEY
+    verb: undo
+    why: "a key that got out must be replaced, and every chat signs in again"
+    expect: "Make a new key"
+    on: [settings_online_access, settings_online_access_open]
+  - id: AI-ONLINE-SCOPE
+    verb: scope
+    why: "what a chat can't see or do must stand on the page"
+    expect: "Pages with the tag private stay closed. Every change waits for you in Incoming."
+    on: [settings_online_access, settings_online_access_open]
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
   AI-SERVE-ADD: unframed

@@ -46,6 +46,10 @@ settings_ai_dark.json	stale
 settings_ai_light.json	stale
 settings_extensions_dark.json	stale
 settings_extensions_light.json	stale
+settings_online_access_dark.json	missing
+settings_online_access_light.json	missing
+settings_online_access_open_dark.json	missing
+settings_online_access_open_light.json	missing
 shares_sheet_space_dark.json	stale
 shares_sheet_space_light.json	stale
 sync_conflict_resolve_dark.json	stale

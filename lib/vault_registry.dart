@@ -312,6 +312,8 @@ class VaultRegistry {
     this.sendScreenshots,
     this.sendScreenshotsFrom,
     this.screenshotScripts,
+    this.onlineBox,
+    this.onlineKeys = const [],
     this.shelfPrefs = const {},
     this.deviceTags = const {},
     this.vaultOffers = const [],
@@ -361,6 +363,16 @@ class VaultRegistry {
 
   /// The screenshot scripts this device may run (`screenshotScriptsHash`).
   String? screenshotScripts;
+
+  /// The box that chats on the web reach through this computer, by id
+  /// (`lib/online_access.dart`). One at a time: there is one address.
+  String? onlineBox;
+
+  /// The boxes a key was made for, by id. The key itself is never kept.
+  List<String> onlineKeys;
+
+  /// Called when [onlineBox] leaves the list.
+  VoidCallback? onOnlineGone;
 
   /// Article-shelf filter/sort/group choices, persisted so they survive an app
   /// restart (e.g. `{'status': 'unread', 'sort': 'relevance'}`).
@@ -570,6 +582,10 @@ class VaultRegistry {
       },
       sendScreenshotsFrom: DateTime.tryParse(text('sendScreenshotsFrom') ?? ''),
       screenshotScripts: text('screenshotScripts'),
+      onlineBox: entries.any((entry) => entry.id == json['onlineBox'])
+          ? text('onlineBox')
+          : null,
+      onlineKeys: _strings(json['onlineKeys']),
       shelfPrefs: switch (json['shelfPrefs']) {
         final Map prefs => prefs.map((k, v) => MapEntry('$k', '$v')),
         _ => const {},
@@ -910,6 +926,27 @@ class VaultRegistry {
     return save();
   }
 
+  /// Puts the box [id] online, or none. When it can't be saved nothing goes
+  /// online; off is off all the same.
+  Future<void> setOnline(String? id) {
+    if (id != null && !entries.any((entry) => entry.id == id)) {
+      throw StateError('The box is not in the list');
+    }
+    final before = onlineBox;
+    onlineBox = id;
+    return _saveOr(() {
+      if (id != null && onlineBox == id) onlineBox = before;
+    });
+  }
+
+  Future<void> addOnlineKey(String id) {
+    final before = onlineKeys;
+    final next = onlineKeys = {...onlineKeys, id}.toList();
+    return _saveOr(() {
+      if (identical(onlineKeys, next)) onlineKeys = before;
+    });
+  }
+
   Future<void> setPdfPaper(String paper) {
     pdfPaper = paper;
     return save();
@@ -1217,6 +1254,14 @@ class VaultRegistry {
       unawaited(AppLog.instance?.record('delete-secret', error, null));
     }
     entries.removeWhere((item) => item.id == entry.id);
+    onlineKeys = [
+      for (final id in onlineKeys)
+        if (id != entry.id) id,
+    ];
+    if (onlineBox == entry.id) {
+      onlineBox = null;
+      onOnlineGone?.call();
+    }
     if (activeId == entry.id) {
       _activate(entries.isNotEmpty ? entries.first.id : '');
     }
@@ -1281,6 +1326,8 @@ class VaultRegistry {
         'sendScreenshots': ?sendScreenshots,
         'sendScreenshotsFrom': ?sendScreenshotsFrom?.toUtc().toIso8601String(),
         'screenshotScripts': ?screenshotScripts,
+        'onlineBox': ?onlineBox,
+        if (onlineKeys.isNotEmpty) 'onlineKeys': onlineKeys,
         'shelfPrefs': shelfPrefs,
         if (deviceTags.isNotEmpty) 'deviceTags': deviceTags,
         if (keepSyncingAsked) 'keepSyncingAsked': true,
