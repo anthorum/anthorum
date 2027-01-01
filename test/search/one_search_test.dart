@@ -72,6 +72,19 @@ void main() {
     },
   );
 
+  test('a whole question finds its page also right after an edit', () async {
+    const path = 'notes/person.typ';
+    controller.recentWrites.add(
+      path,
+      '${searchPages[path]!}\nOne more line.\n',
+    );
+    final hits = await controller.searchNotes(
+      'who did we meet at the harbour, was it Maria?',
+      someWords: true,
+    );
+    expect(hits.map((hit) => hit.path), contains(path));
+  });
+
   test('a page saved after the scan is found, its old text is not', () async {
     const path = 'notes/zebra.typ';
     controller.recentWrites.add(

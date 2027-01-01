@@ -32,6 +32,7 @@ class WaitingSharesTest {
     fun deleteFile() {
         file.deleteRecursively()
         next.delete()
+        late.delete()
     }
 
     @Test
@@ -75,6 +76,7 @@ class WaitingSharesTest {
         assertEquals(0, restarted(before).size)
     }
 
+    private val late = File(file.path + "-late")
     private val next = File(file.path + "-next")
 
     /** A start after the person closed the app: no state, a file of its own. */
@@ -104,6 +106,31 @@ class WaitingSharesTest {
         copying.add(two, copying.copyStarted())
         copying.next()
         assertEquals(two, shares().also { it.takeOver(listOf(file)) }.next())
+    }
+
+    @Test
+    fun aCopyThatEndsAfterTheActivityLeavesTheTakenSharesAlone() {
+        val before = shares()
+        before.add(one)
+        val copy = before.copyStarted()
+        before.close { late }
+        assertEquals(one, startedAnew().next())
+        before.add(two, copy)
+        // Only the late one is new, in a file of its own.
+        assertEquals(0, shares().also { it.takeOver(listOf(file)) }.size)
+        val after = shares().also { it.takeOver(listOf(late)) }
+        assertEquals(two, after.next())
+        assertNull(after.next())
+    }
+
+    @Test
+    fun aCopyThatAndroidAsksForAgainIsNotKeptTwice() {
+        val before = shares()
+        val copy = before.copyStarted()
+        before.save(Bundle())
+        before.close(null)
+        before.add(two, copy)
+        assertEquals(0, startedAnew().size)
     }
 
     @Test

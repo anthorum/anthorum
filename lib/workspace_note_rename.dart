@@ -277,7 +277,12 @@ extension _NoteRename on WorkspaceController {
           savedRevision = editRevision;
           _lastSavedPath = newPath;
           _lastSavedSource = updated;
-          if (typed != null) edit(typed);
+          // Kept under the old name, the next start would write that page again.
+          _dropUnsaved(path, editRevision);
+          if (typed != null) {
+            edit(typed);
+            keepUnsaved();
+          }
         }
         _noteMutationVersions[path] = (_noteMutationVersions[path] ?? 0) + 1;
         _noteMutationVersions[newPath] =

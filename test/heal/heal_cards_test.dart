@@ -125,6 +125,22 @@ void main() {
     expect(find.byKey(const Key('heal-more')), findsNothing);
   });
 
+  testWidgets('only a repair that is listed later promises Undo there', (
+    tester,
+  ) async {
+    for (final (detector, listed) in [
+      ('journal-date', true),
+      ('create-page', false),
+    ]) {
+      await _pumpPanel(tester, cards: [HealCard(_record(detector), 'a', 'b')]);
+      expect(
+        find.textContaining('undo it later'),
+        listed ? findsOneWidget : findsNothing,
+        reason: detector,
+      );
+    }
+  });
+
   testWidgets('empty lists build no visible text or tiles', (tester) async {
     await _pumpPanel(tester);
     expect(find.byType(Text), findsNothing);

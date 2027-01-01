@@ -73,13 +73,18 @@ Future<bool> decideAgentEdit(
         return true;
       }
     }
-    var fits = true;
+    var fits = false;
     final saved = await workspace.mutateNote(path, (current) {
       final next = edit(current);
       fits = next != null;
       return next ?? current;
     });
-    return saved && fits;
+    // In the editor but not saved yet: the page saves it by itself later.
+    final held =
+        identical(workspace.vault, vault) &&
+        workspace.note == path &&
+        workspace.dirty;
+    return fits && (saved || held);
   }
 
   final bool done;

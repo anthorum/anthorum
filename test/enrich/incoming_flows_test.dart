@@ -728,4 +728,42 @@ void main() {
     }
     expect(await storage.readText('notes/a.typ'), 'Tea\nMilk\n');
   });
+
+  test(
+    'a suggestion that the open page holds unsaved counts as written',
+    () async {
+      const other = 'notes/a.typ', open = 'notes/b.typ';
+      for (final path in [other, open]) {
+        await storage.writeText(path, 'Tea\n');
+      }
+      await saveAgentProposal(
+        storage,
+        tool: 'edit_note',
+        client: 'Test',
+        title: 'Milk',
+        edits: [
+          for (final path in [other, open])
+            AgentEdit.between(path, 'Tea\n', 'Tea\nMilk\n'),
+        ],
+      );
+      workspace.replaceNote(open, 'Tea\n');
+      final proposal = (await waitingAgentProposals(storage)).single;
+      storage.refused = open;
+      expect(
+        await decideAgentEdit(
+          workspace.vault!,
+          workspace,
+          'dev1',
+          proposal,
+          true,
+        ),
+        isTrue,
+      );
+      expect(await storage.readText(other), 'Tea\nMilk\n');
+      expect(workspace.source, endsWith('Tea\nMilk\n'));
+      storage.refused = null;
+      expect(await workspace.save(syncAfter: false), isTrue);
+      expect(await storage.readText(open), endsWith('Tea\nMilk\n'));
+    },
+  );
 }

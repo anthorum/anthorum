@@ -390,6 +390,16 @@ void main() {
     });
   });
 
+  test('a row of Details leaves a line alone that says something else', () {
+    const header =
+        '#show: anthorum.note.with(id: "ana", title: "Ana", '
+        'properties: ("phone": "1"))\n\n';
+    const source = '${header}phone:: 2\n\nText\n';
+    final out = replaceDetail(source, 'phone', '3');
+    expect(out, endsWith('\n\nphone:: 2\n\nText\n'));
+    expect(scanNote('notes/ana.typ', out).properties['phone'], '3');
+  });
+
   group('Edit details and lines of the text', () {
     const header =
         '#import "/_system/anthorum.typ" as anthorum\n'

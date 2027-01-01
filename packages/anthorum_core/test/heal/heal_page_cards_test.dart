@@ -151,9 +151,10 @@ void main() {
   test('missing Typst leaves the previous run time due', () async {
     if (await _typstRuns()) return markTestSkipped('typst is installed');
     final earlier = now.subtract(const Duration(days: 2));
-    await storage.writeText('$healDir/typst-cursor.json', jsonEncode({
-      'ranAt': earlier.toIso8601String(),
-    }));
+    await storage.writeText(
+      '$healDir/typst-cursor.json',
+      jsonEncode({'ranAt': earlier.toIso8601String()}),
+    );
     await checkVaultPages(root, index: null, now: now);
     expect(await pageChecksDue(root, now: now), isTrue);
   });
@@ -163,15 +164,50 @@ void main() {
     for (final name in ['b', 'c']) {
       await storage.writeText('notes/$name.typ', '${header}Hi');
     }
-    await storage.writeText('$healDir/typst-cursor.json', jsonEncode({
-      'checkedAt': DateTime(2020).toIso8601String(),
-    }));
+    await storage.writeText(
+      '$healDir/typst-cursor.json',
+      jsonEncode({'checkedAt': DateTime(2020).toIso8601String()}),
+    );
     for (var i = 0; i < 6; i++) {
       await checkVaultPages(root, index: null, now: now, budget: Duration.zero);
       if (!await pageChecksDue(root, now: now)) break;
     }
     expect(await pageChecksDue(root, now: now), isFalse);
   });
+
+  test(
+    'a page changed after its check in a part of the round is checked again',
+    () async {
+      if (!await _typstRuns()) return markTestSkipped('no typst here');
+      for (final name in ['b', 'c']) {
+        await storage.writeText('notes/$name.typ', '${header}Hi');
+      }
+      await storage.writeText(path, '${header}Hi');
+      for (final (i, name) in ['a', 'b', 'c'].indexed) {
+        await File(
+          '${root.path}/notes/$name.typ',
+        ).setLastModified(DateTime(2026, 12, 20 - i));
+      }
+      // The batch of this run has none of them.
+      await storage.writeText(
+        '$healDir/typst-cursor.json',
+        jsonEncode({'checkedAt': DateTime(2020).toIso8601String()}),
+      );
+      Future<void> short() =>
+          checkVaultPages(root, index: null, now: now, budget: Duration.zero);
+      Future<Object?> done() async =>
+          (jsonDecode(await storage.readText('$healDir/typst-cursor.json'))
+              as Map)['recentDone'];
+      await short();
+      expect((await done())! as Map, contains(path));
+      await storage.writeText(path, '$header#no-such-function()');
+      await short();
+      expect(
+        (await open()).map((card) => (card.subject, card.detector)),
+        contains((path, 'typst-compile-error')),
+      );
+    },
+  );
 
   test('a compile error takes the fix a worker proposed', () async {
     const source = 'first\nsecond\n- broken\n';

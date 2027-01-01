@@ -42,7 +42,10 @@ void leaveOpenDetail() {
   if (focus?.context?.findAncestorWidgetOfExactType<EntityHeader>() == null) {
     return;
   }
-  focus!.unfocus();
+  // An emptied one stays open: the new text may come from another app.
+  final field = focus!.context!.findAncestorStateOfType<EditableTextState>();
+  if (field?.textEditingValue.text.trim().isEmpty ?? false) return;
+  focus.unfocus();
   manager.applyFocusChangesIfNeeded();
 }
 

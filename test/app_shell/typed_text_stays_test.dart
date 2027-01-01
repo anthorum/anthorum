@@ -411,6 +411,90 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a detail of a renamed page whose save fails is not said to be '
+      'lost', (tester) async {
+    final (home, storage) = await typing(tester, 'renamed-refused');
+    const next = 'notes/renamed-now.typ';
+    final text = page('renamed-refused', 'person');
+    await storage.writeText(next, text);
+    await storage.delete('notes/renamed-refused.typ');
+    home.workspace.index = VaultIndex(
+      notesByPath: {next: scanNote(next, text)},
+      backlinksByTarget: const {},
+    );
+    home.workspace.replaceNote(next, text);
+    storage.writeGate = Future<void>.error(
+      const FileSystemException('No space left on device'),
+    )..ignore();
+    home.workspace.notifyListeners();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(home.workspace.source, contains('"Faro"'));
+    expect(home.workspace.dirty, isTrue);
+    expect(find.textContaining('the box changed'), findsNothing);
+    storage.writeGate = null;
+    await settle(tester);
+    await home.workspace.save(syncAfter: false);
+    expect(await storage.readText(next), contains('"Faro"'));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'a detail emptied to paste from another app is still there after it',
+    (tester) async {
+      final (home, storage) = await typing(tester, 'emptied');
+      final field = find.byKey(const Key('property-edit'));
+      await tester.enterText(field, '');
+      await tester.pump();
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      await tester.idle();
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await settle(tester);
+      expect(home.workspace.source, contains('"Porto"'));
+      expect(field, findsOneWidget);
+      await tester.enterText(field, 'Faro');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await settle(tester);
+      await home.workspace.save(syncAfter: false);
+      expect(await storage.readText('notes/emptied.typ'), contains('"Faro"'));
+      // Left in the app, an emptied detail goes as before.
+      await tester.tap(find.text('Faro'));
+      await tester.pumpAndSettle();
+      await tester.enterText(field, '');
+      leaveOpenDetail();
+      FocusManager.instance.primaryFocus?.unfocus();
+      await settle(tester);
+      expect(home.workspace.source, isNot(contains('city')));
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets('a change back to the saved text is not answered as written '
+      'while the folder still holds the one between', (tester) async {
+    final (home, storage) = await typing(tester, 'there-and-back');
+    Future<bool> write(String from, String to) => home.workspace.mutateNote(
+      'notes/there-and-back.typ',
+      (String source) => source.replaceFirst(from, to),
+    );
+    expect(await write('Hello', 'One'), isTrue);
+    final gate = Completer<void>();
+    storage.writeGate = gate.future;
+    final away = write('One', 'Two');
+    await tester.pump(const Duration(seconds: 11));
+    final back = write('Two', 'One');
+    await tester.pump(const Duration(seconds: 11));
+    expect([await away, await back], [false, false]);
+    gate.complete();
+    await settle(tester);
+    await home.workspace.save(syncAfter: false);
+    expect(await storage.readText('notes/there-and-back.typ'), contains('One'));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a detail typed in is saved when the app quits', (tester) async {
     final (home, storage) = await typing(tester, 'quits');
     final before = ExitRequest.endWithin;
