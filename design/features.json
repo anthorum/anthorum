@@ -852,7 +852,7 @@
       "group": "core",
       "where": "Read view selection menu",
       "guides": [
-        "USER_MANUAL.md#Review: highlight, comment, tag, entity"
+        "USER_MANUAL.md#Review: highlight, comment, tag, person or place"
       ],
       "files": [
         "lib/app_mobile/review_flow.dart",
