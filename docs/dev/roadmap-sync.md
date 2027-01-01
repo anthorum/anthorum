@@ -17,10 +17,26 @@ So: no session copies the board by hand any more. Change the plan in the reposit
 
 7. Compares the Mac's workers (transcribe, enrich) with those of the installed app's version, and says in the log when they differ (`tool/mac_workers.py`). It updates them only when the owner switched that on with an empty file `update-workers` in the job's folder: once for each version, never while a worker runs. Remove the file to switch it off.
 8. Clears error reports of test versions that are older than 90 days from `~/Nextcloud/Anthorum reports` ([error-reports.md](error-reports.md)).
+9. Exports the accepted decisions about this repository into `decisions/` in the job's folder, on every pass, also one with nothing to sync or one that stopped (Decisions for cloud sessions, below).
 
 What the tracker says of a built task (`(DATE: built in PR 1; left: a try on a phone)`) becomes the task's own field `left` on both boards, so an agent that lists open tasks sees it at once ([mcp.md](../mcp.md), Tasks). The tracker's words win. An agent's own `left` on a task without such words stays in the vault.
 
 A known task that stands in none of the three lists goes to Later. An eleventh task in Next stops nothing: the log, `tool/roadmap.py next` and the owner's table say to move one to Later.
+
+## Decisions for cloud sessions
+
+Each pass runs `anthorum facts <vault> export <job folder>/decisions --repo berlogabob/TypstSeq` (the program on the `PATH`, else `~/.local/bin/anthorum`). When `decisions/` is a git checkout with an `origin`, and GitHub answers that the repository is private (`gh api repos/OWNER/NAME`, `private` is true), the job commits and pushes what changed; the date of the copy changes daily, so expect at least one commit a day. A public repository, another host or no answer: nothing is pushed. The log holds counts only. A failure is one log line and the roadmap goes on. `--dry-run` skips all of it.
+
+The owner makes the private repository once (with a README, so it has a branch) and clones it in place of the folder:
+
+```sh
+job="$HOME/Library/Application Support/org.anthorum.app/jobs/roadmap-sync"
+gh repo create OWNER/NAME --private --add-readme
+rm -rf "$job/decisions"                      # only the job's copy, the next pass writes it again
+gh repo clone OWNER/NAME "$job/decisions"
+```
+
+A cloud session gets its own checkout of that repository, with `ANTHORUM_MEMORY` set to its path in the session's environment settings; `git pull` there brings the newer copy. Never make the repository public.
 
 ## What never leaves the vault
 
