@@ -328,6 +328,7 @@ extension _WorkspaceHeal on WorkspaceController {
           applied: applied,
           undone: undone,
           refused: refused,
+          by: 'app',
         );
       } catch (_) {
         // Like the ledger: best effort.

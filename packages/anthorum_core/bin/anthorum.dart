@@ -866,6 +866,7 @@ Future<int> _heal(List<String> args) async {
     applied: applied,
     undone: undone,
     refused: refused,
+    by: 'job',
   );
   if (apply) {
     final blocker = await healApplyBlocker(

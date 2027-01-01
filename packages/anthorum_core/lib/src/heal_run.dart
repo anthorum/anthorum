@@ -21,8 +21,9 @@ const autoHealerPath = '_system/heal/auto-healer.json';
 /// ledger only gets a line when something is repaired or asked.
 const healLastRunPath = '_system/heal/last-run.json';
 
-/// Replaces [healLastRunPath]. A refused run is recorded, but `completed_at`
-/// stays at the last run that did check the vault.
+/// Replaces [healLastRunPath]. A refused run is recorded, but `completed_at`,
+/// `completed_by` and the counts stay those of the last run that did check the
+/// vault. [by] is `app` or `job` (the command line).
 Future<void> writeHealRun(
   VaultStorage storage, {
   required String host,
@@ -31,22 +32,36 @@ Future<void> writeHealRun(
   int applied = 0,
   int undone = 0,
   String? refused,
+  String? by,
 }) async {
   final at = now.toUtc().toIso8601String();
-  final completed = refused == null
-      ? at
-      : (await _readJson(storage, healLastRunPath))?['completed_at'];
+  final last = refused == null
+      ? null
+      : await _readJson(storage, healLastRunPath);
+  // A refusal written before `by` has zeros, not the counts of a run.
+  final counted =
+      last != null && (last['refused'] == null || last.containsKey('by'));
+  Object? completedBy = by;
+  if (refused != null) {
+    completedBy = null;
+    if (last != null) {
+      // The first refusal after a finished run finds its name in `by`.
+      completedBy = last['refused'] == null ? last['by'] : last['completed_by'];
+    }
+  }
   await storage.createDirectory('_system/heal');
   await storage.writeText(
     healLastRunPath,
     jsonEncode({
       'at': at,
       'host': host,
-      'found': found,
-      'applied': applied,
-      'undone': undone,
+      'by': by,
+      'found': refused == null ? found : (counted ? last['found'] : null),
+      'applied': refused == null ? applied : (counted ? last['applied'] : null),
+      'undone': refused == null ? undone : (counted ? last['undone'] : null),
       'refused': refused,
-      'completed_at': completed,
+      'completed_at': refused == null ? at : last?['completed_at'],
+      'completed_by': completedBy,
     }),
   );
 }
@@ -64,8 +79,9 @@ Future<Map<Object?, Object?>?> _readJson(
   }
 }
 
-/// `Last repair run: <when>, <result>`, followed by the healer's name when it
-/// has not completed a run for two days. Null when there is no run and no
+/// `Last repair run: <when> by <who>, <counts>` of the last finished run,
+/// followed by a later refusal, and by the healer's name when it has not
+/// completed a run for two days. Null when there is no run and no
 /// healer to name.
 Future<String?> healRunLine(VaultStorage storage, {DateTime? now}) async {
   final run = await _readJson(storage, healLastRunPath);
@@ -84,13 +100,25 @@ Future<String?> healRunLine(VaultStorage storage, {DateTime? now}) async {
       (now ?? DateTime.now()).difference(since) > const Duration(days: 2);
   if (at == null && !overdue) return null;
   final refused = run?['refused'];
-  final result = refused != null
-      ? 'refused: $refused (last completed run: ${completed == null ? 'none' : stamp(completed)})'
-      : 'found ${run?['found']}, fixed ${run?['applied']}, undone ${run?['undone']}';
+  String who(Object? by) => switch (by) {
+    'app' => ' by the app',
+    'job' => ' by the background job',
+    _ => '',
+  };
+  final counted =
+      run != null && (refused == null || run.containsKey('by')) && run['found'] != null;
+  final finished = completed == null
+      ? null
+      : [
+          '${stamp(completed)}${who(run?['completed_by'])}',
+          if (counted)
+            'found ${run['found']}, fixed ${run['applied']}, undone ${run['undone']}',
+        ].join(', ');
+  final none = at == null ? 'none recorded' : 'none finished';
   return [
-    at == null
-        ? 'Last repair run: none recorded'
-        : 'Last repair run: ${stamp(at)}, $result',
+    'Last repair run: ${finished ?? none}',
+    if (at != null && refused != null)
+      'Tried ${stamp(at)}${who(run?['by'])}, refused: $refused',
     if (overdue) 'Healer ${claim.name} has not run for two days',
   ].join('. ');
 }

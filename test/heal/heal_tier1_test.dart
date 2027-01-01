@@ -416,6 +416,33 @@ void main() {
     );
   });
 
+  test('the last run of the app is not hidden by a refused job', () async {
+    final f = await _fixture({'notes/a.typ': 'x #tylog.ref-note("")[kept] y'});
+    addTearDown(f.close);
+    await _claim(f, 'mac-1');
+    Future<void> refuse(DateTime at) => writeHealRun(
+      f.storage,
+      host: 'mac-1',
+      now: at,
+      refused: 'Anthorum is running',
+      by: 'job',
+    );
+    String stamp(DateTime t) => t.toLocal().toString().substring(0, 16);
+    await refuse(now.subtract(const Duration(hours: 1)));
+    expect(await f.controller.healTier1IfDue(now: now, host: 'mac-1'), 1);
+    final run =
+        'Last repair run: ${stamp(now)} by the app, found 1, fixed 1, undone 0';
+    expect(await healRunLine(f.storage, now: now), run);
+    final later = now.add(const Duration(hours: 1));
+    await refuse(later);
+    await refuse(later);
+    expect(
+      await healRunLine(f.storage, now: later),
+      '$run. Tried ${stamp(later)} by the background job, '
+      'refused: Anthorum is running',
+    );
+  });
+
   test('applies through mutateNote when the note is open', () async {
     final f = await _fixture({'notes/a.typ': 'x #tylog.ref-note("")[kept] y'});
     addTearDown(f.close);
@@ -437,9 +464,9 @@ void main() {
     f.storage.refuses = true;
     expect(await f.controller.healTier1IfDue(now: now, host: 'mac-1'), 0);
     expect(f.controller.source, endsWith('x kept y'));
-    final run =
-        jsonDecode(await f.storage.readText('_system/heal/last-run.json'))
-            as Map;
+    final run = jsonDecode(
+      await f.storage.readText('_system/heal/last-run.json'),
+    ) as Map;
     expect(run['applied'], 0);
     f.storage.refuses = false;
     expect(await f.controller.save(syncAfter: false), isTrue);
@@ -564,9 +591,8 @@ void main() {
     expect(await f.controller.healTier1IfDue(now: now, host: 'mac-1'), 0);
     expect(await f.storage.readText(page), endsWith('## Plan'));
     // `## Plan` doesn't compile either: with Typst that is a card of its own.
-    final card = (await f.controller.loadHealCards(
-      now: now,
-    )).cards.singleWhere((c) => c.record.detector == 'markdown-heading');
+    final card = (await f.controller.loadHealCards(now: now)).cards
+        .singleWhere((c) => c.record.detector == 'markdown-heading');
     expect(await f.controller.acceptHealCard(card, now: now), HealOutcome.done);
     expect(await f.storage.readText(page), endsWith('== Plan'));
   });
