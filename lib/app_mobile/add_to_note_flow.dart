@@ -136,9 +136,7 @@ class AddToNoteFlow extends HomeFlow<AddToNoteHost> {
                         shrinkWrap: true,
                         children: [
                           if (filtered.isEmpty)
-                            const ListTile(
-                              title: Text('No bibliography entries'),
-                            ),
+                            const ListTile(title: Text('No matches')),
                           for (final entry in filtered)
                             ListTile(
                               leading: const Icon(Icons.format_quote),

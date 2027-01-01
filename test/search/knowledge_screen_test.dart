@@ -41,6 +41,24 @@ void main() {
     expect(find.textContaining('still being read'), findsOneWidget);
   });
 
+  testWidgets('a vault with nothing in it does not say a search failed', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: KnowledgeScreen(
+          index: const VaultIndex(notesByPath: {}, backlinksByTarget: {}),
+          search: (_, _, _) async => const [],
+          problems: const [],
+          onOpenNote: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Nothing to search yet'), findsOneWidget);
+    expect(find.text('No matches'), findsNothing);
+  });
+
   testWidgets('an empty search lists recently opened notes first', (
     tester,
   ) async {

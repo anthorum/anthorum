@@ -598,7 +598,8 @@ void main() {
         ),
       ),
     );
-    await tester.pump();
+    await tester.enterText(find.byType(TextField), 'zebra');
+    await tester.pumpAndSettle();
     expect(find.text('No matches'), findsOneWidget);
     expect(find.text('Indexing search…'), findsNothing);
   });
