@@ -76,6 +76,8 @@ class MainActivity : FlutterActivity() {
     // Not in the cache, which Android may empty.
     private val shares = WaitingShares { File(noBackupFilesDir, sharesFile) }
 
+    private fun newSharesFile() = "$SHARES-${UUID.randomUUID()}.json"
+
     private fun sharesFiles() = noBackupFilesDir.listFiles { file ->
         file.name.startsWith(SHARES) && file.name.endsWith(".json")
     }.orEmpty().toList()
@@ -235,7 +237,7 @@ class MainActivity : FlutterActivity() {
             Log.i("Anthorum", "Shares still waiting: ${shares.size}")
             if (shares.lost) Toast.makeText(this, R.string.share_failed, Toast.LENGTH_LONG).show()
         } else {
-            sharesFile = "$SHARES-${UUID.randomUUID()}.json"
+            sharesFile = newSharesFile()
             // The person closed the app before these were saved.
             shares.takeOver(sharesFiles().filter { it.name !in sharesInUse })
             if (((intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) newIntent = false
@@ -339,6 +341,7 @@ class MainActivity : FlutterActivity() {
     override fun onDestroy() {
         alive = false
         sharesInUse.remove(sharesFile)
+        shares.close(if (isFinishing) ({ File(noBackupFilesDir, newSharesFile()) }) else null)
         shareWorker.shutdown()
         if (::safBridge.isInitialized) safBridge.dispose()
         if (::appUpdater.isInitialized) appUpdater.dispose()
