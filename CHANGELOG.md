@@ -28,6 +28,7 @@ their history is in the commit log and the GitHub release notes.
 - When a job you set up by hand already reads the screenshots of this Mac, the message says what to move and from where.
 - Joining another vault says on the button which vault you join.
 - A board without a GitHub repository says where to choose one. The fields for a GitHub address keep their example in view. The field a board asks with says "GitHub address" and shows an example too.
+- A scan you check has **Mark reviewed** as a wide button at the bottom of the screen, instead of a small tick in the top bar.
 - A second whiteboard is called "Whiteboard 2", so the two can be told apart when you delete one.
 - A screen reader says the name and the day of a milestone on the timeline, "1 problem" in the graph, and "2 generations up" in the family tree.
 - When a part of the app did not start, or a page could only be read in a simpler way, the message says so in plain words. The AI settings name the program that has to run on the computer.
