@@ -434,54 +434,63 @@ void main() {
     },
   );
 
-  test('a sync that brings another role applies it at once', () async {
-    final previousOverrides = HttpOverrides.current;
-    HttpOverrides.global = null;
-    addTearDown(() => HttpOverrides.global = previousOverrides);
-    final server = await GatedWebDavServer.start();
-    addTearDown(() => server.server.close(force: true));
-    const space = GroupSpace(
-      id: 'trip-1',
-      name: 'Trip',
-      rolesAt: 1,
-      members: [
-        GroupMember(
-          id: 'teo',
-          name: 'Teo',
-          role: GroupRole.owner,
-          knowsRoles: true,
-        ),
-        GroupMember(id: 'ana', name: 'Ana', knowsRoles: true),
-      ],
-    );
-    final storage = MemoryVault(), theirs = MemoryVault();
-    await Vault.withStorage(storage).ensureCreated();
-    await createGroupSpace(storage, space);
-    await writeGroupMe(storage, 'ana');
-    await createGroupSpace(theirs, space);
-    await writeGroupMe(theirs, 'teo');
-    await setGroupRole(theirs, 'ana', GroupRole.read, now: DateTime.now());
-    server.files[groupSpacePath] = theirs.files[groupSpacePath]!;
-    server.etags[groupSpacePath] = '"theirs"';
-    final controller = WorkspaceController(
-      taskScheduler: TaskScheduler(),
-      inspector: ScanInspector(),
-      reconcileTasks: (_) async {},
-    );
-    addTearDown(controller.dispose);
-    await controller.openVault(
-      const VaultEntry(id: 'trip', name: 'Trip', path: '/trip'),
-      storage: storage,
-    );
-    expect(controller.groupReadOnly, isFalse);
-    var told = 0;
-    controller
-      ..onGroupChanged = (() => told++)
-      ..cloud = server.config;
-    expect(await controller.syncNow(trigger: 'startup'), isTrue);
-    expect(controller.groupReadOnly, isTrue);
-    expect(told, 1);
-  });
+  for (final fails in [false, true]) {
+    test('a sync that brings another role applies it at once'
+        '${fails ? ', also when it fails after that' : ''}', () async {
+      final previousOverrides = HttpOverrides.current;
+      HttpOverrides.global = null;
+      addTearDown(() => HttpOverrides.global = previousOverrides);
+      final server = await GatedWebDavServer.start();
+      addTearDown(() => server.server.close(force: true));
+      const space = GroupSpace(
+        id: 'trip-1',
+        name: 'Trip',
+        rolesAt: 1,
+        members: [
+          GroupMember(
+            id: 'teo',
+            name: 'Teo',
+            role: GroupRole.owner,
+            knowsRoles: true,
+          ),
+          GroupMember(id: 'ana', name: 'Ana', knowsRoles: true),
+        ],
+      );
+      final storage = MemoryVault(), theirs = MemoryVault();
+      await Vault.withStorage(storage).ensureCreated();
+      await createGroupSpace(storage, space);
+      await writeGroupMe(storage, 'ana');
+      await createGroupSpace(theirs, space);
+      await writeGroupMe(theirs, 'teo');
+      await setGroupRole(theirs, 'ana', GroupRole.read, now: DateTime.now());
+      server.files[groupSpacePath] = theirs.files[groupSpacePath]!;
+      server.etags[groupSpacePath] = '"theirs"';
+      final controller = WorkspaceController(
+        taskScheduler: TaskScheduler(),
+        inspector: ScanInspector(),
+        reconcileTasks: (_) async {},
+      );
+      addTearDown(controller.dispose);
+      await controller.openVault(
+        const VaultEntry(id: 'trip', name: 'Trip', path: '/trip'),
+        storage: storage,
+      );
+      expect(controller.groupReadOnly, isFalse);
+      var told = 0;
+      controller
+        ..onGroupChanged = (() => told++)
+        ..cloud = server.config;
+      if (fails) {
+        server.files['notes/z.typ'] = utf8.encode('= Z');
+        server.etags['notes/z.typ'] = '"z"';
+        server.failGets.add('notes/z.typ');
+      }
+      expect(await controller.syncNow(trigger: 'startup'), !fails);
+      await pumpEventQueue();
+      expect(controller.groupReadOnly, isTrue);
+      expect(told, 1);
+    });
+  }
 
   test('who only reads a vault is known when it first shows', () async {
     final storage = MemoryVault();
@@ -525,7 +534,6 @@ void main() {
     );
     expect(said, isNotEmpty);
     expect(said, everyElement(isTrue));
-    expect(controller.groupShared, isTrue);
   });
 
   test('sync of a missing daily keeps its in-memory template', () async {

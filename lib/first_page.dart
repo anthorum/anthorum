@@ -9,6 +9,10 @@ import 'package:material_ui/material_ui.dart' show Icons;
 bool isFirstPage(NoteRef note) =>
     '${note.properties[firstPageField]}' == 'true';
 
+/// Whether [note] is a page of one of the [packs] installed into the vault.
+bool ofPack(NoteRef note, Iterable<String> packs) =>
+    packs.any((id) => note.path.startsWith('projects/$id/'));
+
 /// The marked page; with two marks the first by path, the same on every device.
 /// Pages of the [packs] installed into a vault don't choose for it.
 String? markedFirstPage(
@@ -17,9 +21,7 @@ String? markedFirstPage(
 }) {
   final marked = [
     for (final note in notes)
-      if (isFirstPage(note) &&
-          !packs.any((id) => note.path.startsWith('projects/$id/')))
-        note.path,
+      if (isFirstPage(note) && !ofPack(note, packs)) note.path,
   ]..sort();
   return marked.firstOrNull;
 }

@@ -23,6 +23,7 @@ import '../group_spaces.dart';
 import '../p2p/pairing_code.dart';
 import '../p2p/peer_entry.dart';
 import '../vault.dart' show Vault;
+import '../vault_bin.dart' show VaultBin;
 import '../vault_registry.dart';
 import '../widgets/group_sheet.dart';
 import '../widgets/join_sheet.dart';
@@ -38,6 +39,9 @@ abstract interface class GroupHost implements HomeHost {
   Future<void> switchVault(VaultEntry entry);
 
   Future<void> removeVault(VaultEntry entry, {Future<void> Function()? onBack});
+
+  /// Takes [entry] off the list; its files stay. [asked]: the person said yes.
+  Future<void> forgetVault(VaultEntry entry, {bool asked});
 
   /// Of the open box, or of the closed one with [vaultId].
   Future<List<String>> tellPeers(DateTime at, [String? vaultId]);
@@ -146,6 +150,7 @@ class GroupFlow extends HomeFlow<GroupHost> {
         space,
         forEveryone: forEveryone,
         connected: _peersOf(entry.id).isNotEmpty,
+        filesStay: !VaultBin.canHold(entry),
       ),
     );
     if (answer == null || !context.mounted || moved()) return;
@@ -179,18 +184,22 @@ class GroupFlow extends HomeFlow<GroupHost> {
     });
   }
 
-  /// Removes the copy here; Undo brings [left] back into the list.
-  Future<void> _remove(VaultEntry entry, String? left) => home.removeVault(
-    entry,
-    onBack: left == null
-        ? null
-        : () => markGroupLeft(
-            entry.storage,
-            left,
-            now: DateTime.now(),
-            back: true,
-          ),
-  );
+  /// Removes the copy here; Undo brings [left] back into the list. A copy that
+  /// could not be put back only leaves the list.
+  Future<void> _remove(VaultEntry entry, String? left) =>
+      !VaultBin.canHold(entry)
+      ? home.forgetVault(entry, asked: true)
+      : home.removeVault(
+          entry,
+          onBack: left == null
+              ? null
+              : () => markGroupLeft(
+                  entry.storage,
+                  left,
+                  now: DateTime.now(),
+                  back: true,
+                ),
+        );
 
   /// The open vault that this device already said it is over for.
   Vault? _toldEnded;
@@ -215,6 +224,7 @@ class GroupFlow extends HomeFlow<GroupHost> {
         GroupEndDialog.after(
           space,
           me: me,
+          filesStay: !VaultBin.canHold(entry),
           waiting: [
             for (final peer in _peers)
               if ((peer.lastSyncAt?.millisecondsSinceEpoch ?? 0) <

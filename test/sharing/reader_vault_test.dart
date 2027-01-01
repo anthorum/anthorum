@@ -5,6 +5,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:anthorum/app_mobile/audio_flow.dart';
+import 'package:anthorum/app_mobile/document_flow.dart';
 import 'package:anthorum/audio_note_writes.dart';
 import 'package:anthorum/widgets/work_surface.dart' show LibraryView;
 import 'package:anthorum/workspace_controller.dart';
@@ -58,6 +59,21 @@ Future<void> _anaReads(VaultStorage storage) async {
   await writeGroupMe(storage, 'ana');
 }
 
+class _DocumentHost implements DocumentHost {
+  _DocumentHost(this.home);
+  final FlowHost home;
+  @override
+  BuildContext get context => home.context;
+  @override
+  WorkspaceController get workspace => home.workspace;
+  @override
+  bool get mounted => true;
+  @override
+  bool get dirty => false;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const reads = WorkspaceController.readsOnlyLine;
@@ -106,6 +122,63 @@ void main() {
     expect(calls, contains('shareSaved share-0'));
     await home.workspace.save(syncAfter: false);
     expect(await storage.readText(dayPath(daysAgo(0))), contains('Ferry'));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a kept share is offered as soon as the role is given back', (
+    tester,
+  ) async {
+    const channel = MethodChannel('org.anthorum.app/share');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final (home, _) = await openJournal(tester, days: {0: 'A day.'});
+    home.workspace.groupReadOnly = true;
+    var pending = true;
+    Completer<void>? answer;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method != 'getPendingShare') return null;
+      if (!pending) {
+        await answer?.future;
+        return null;
+      }
+      pending = false;
+      return {'text': 'Ferry at nine'};
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    void tell() => unawaited(
+      messenger.handlePlatformMessage(
+        channel.name,
+        const StandardMethodCodec().encodeMethodCall(
+          const MethodCall('shareAvailable'),
+        ),
+        (_) {},
+      ),
+    );
+    void role({required bool reads}) => home.workspace
+      ..groupReadOnly = reads
+      ..notifyListeners();
+
+    tell();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('What you shared is kept'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 11));
+    role(reads: false);
+    await tester.pumpAndSettle();
+    expect(find.text('Add to today'), findsOneWidget);
+    // Read again, with the question open: kept once more.
+    role(reads: true);
+    await tester.tap(find.text('Add to today'));
+    answer = Completer();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    // Given back while the phone is still asked for the next share.
+    role(reads: false);
+    await tester.pump();
+    answer.complete();
+    role(reads: false);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add to today'));
+    await tester.pumpAndSettle();
+    expect(home.richController.text, contains('Ferry at nine'));
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -227,6 +300,21 @@ void main() {
     );
     expect(await storage.list(recursive: true), hasLength(before));
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('New document says so and writes nothing', (tester) async {
+    final storage = MemoryVault();
+    final workspace = StillWorkspace(storage);
+    addTearDown(workspace.dispose);
+    await _anaReads(storage);
+    await workspace.reloadGroupRole();
+    final host = await flowHost(tester, workspace);
+    final before = storage.files.length;
+    unawaited(DocumentFlow(_DocumentHost(host)).newDocument());
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(SnackBar, reads), findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(storage.files, hasLength(before));
   });
 
   testWidgets('no recording is made or half written', (tester) async {

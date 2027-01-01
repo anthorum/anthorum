@@ -637,7 +637,16 @@ class P2pFlow extends HomeFlow<P2pHost> {
         why ??= failed;
       }
     }
-    return tried ? why : P2pNode.instance.unavailable ?? _noSync;
+    if (tried) return why;
+    final registry = vaultRegistry;
+    final boxes = [
+      for (final entry in registry?.entries ?? const <VaultEntry>[])
+        if (entry.peers.any((peer) => peer.nodeId == nodeId)) entry.id,
+    ];
+    if (boxes.isNotEmpty && boxes.every(registry!.pausedVaults.contains)) {
+      return 'Syncing of its boxes is paused';
+    }
+    return P2pNode.instance.unavailable ?? _noSync;
   }
 
   static const _noSync =
@@ -905,12 +914,20 @@ class P2pFlow extends HomeFlow<P2pHost> {
     _p2pClosedTimer?.cancel();
     _p2pClosedTimer = null;
     if (_p2pClosed.isEmpty) return;
-    _p2pClosedTimer = Timer.periodic(_closedSyncEvery, (_) {
-      for (final service in _p2pClosed.values.toList()) {
-        if (service.running) unawaited(service.syncAll(patient: true));
-      }
-    });
+    _p2pClosedTimer = Timer.periodic(
+      _closedSyncEvery,
+      (_) => _syncClosed(running: true),
+    );
+    _syncClosed();
+  }
+
+  /// A paused box has a service only while a new device is paired with it.
+  void _syncClosed({bool running = false}) {
+    final paused = vaultRegistry?.pausedVaults ?? const <String>{};
     for (final service in _p2pClosed.values.toList()) {
+      if (paused.contains(service.vaultId) || running && !service.running) {
+        continue;
+      }
       unawaited(service.syncAll(patient: true));
     }
   }

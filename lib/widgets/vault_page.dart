@@ -182,7 +182,7 @@ class VaultPage extends StatelessWidget {
                 const AppTile(
                   icon: AppIcons.edit,
                   title: 'You can read this box',
-                  subtitle: 'What you change stays on this device',
+                  subtitle: 'You can’t change its pages',
                 ),
               if (share != null)
                 AppTile(

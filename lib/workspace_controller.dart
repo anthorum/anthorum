@@ -576,17 +576,10 @@ class WorkspaceController extends ChangeNotifier {
   /// The owner of the open shared vault lets this person only read it.
   bool groupReadOnly = false;
 
-  /// Other people are in the open vault.
-  bool groupShared = false;
-
-  /// Whether this person only reads [opened], and whether others are in it.
-  Future<({bool reads, bool shared})> _groupRole(Vault opened) async {
+  /// Whether this person only reads [opened].
+  Future<bool> _readsGroup(Vault opened) async {
     final space = await readGroupSpace(opened.storage);
-    return (
-      reads:
-          space != null && space.readsOnly(await readGroupMe(opened.storage)),
-      shared: space != null && space.people.length > 1,
-    );
+    return space != null && space.readsOnly(await readGroupMe(opened.storage));
   }
 
   /// Reads the role again while words typed here could not be saved.
@@ -596,11 +589,7 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> reloadGroupRole() async {
     final opened = vault;
     if (opened == null) return;
-    final (:reads, :shared) = await _groupRole(opened);
-    if (shared != groupShared && identical(vault, opened)) {
-      groupShared = shared;
-      notifyListeners();
-    }
+    final reads = await _readsGroup(opened);
     if (reads == groupReadOnly || !identical(vault, opened)) return;
     // Words typed until now are saved while the page still takes them.
     // A save is also not done when typing went on during it.
@@ -609,27 +598,29 @@ class WorkspaceController extends ChangeNotifier {
       for (var tries = 0; dirty; tries++) {
         if (tries == 5 || tries > 0 && saveUnanswered) {
           _roleAgain?.cancel();
-          _roleAgain = Timer(
-            const Duration(seconds: 5),
-            () => unawaited(
-              reloadGroupRole().onError(
-                (Object error, stack) => AppLog.instance?.record(
-                  'read who is in the vault',
-                  error,
-                  stack,
-                ),
-              ),
-            ),
-          );
+          _roleAgain = Timer(const Duration(seconds: 5), _lookAtRole);
           return;
         }
         await save();
-        if (_disposed || !identical(vault, opened)) return;
+        // The role can be given back meanwhile.
+        final still = await _readsGroup(opened);
+        if (_disposed || !identical(vault, opened) || !still) return;
         flushEditor?.call();
       }
     }
     groupReadOnly = reads;
     notifyListeners();
+  }
+
+  /// [reloadGroupRole] for who does not wait; a fault goes to the log.
+  Future<void> _lookAtRole() async {
+    try {
+      await reloadGroupRole();
+    } catch (error, stack) {
+      unawaited(
+        AppLog.instance?.record('read who is in the vault', error, stack),
+      );
+    }
   }
 
   String? get extensionName {

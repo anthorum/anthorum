@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:anthorum/app_mobile/back_view.dart';
 import 'package:anthorum/app_mobile/vault_lifecycle.dart';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/task_scheduler.dart';
@@ -12,6 +13,8 @@ import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_bin.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/workspace_controller.dart';
+import 'package:anthorum_core/anthorum_core.dart'
+    show GroupMember, GroupSpace, NoteRef, createGroupSpace;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -45,6 +48,24 @@ class _Host implements VaultLifecycleHost {
   Future<void> startP2p({bool force = false, bool shown = false}) async {}
   @override
   Future<void> stopP2p() async {}
+  @override
+  bool get vaultOpening => false;
+  @override
+  int get destinationGeneration => 1;
+  @override
+  set primaryDestination(int place) {}
+  @override
+  String mode = 'normal';
+  @override
+  List<BackView> get backViews => [];
+  @override
+  Future<void> saveLeftTakes() async {}
+  @override
+  Future<void> settleProjectMoves() async {}
+  @override
+  Future<void> askKeepSyncingOnce() async {}
+  @override
+  Future<void> lookGroupEnded() async {}
   @override
   Future<void> dropVaultDatabase(VaultEntry entry) async {}
   @override
@@ -147,6 +168,32 @@ void main() {
         nextcloudConfig(server.server),
       ).sync(Vault(Directory(back.path)));
       expect(File('${trip.path}/notes/n29.typ').existsSync(), isTrue);
+    });
+  });
+
+  testWidgets('a page of an installed extension is not offered as the first '
+      'page of a shared box', (tester) async {
+    await start(tester);
+    await tester.runAsync(() async {
+      NoteRef page(String path) => NoteRef(
+        id: path,
+        path: path,
+        title: 'Start',
+        kind: 'note',
+        outgoingLinks: const [],
+      );
+      const space = GroupSpace(
+        id: 'trip-1',
+        name: 'Trip',
+        members: [GroupMember(id: 'ana', name: 'Ana')],
+      );
+      await createGroupSpace(trip.storage, space);
+      await trip.storage.writeText('_system/modules/course.json', '{}');
+      registry.activeId = trip.id;
+      await flow.openVault(trip);
+      expect(flow.groupVault, isTrue);
+      expect(flow.firstPageItem(page('notes/plan.typ')), isNotNull);
+      expect(flow.firstPageItem(page('projects/course/start.typ')), isNull);
     });
   });
 

@@ -355,7 +355,7 @@ void main() {
       ),
     );
     expect(find.text('You can read this box'), findsOneWidget);
-    expect(find.text('What you change stays on this device'), findsOneWidget);
+    expect(find.text('You can’t change its pages'), findsOneWidget);
     expect(find.text('Send changes'), findsNothing);
     expect(find.text('Send last changes again'), findsNothing);
   });

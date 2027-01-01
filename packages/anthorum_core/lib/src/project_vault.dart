@@ -20,7 +20,7 @@ import 'corrections.dart' show readDeletionReceipts;
 import 'daily_note.dart';
 import 'enrich_feedback.dart' show enrichFeedbackDir;
 import 'flashcards.dart' show flashcardsDir;
-import 'group_space.dart' show readGroupMe, readGroupSpace;
+import 'group_space.dart' show groupSpacePath, readGroupMe, readGroupSpace;
 import 'models.dart';
 import 'mounts.dart';
 import 'ontology.dart' show ontologyDir;
@@ -335,10 +335,12 @@ class ProjectNotMoved implements Exception {
 }
 
 /// Whether other people are in the vault [storage]: not once sharing has ended
-/// or this person has left, though the list still names them.
+/// or this person has left, though the list still names them. A list that is
+/// there and cannot be read counts as shared.
 Future<bool> othersInVault(VaultStorage storage) async {
   final space = await readGroupSpace(storage);
-  if (space == null || space.ended || space.people.length < 2) return false;
+  if (space == null) return storage.exists(groupSpacePath);
+  if (space.ended || space.people.length < 2) return false;
   final me = await readGroupMe(storage);
   return me == null || !(space.member(me)?.left ?? false);
 }
