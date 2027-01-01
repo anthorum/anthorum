@@ -86,6 +86,9 @@ class _RepoMapViewState extends State<RepoMapView> {
 
   /// Drawn from [_map] and [_expanded]; made again when one of them changes.
   NoteGraph? _graph;
+
+  /// The screen [_graph] was made for.
+  bool? _narrow;
   RepoLayers? _layers;
   Map<String, List<RepoFile>>? _files;
 
@@ -389,16 +392,24 @@ class _RepoMapViewState extends State<RepoMapView> {
                           }
                         }),
                       )
-                    : GraphView(
-                        graph: _graph ??= repoMapGraph(
-                          map,
-                          _expanded,
-                          notes: widget.notes,
-                          namedBy: widget.namedBy,
-                          named: [for (final m in widget.named) m.path],
-                        ),
-                        currentPath: widget.namedBy?.path,
-                        onOpenPath: (id) => _openGraphNode(map, id),
+                    : LayoutBuilder(
+                        builder: (context, box) {
+                          final narrow = box.maxWidth < 600;
+                          if (narrow != _narrow) _graph = null;
+                          _narrow = narrow;
+                          return GraphView(
+                            graph: _graph ??= repoMapGraph(
+                              map,
+                              _expanded,
+                              notes: widget.notes,
+                              namedBy: widget.namedBy,
+                              named: [for (final m in widget.named) m.path],
+                              narrow: narrow,
+                            ),
+                            currentPath: widget.namedBy?.path,
+                            onOpenPath: (id) => _openGraphNode(map, id),
+                          );
+                        },
                       ),
               ),
             ),

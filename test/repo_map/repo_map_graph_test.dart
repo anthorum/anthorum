@@ -59,6 +59,23 @@ void main() {
     );
   });
 
+  test('a narrow screen draws fewer folders, none is lost', () {
+    final map = buildRepoMap(
+      {
+        for (var i = 0; i < 25; i++)
+          'top$i/f.py': utf8.encode('x = 1\n' * (i + 1)),
+      },
+      repo: 'me/demo',
+      commit: 'abc',
+    );
+    expect(repoMapGraph(map, const {}).nodes, hasLength(26));
+    final narrow = repoMapGraph(map, const {}, narrow: true);
+    expect(narrow.nodes, hasLength(10)); // 8 folders, the rest, the hub
+    final rest = narrow.nodes.firstWhere((n) => n.path.startsWith('group:'));
+    expect(rest.title, 'Other folders (17)');
+    expect(repoMapGraph(map, {rest.path}, narrow: true).nodes, hasLength(26));
+  });
+
   test('an expanded area shows its files; notes link in', () {
     const note = NoteRef(
       id: 'n',

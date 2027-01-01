@@ -806,7 +806,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.110",
   text: "On a phone the topic names of the Territory map lie over page names in small cells (lib/voronoi_view.dart)...",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "later"),
 )
@@ -814,7 +814,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.111",
   text: "On a phone the graph of the repo map has more folders than fit: about 27 dots still touch and hide names",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "later"),
 )
@@ -822,7 +822,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.112",
   text: "On a phone the Timeline map shows a day with a count and no page beside it, when its pages are listed...",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "later"),
 )

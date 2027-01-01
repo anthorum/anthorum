@@ -32,6 +32,7 @@ export 'package:anthorum_core/graph.dart'
         buildLocalNoteGraph,
         buildNoteGraph,
         buildTimelineGraph,
+        timelineNewestDays,
         computeCommunities,
         computeGraphStats,
         restrictNoteGraph,
@@ -1016,15 +1017,13 @@ class GraphPainter extends CustomPainter {
     final timeline = activeLayout == GraphLayout.timeline;
     final alwaysLabel = timeline || activeLayout == GraphLayout.tree;
     final treeColumn = activeLayout == GraphLayout.tree;
-    final rowDay = <String, String>{};
+    final rowDay = timeline
+        ? timelineNewestDays(graph.edges)
+        : const <String, String>{};
     final dayNotes = <String, List<String>>{};
     if (timeline) {
       for (final e in graph.edges) {
         if (!e.from.startsWith('day:')) continue;
-        final current = rowDay[e.to];
-        if (current == null || e.from.compareTo(current) > 0) {
-          rowDay[e.to] = e.from;
-        }
         final what = switch (e.kind) {
           GraphEdgeKind.read => 'opened',
           GraphEdgeKind.finished => 'finished',
