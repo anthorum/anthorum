@@ -255,7 +255,14 @@ class AgentFact {
   /// Whether this fact is about [repo] (lower-case `owner/name`): it cites
   /// that repository, or no repository at all (a decision that rests on
   /// notes only holds everywhere).
-  bool concerns(String repo) => repos.isEmpty || repos.contains(repo);
+  ///
+  /// A repository that moved is the same one under both names
+  /// ([movedRepositories]): a decision made before the move still counts.
+  bool concerns(String repo) {
+    if (repos.isEmpty) return true;
+    final name = sameRepository(repo);
+    return repos.any((cited) => sameRepository(cited) == name);
+  }
 
   /// How many content words of [query] ([plainWords]) appear in the
   /// statement, reason or citations (case ignored).
@@ -517,3 +524,11 @@ Set<String> plainWords(String text) => {
           ? w.substring(0, w.length - 1)
           : w,
 };
+
+/// Repositories that moved on GitHub: old lower-case `owner/name` to the new
+/// one. GitHub redirects the old address, and decisions that cite it stay
+/// true, so both names mean one repository.
+const movedRepositories = {'berlogabob/typstseq': 'anthorum/anthorum'};
+
+/// [repo] (lower-case `owner/name`) under its newest name.
+String sameRepository(String repo) => movedRepositories[repo] ?? repo;
