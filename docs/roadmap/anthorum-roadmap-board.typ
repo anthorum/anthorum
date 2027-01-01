@@ -5173,7 +5173,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "One picture of the parts, made from the code: a script draws the features by group, the packages and the...",
   status: "todo",
   tags: ("g11",),
-  properties: (column: "now"),
+  properties: (column: "next"),
 )
 
 #tylog.task(
@@ -5181,7 +5181,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Three pages say what is true today: CONTEXT.md (its status and open work are of 0.11 and 0.12),...",
   status: "todo",
   tags: ("g11",),
-  properties: (column: "now"),
+  properties: (column: "next"),
 )
 
 #tylog.task(
@@ -5189,7 +5189,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "A Mermaid block in an imported Markdown, Logseq or Obsidian page draws after the import, and the guide...",
   status: "todo",
   tags: ("g11",),
-  properties: (column: "now"),
+  properties: (column: "next"),
 )
 
 #tylog.task(
@@ -5197,7 +5197,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Every graph and map is looked at once with 20 and more made-up pages, light and dark, and each gets works,...",
   status: "todo",
   tags: ("g11",),
-  properties: (column: "now"),
+  properties: (column: "next"),
 )
 
 #tylog.task(
@@ -5205,7 +5205,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "A red night has an owner: the brief puts the failed full test first and says who took it, and the first...",
   status: "todo",
   tags: ("g11",),
-  properties: (column: "now"),
+  properties: (column: "next"),
 )
 
 #tylog.task(
@@ -5213,7 +5213,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Device checks before new versions: the status table leads with the built tasks that wait for a device, and...",
   status: "todo",
   tags: ("g11",),
-  properties: (column: "now"),
+  properties: (column: "next"),
 )
 
 == Later: parked, no date
