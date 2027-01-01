@@ -553,6 +553,9 @@ class _VoronoiViewState extends State<VoronoiView>
                     roots: _roots,
                     rootCount: _rootCount,
                     colorScheme: scheme,
+                    fontFamily: Theme.of(
+                      context,
+                    ).textTheme.labelSmall?.fontFamily,
                     viewport: viewport,
                     transform: _transform,
                     selectedPath: _selectedPath,
@@ -668,6 +671,7 @@ class _VoronoiPainter extends CustomPainter {
     required this.roots,
     required this.rootCount,
     required this.colorScheme,
+    required this.fontFamily,
     required this.viewport,
     required this.transform,
     required this.selectedPath,
@@ -682,6 +686,7 @@ class _VoronoiPainter extends CustomPainter {
   final List<_Cell> cells;
   final List<int> roots;
   final int rootCount;
+  final String? fontFamily;
   final ColorScheme colorScheme;
   final Size viewport;
 
@@ -842,6 +847,7 @@ class _VoronoiPainter extends CustomPainter {
       text: TextSpan(
         text: name,
         style: TextStyle(
+          fontFamily: fontFamily,
           color: colorScheme.onSurface,
           fontSize: nameSize,
           height: 1.2,
@@ -886,6 +892,7 @@ class _VoronoiPainter extends CustomPainter {
       text: TextSpan(
         text: _name(cell.label),
         style: TextStyle(
+          fontFamily: fontFamily,
           color: colorScheme.onSurface.withValues(alpha: 0.55),
           fontSize: fontSize / scale,
           fontWeight: FontWeight.w700,

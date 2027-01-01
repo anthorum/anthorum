@@ -74,4 +74,47 @@ void main() {
     expect(fully(cards.first), isTrue);
     expect(z, inInclusiveRange(0.25, 1));
   });
+
+  testWidgets('a tree too wide to fit opens on its root, children both sides', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final dir = (await tester.runAsync(
+      () => Directory.systemTemp.createTemp('fit_wide'),
+    ))!;
+    addTearDown(() => deleteTempDir(dir));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Whiteboard(
+          board: Board(
+            id: 'wide',
+            title: 'Wide',
+            layout: 'free',
+            cards: [
+              const BoardCard(id: 'root', type: 'note', text: 'root', x: 3000),
+              for (var i = 0; i < 21; i++)
+                BoardCard(
+                  id: 'c$i',
+                  type: 'note',
+                  text: 'c$i',
+                  x: i * 300,
+                  y: 200,
+                ),
+            ],
+            edges: [
+              for (var i = 0; i < 21; i++)
+                BoardEdge(id: 'e$i', from: 'root', to: 'c$i'),
+            ],
+          ),
+          storage: LocalVaultStorage(dir),
+          index: null,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final root = tester.getRect(find.byKey(const ValueKey('board-card-root')));
+    expect(root.center.dx, closeTo(180, 1));
+  });
 }

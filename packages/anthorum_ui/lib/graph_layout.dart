@@ -7,7 +7,15 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart'
-    show Brightness, Color, ColorScheme, HSVColor, Offset, Size;
+    show
+        Brightness,
+        Color,
+        ColorScheme,
+        EdgeInsets,
+        HSVColor,
+        Offset,
+        Rect,
+        Size;
 import 'package:anthorum_core/anthorum_core.dart' show layoutTreeIds;
 import 'package:anthorum_core/graph.dart';
 
@@ -461,6 +469,104 @@ Map<String, Offset> normalizePositions(Map<String, Offset> pos) {
     for (final e in pos.entries)
       e.key: Offset(e.value.dx - minX + pad, e.value.dy - minY + pad),
   };
+}
+
+/// How far around a dot's middle its circle and its name reach on the screen.
+/// Zoomed out they keep that size, so the picture needs this much room beside
+/// its outermost dots.
+const kDotReach = EdgeInsets.fromLTRB(56, 30, 56, 46);
+
+/// The zoom at which [box], the middles of a graph's dots, fills [viewport]
+/// with every dot and name inside it.
+double graphFitScale(Rect box, Size viewport) {
+  final w = math.max(1.0, viewport.width - kDotReach.horizontal);
+  final h = math.max(1.0, viewport.height - kDotReach.vertical);
+  final out = math.min(w / math.max(1, box.width), h / math.max(1, box.height));
+  if (out <= 1) return out;
+  // Zoomed in, dots and names grow along.
+  final grown = kDotReach.inflateRect(box);
+  return math
+      .min(viewport.width / grown.width, viewport.height / grown.height)
+      .clamp(1.0, 2.0);
+}
+
+/// The box around [points]; zero when there are none.
+Rect pointBounds(Iterable<Offset> points) => points.isEmpty
+    ? Rect.zero
+    : Rect.fromLTRB(
+        points.map((p) => p.dx).reduce(math.min),
+        points.map((p) => p.dy).reduce(math.min),
+        points.map((p) => p.dx).reduce(math.max),
+        points.map((p) => p.dy).reduce(math.max),
+      );
+
+/// Pushes apart dots that would lie on each other once [pos] is fitted into
+/// [viewport]: dots and names keep their size on the screen, so the smaller
+/// the screen the further apart they must be. A graph with more dots than the
+/// screen has room for is only loosened.
+Map<String, Offset> spreadDots(
+  Map<String, Offset> pos,
+  NoteGraph graph,
+  Size viewport,
+) {
+  final nodes = [
+    for (final n in graph.nodes)
+      if (pos.containsKey(n.path)) n,
+  ];
+  final n = nodes.length;
+  if (n < 2) return pos;
+  // A narrow screen has room above and below: use it before pushing.
+  final shape = pointBounds(pos.values);
+  final wide =
+      shape.width /
+      math.max(1, shape.height) *
+      viewport.height /
+      viewport.width;
+  final stretch = wide.clamp(1.0, 2.0);
+  final x = [for (final node in nodes) pos[node.path]!.dx];
+  final y = [for (final node in nodes) pos[node.path]!.dy * stretch];
+  // Half the room of a dot on the screen: a hub has its name under it.
+  final hw = [
+    for (final n in nodes) n.kind == GraphNodeKind.note ? 16.0 : 42.0,
+  ];
+  final hh = [
+    for (final n in nodes) n.kind == GraphNodeKind.note ? 16.0 : 36.0,
+  ];
+  var room = 0.0;
+  for (var i = 0; i < n; i++) {
+    room += 4 * hw[i] * hh[i];
+  }
+  final free =
+      math.max(1, viewport.width - kDotReach.horizontal) *
+      math.max(1, viewport.height - kDotReach.vertical);
+  final most = math.min(1.0, math.sqrt(0.6 * free / room));
+  for (var round = 0; round < 8; round++) {
+    final box = pointBounds([for (var i = 0; i < n; i++) Offset(x[i], y[i])]);
+    final unit = most / math.min(1.0, graphFitScale(box, viewport));
+    var moved = false;
+    for (var step = 0; step < 8; step++) {
+      for (var i = 0; i < n; i++) {
+        for (var j = i + 1; j < n; j++) {
+          // Distance in units of the room both need: below 1 they overlap.
+          final w = (hw[i] + hw[j]) * unit, h = (hh[i] + hh[j]) * unit;
+          final dx = (x[j] - x[i]) / w, dy = (y[j] - y[i]) / h;
+          final d = math.sqrt(dx * dx + dy * dy);
+          if (d >= 1) continue;
+          moved = true;
+          final push = (1 - d) / 2;
+          final ux = d < 1e-6 ? 1.0 : dx / d, uy = d < 1e-6 ? 0.0 : dy / d;
+          x[i] -= ux * push * w;
+          y[i] -= uy * push * h;
+          x[j] += ux * push * w;
+          y[j] += uy * push * h;
+        }
+      }
+    }
+    if (!moved) break;
+  }
+  return normalizePositions({
+    for (var i = 0; i < n; i++) nodes[i].path: Offset(x[i], y[i]),
+  });
 }
 
 /// A canvas that just encloses normalized [pos] (top-left already padded).
