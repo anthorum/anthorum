@@ -102,12 +102,21 @@ Future<ProgramTexts> loadProgramTexts(
     }
   }
   final written = <String, DateTime>{};
+  // When programs first made each text. A write from before that was made of
+  // the same text typed by a person, so it says nothing.
+  final reached = {base: since};
   final open = [base];
   while (open.isNotEmpty) {
-    for (final step in steps[open.removeLast()] ?? const []) {
-      final known = written[step.to];
-      if (known == null) open.add(step.to);
-      if (known == null || step.at.isAfter(known)) written[step.to] = step.at;
+    final from = open.removeLast();
+    for (final step in steps[from] ?? const <({String to, DateTime at})>[]) {
+      if (step.at.isBefore(reached[from]!)) continue;
+      final first = reached[step.to];
+      if (first == null || step.at.isBefore(first)) {
+        reached[step.to] = step.at;
+        open.add(step.to);
+      }
+      final last = written[step.to];
+      if (last == null || step.at.isAfter(last)) written[step.to] = step.at;
     }
   }
   return ProgramTexts._(written);
