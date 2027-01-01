@@ -115,6 +115,43 @@ void main() {
     expect(storage.files[shared], '{"size":2}');
   });
 
+  testWidgets('a GitHub address that is not one stays when Details closes', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: EntityHeader(
+            note: const NoteRef(
+              id: 'p2',
+              path: 'projects/shed.typ',
+              title: 'Shed',
+              kind: 'project',
+              outgoingLinks: [],
+            ),
+            onOpenUrl: (_) {},
+            onGithubChanged: (_) => fail('nothing to save'),
+          ),
+        ),
+      ),
+    );
+    Future<void> details() async {
+      await tester.tap(find.byKey(const Key('entity-details-toggle')));
+      await tester.pumpAndSettle();
+    }
+
+    await details();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'GitHub address'),
+      'not an address',
+    );
+    await details();
+    expect(find.text('not an address'), findsNothing);
+    await details();
+    expect(find.text('not an address'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a GitHub address is saved on leaving the field', (tester) async {
     final saved = <String>[];
     await tester.pumpWidget(

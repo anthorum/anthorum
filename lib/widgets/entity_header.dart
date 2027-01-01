@@ -134,6 +134,9 @@ class _EntityHeaderState extends State<EntityHeader> {
   // page if people want it kept across restarts.
   static final _expandedIds = <String>{};
 
+  /// A GitHub address that is not one yet, kept while Details is closed.
+  final _githubDrafts = <String, String>{};
+
   NoteRef get note => widget.note;
   ValueChanged<String>? get onGithubChanged => widget.onGithubChanged;
   Widget? get relationships => widget.relationships;
@@ -412,6 +415,10 @@ class _EntityHeaderState extends State<EntityHeader> {
                   key: ValueKey('github-${note.id}'),
                   value: note.properties['github'] as String? ?? '',
                   onChanged: onGithubChanged!,
+                  draft: _githubDrafts[note.id],
+                  onDraft: (typed) => typed == null
+                      ? _githubDrafts.remove(note.id)
+                      : _githubDrafts[note.id] = typed,
                 ),
               if (expanded)
                 RecordProperties(
@@ -482,19 +489,30 @@ class _EntityHeaderState extends State<EntityHeader> {
 /// The GitHub repository of a project. Saved with Enter and on leaving the
 /// field; what is not a repository name stays in the field and says so.
 class _GithubField extends StatefulWidget {
-  const _GithubField({super.key, required this.value, required this.onChanged});
+  const _GithubField({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    required this.draft,
+    required this.onDraft,
+  });
 
   final String value;
   final ValueChanged<String> onChanged;
+
+  /// What was typed and could not be saved, when the field was last removed.
+  final String? draft;
+  final ValueChanged<String?> onDraft;
 
   @override
   State<_GithubField> createState() => _GithubFieldState();
 }
 
 class _GithubFieldState extends State<_GithubField> {
-  late final _text = TextEditingController(text: widget.value);
+  late final _text = TextEditingController(text: widget.draft ?? widget.value);
   late String _saved = widget.value;
-  String? _problem;
+  late String? _problem = widget.draft == null ? null : _example;
+  static const _example = 'For example name/project';
 
   @override
   void didUpdateWidget(_GithubField old) {
@@ -508,8 +526,10 @@ class _GithubFieldState extends State<_GithubField> {
   void dispose() {
     // Closed while typing: a removed field hears of no lost focus.
     final value = _text.text.trim();
-    if (value != _saved.trim() &&
-        (value.isEmpty || parseGitHubRepo(value) != null)) {
+    final changes = value != _saved.trim();
+    final valid = value.isEmpty || parseGitHubRepo(value) != null;
+    widget.onDraft(changes && !valid ? value : null);
+    if (changes && valid) {
       final changed = widget.onChanged;
       WidgetsBinding.instance.addPostFrameCallback((_) => changed(value));
     }
@@ -521,7 +541,7 @@ class _GithubFieldState extends State<_GithubField> {
     final value = _text.text.trim();
     if (value == _saved.trim()) return;
     final valid = value.isEmpty || parseGitHubRepo(value) != null;
-    setState(() => _problem = valid ? null : 'For example name/project');
+    setState(() => _problem = valid ? null : _example);
     if (!valid) return;
     _saved = value;
     widget.onChanged(value);
@@ -538,7 +558,7 @@ class _GithubFieldState extends State<_GithubField> {
       controller: _text,
       decoration: InputDecoration(
         labelText: 'GitHub address',
-        helperText: 'For example name/project',
+        helperText: _example,
         errorText: _problem,
         suffixIcon: widget.value.isEmpty
             ? null
