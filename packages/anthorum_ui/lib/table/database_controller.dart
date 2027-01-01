@@ -75,7 +75,7 @@ class DatabaseController extends ChangeNotifier {
     if (_quickKey != _dataVersion) {
       _quickFilters = chipFields.isEmpty
           ? qf.quickFilters(data, _clock())
-          : valueFilters(data, chipFields);
+          : valueFilters(data, chipFields, keep: _ticks);
       _quickKey = _dataVersion;
     }
     return _quickFilters;

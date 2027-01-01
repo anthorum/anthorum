@@ -71,6 +71,24 @@ void main() {
 
   List<String> shown() => [for (final i in controller.rows) source.rows[i][0]];
 
+  testWidgets('a ticked value stays when six others become more common', (
+    tester,
+  ) async {
+    await pump(tester);
+    controller.setTicks('City', {'Porto'});
+    source.rows = [
+      ...source.rows,
+      for (final city in ['A', 'B', 'C', 'D', 'E', 'F'])
+        for (final name in ['x', 'y']) ['$city$name', 'Advisor', city],
+    ];
+    await controller.load();
+    await tester.pumpAndSettle();
+    expect(controller.ticks['City'], {'Porto'});
+    expect(shown(), ['Bo']);
+    // It is still offered, so it can be unticked.
+    expect(controller.quickFilters.map((f) => f.id), contains('City=Porto'));
+  });
+
   testWidgets('two values of one field keep the rows with either', (
     tester,
   ) async {
