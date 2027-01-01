@@ -232,13 +232,14 @@ void main() {
     }
     expect(await tryBearer(null), 401, reason: 'no try at all');
     expect(await tryBearer('wrong'), 429);
-    expect(await tryBearer(key), 429);
+    // The right key still gets in: wrong tries can't lock the owner out.
+    expect(await tryBearer(key), 200);
     expect(
       (await form('/authorize', {...asked(client), 'key': key})).status,
-      429,
+      302,
     );
     now = now.add(const Duration(seconds: 61));
-    expect(await tryBearer(key), 200);
+    expect(await tryBearer('wrong'), 401);
   });
 
   test('the sign-in, from the first address to the token', () async {

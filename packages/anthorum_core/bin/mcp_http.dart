@@ -292,6 +292,9 @@ class McpHttp {
       }
     }
     if (client == null) {
+      // Only wrong tries are shut out: the right key always gets in, so
+      // nobody who knows the address can lock the owner out.
+      _checkOpen();
       _countWrong();
       return null;
     }
@@ -377,7 +380,6 @@ class McpHttp {
   }
 
   Future<void> _mcp(HttpRequest request) async {
-    _checkOpen();
     final caller = _caller(request);
     final response = request.response;
     if (caller == null) {
@@ -569,12 +571,10 @@ ${[
   }
 
   Future<void> _giveCode(HttpRequest request) async {
-    _checkOpen();
     final asked = _fields(await _body(request));
     final signIn = _signIn(asked);
-    // Others may have used up the tries while this body came in.
-    _checkOpen();
     if (!_isKey((asked['key'] ?? '').trim())) {
+      _checkOpen();
       _countWrong();
       return _page(request.response, asked, said: 'This is not the door key.');
     }

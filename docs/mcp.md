@@ -102,7 +102,8 @@ address you give access to. Check that address, then type the door key. The
 chat gets a token for 24 hours and a second one, for 30 days, that renews it
 and is replaced at each use (OAuth 2.1 with PKCE). A program that can send a
 header may use the key itself: `Authorization: Bearer <key>`. After ten wrong
-tries in a minute the door answers nobody for a minute.
+tries in a minute the door refuses every wrong try for a minute; the right key
+or token still gets in, so nobody can lock the owner out.
 
 **The rules**, whatever the vault's own rule for agents says:
 
