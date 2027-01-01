@@ -265,7 +265,10 @@ Dear diary (package:anthorum/top-secret-token.dart:1:1)
   test(
     'an answer from before each computer had a folder is asked again',
     () async {
-      await open(answer: true);
+      // The first report waits on the disk before the next start reads it.
+      server.status = 503;
+      await (await open(answer: true)).sendNow();
+      expect(await onDisk(), contains('"kind": "daily"'));
       final next = await open(computer: 'one');
       expect(next.shouldAsk, isTrue);
       expect(await onDisk(), isEmpty);
