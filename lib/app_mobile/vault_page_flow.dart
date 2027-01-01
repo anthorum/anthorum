@@ -316,6 +316,12 @@ class VaultPageFlow extends HomeFlow<VaultPageHost> {
           latest: latest,
           onChanged: () async => latest.value = await pages.load(),
           activity: SyncActivity.instance,
+          onAdd: (vaultId) async {
+            final entry = vaultRegistry?.entries
+                .where((e) => e.id == vaultId)
+                .firstOrNull;
+            if (entry != null) await add.show(entry);
+          },
         ),
       ),
     );

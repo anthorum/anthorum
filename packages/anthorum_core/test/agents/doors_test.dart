@@ -548,7 +548,7 @@ final List<Feature> features = [
     noMcp: 'no agent needs it: the server runs in one vault',
   ),
   _feature(
-    'links to other boxes',
+    'links to other vaults',
     files: ['mounts.dart'],
     noCli: _missing,
     noMcp: _missing,

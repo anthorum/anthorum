@@ -760,6 +760,9 @@ void main() {
       subject: 'notes/a.typ',
       message: 'This page is read as plain text now.',
     );
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final asked = <PkmsProblem>[];
     await tester.pumpWidget(
       MaterialApp(
@@ -783,6 +786,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // The button stays near its words on a wide window.
+    expect(
+      tester.getSize(find.widgetWithText(ListTile, problem.message)).width,
+      lessThanOrEqualTo(kListMaxWidth),
+    );
 
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();

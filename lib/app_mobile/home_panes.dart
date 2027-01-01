@@ -157,13 +157,8 @@ extension _HomePanes on _HomeScreenState {
       showSharePage: () => _p2p.showDevices(),
       switchVault: _vaults.switchVault,
       newSharedVault: _group.newGroupSpace,
-      addPerson: _addPerson,
+      addPerson: () => _vaultPage.add.show(registry.active),
     );
-  }
-
-  /// The open box gets a person, then shows what to send them.
-  Future<void> _addPerson() async {
-    if (await _group.addPerson()) await _p2p.showDevices();
   }
 
   /// More: Graph and Your year join once they have something to show (NU.10).

@@ -623,7 +623,9 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
               ),
           ],
         ),
-        KnowledgeView.problems => _problems(),
+        KnowledgeView.problems => LayoutBuilder(
+          builder: (context, box) => _problems(listEndInset(box.maxWidth)),
+        ),
       },
     );
     final onNavigate = widget.onNavigate;
@@ -1241,11 +1243,11 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
           ),
   );
 
-  Widget _problems() {
+  Widget _problems(double end) {
     final problems = _problemList;
     if (problems.isEmpty) {
       return ListView(
-        padding: const EdgeInsets.all(kSpace12),
+        padding: const EdgeInsets.all(kSpace12).copyWith(right: kSpace12 + end),
         children: [
           _repairTile(),
           const ListTile(
@@ -1271,7 +1273,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
       }
     }
     return ListView.builder(
-      padding: const EdgeInsets.all(kSpace12),
+      padding: const EdgeInsets.all(kSpace12).copyWith(right: kSpace12 + end),
       itemCount: items.length + 1,
       itemBuilder: (context, i) {
         if (i == 0) return _repairTile();
@@ -1530,54 +1532,58 @@ class _TriageMissingPagesScreenState extends State<TriageMissingPagesScreen> {
           ),
       ],
     ),
-    body: ListView.builder(
-      key: const Key('missing-pages-list'),
-      itemCount: widget.targets.length,
-      itemBuilder: (context, index) {
-        final item = widget.targets[index];
-        final kind = _picked[item.target] ?? defaultKindForTarget(item.target);
-        // The list does not build its rows again for a new theme: the row's own
-        // context does (light and dark switched while the page is open).
-        return Builder(
-          builder: (context) => CheckboxListTile(
-            key: Key('missing-page-${item.target}'),
-            value: _picked.containsKey(item.target),
-            onChanged: (checked) => setState(() {
-              if (checked ?? false) {
-                _picked[item.target] = kind;
-              } else {
-                _picked.remove(item.target);
-              }
-            }),
-            isThreeLine: true,
-            secondary: Icon(iconForKind(kind)),
-            title: Text('${item.target}  ·  ${item.count}'),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  item.referrers.take(2).join('\n'),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+    body: LayoutBuilder(
+      builder: (context, box) => ListView.builder(
+        padding: EdgeInsets.only(right: listEndInset(box.maxWidth)),
+        key: const Key('missing-pages-list'),
+        itemCount: widget.targets.length,
+        itemBuilder: (context, index) {
+          final item = widget.targets[index];
+          final kind =
+              _picked[item.target] ?? defaultKindForTarget(item.target);
+          // The list does not build its rows again for a new theme: the row's own
+          // context does (light and dark switched while the page is open).
+          return Builder(
+            builder: (context) => CheckboxListTile(
+              key: Key('missing-page-${item.target}'),
+              value: _picked.containsKey(item.target),
+              onChanged: (checked) => setState(() {
+                if (checked ?? false) {
+                  _picked[item.target] = kind;
+                } else {
+                  _picked.remove(item.target);
+                }
+              }),
+              isThreeLine: true,
+              secondary: Icon(iconForKind(kind)),
+              title: Text('${item.target}  ·  ${item.count}'),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    item.referrers.take(2).join('\n'),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
-                const SizedBox(height: kSpace4),
-                PropertySelectChip(
-                  value: kind,
-                  options: missingPageKinds,
-                  labels: const {},
-                  tooltip: 'Create as',
-                  onChanged: (next) =>
-                      setState(() => _picked[item.target] = next),
-                ),
-              ],
+                  const SizedBox(height: kSpace4),
+                  PropertySelectChip(
+                    value: kind,
+                    options: missingPageKinds,
+                    labels: const {},
+                    tooltip: 'Create as',
+                    onChanged: (next) =>
+                        setState(() => _picked[item.target] = next),
+                  ),
+                ],
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     ),
     bottomNavigationBar: SafeArea(
       child: Padding(
