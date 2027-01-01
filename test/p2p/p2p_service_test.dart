@@ -275,6 +275,7 @@ void main() {
   });
 
   test('a sync that did not start says why', () async {
+    await other((_) => true);
     final scanner = await scanning();
     peers = [peer('b')];
     Future<String> why(String route) {
@@ -287,6 +288,33 @@ void main() {
     expect(await why('lan'), contains('is connected'));
     paused.add('b');
     expect(await why('lan'), 'Syncing with Device b is paused');
+  });
+
+  test('a device that does not know this box is told apart', () async {
+    await other((_) => false);
+    final scanner = await scanning();
+    peers = [peer('b')];
+    node.route = 'lan';
+    expect(await scanner.whyNot(peers.single), contains('not for this box'));
+  });
+
+  test('a slow connection is waited for when a person asked', () async {
+    final limit = P2pService.probeTimeout;
+    P2pService.probeTimeout = const Duration(milliseconds: 50);
+    addTearDown(() => P2pService.probeTimeout = limit);
+    final slow = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => slow.close(force: true));
+    slow.listen((request) async {
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      await request.response.close();
+    });
+    peers = [peer('b')];
+    await service.start();
+    node.ports['b'] = slow.port;
+    expect(await service.syncWith('b'), isFalse);
+    expect(synced, isEmpty);
+    expect(await service.syncWith('b', patient: true), isTrue);
+    expect(synced, ['b']);
   });
 
   test('what the node says of a failed code is said in plain words', () async {

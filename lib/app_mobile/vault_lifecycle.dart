@@ -498,8 +498,11 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
     // vault from the background one.
     unawaited(
       // Before another device is asked: half a deletion is not to reach it.
+      // A fault in one step must not keep the open box from its devices.
       _settleThings()
+          .catchError(_recordStart)
           .then((_) => home.syncClosedP2p())
+          .catchError(_recordStart)
           .then(
             (_) => entry.shareSource != null
                 ? home.checkLiveShare(quiet: true)
@@ -626,6 +629,9 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
           : '$name no longer opens on “${page.title}”',
     );
   }
+
+  static void _recordStart(Object error, StackTrace stack) =>
+      unawaited(AppLog.instance?.record('start device sync', error, stack));
 
   /// A trip or book whose deletion a stop of the app cut off is whole again.
   Future<void> _settleThings() async {

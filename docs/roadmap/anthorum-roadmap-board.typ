@@ -1805,7 +1805,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "two phones that share a vault and list each other do sync, or say why not (owner, 2027-01-01, 0.54.0)...",
   status: "todo",
   tags: ("g1",),
-  properties: (left: "built; left: the cause on the two phones is not known yet", column: "now"),
+  properties: (left: "built; left: a try on the two phones with the next version", column: "now"),
 )
 
 == G2 Plan in the app

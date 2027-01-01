@@ -88,7 +88,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   /// How long the other device gets to answer: the node itself waits half a
   /// minute.
   @visibleForTesting
-  static Duration pairWait = const Duration(seconds: 10);
+  static Duration pairWait = const Duration(seconds: 20);
 
   /// How long after pairing a refusal only means that the other device is
   /// still saving it, and how often and how far apart it is asked again.
@@ -709,14 +709,18 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     bool? answer;
     for (var i = 0; i < helloTries && since.elapsed < freshPairing; i++) {
       if (i > 0) await Future<void>.delayed(helloWait);
-      try {
-        answer = await sayHello(await peerConfig(peerId), probeTimeout);
-      } on native.PeerError {
-        answer = null;
-      }
+      answer = await _hello(peerId);
       if (answer == true) break;
     }
     return answer;
+  }
+
+  Future<bool?> _hello(String peerId) async {
+    try {
+      return await sayHello(await peerConfig(peerId), probeTimeout);
+    } on native.PeerError {
+      return null;
+    }
   }
 
   bool _justPaired(String peerId) => peers().any(
@@ -1091,18 +1095,19 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
 
   /// One pass over every paired peer: sync those this device leads, poke the
   /// others when this device has writes they have not seen.
-  Future<void> syncAll() async {
+  /// [patient]: as in [syncWith].
+  Future<void> syncAll({bool patient = false}) async {
     if (!running) return;
     for (final peer in peers()) {
-      await _pass(peer.nodeId);
+      await _pass(peer.nodeId, patient: patient);
     }
   }
 
-  Future<void> _pass(String peerId) async {
+  Future<void> _pass(String peerId, {bool patient = false}) async {
     if (_paused(peerId)) return;
     try {
       if (_leads(peerId)) {
-        await syncWith(peerId);
+        await syncWith(peerId, patient: patient);
       } else if (vault.pendingSyncWritesFor(peerId).isNotEmpty) {
         final pending = vault.pendingSyncWritesFor(peerId);
         await _keepDeleted();
@@ -1188,13 +1193,18 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     live.disconnect();
   }
 
-  Future<bool> syncWith(String peerId) async {
+  /// Syncs with [peerId]. [patient] waits as long as the tunnel takes to
+  /// connect: for who asked for it, and where the next try is minutes away and
+  /// would begin with a closed connection again.
+  Future<bool> syncWith(String peerId, {bool patient = false}) async {
     if (_paused(peerId)) return false;
     var config = await peerConfig(peerId);
     // A sync against a peer that dropped off the network used to sit for
     // ~49 s on its first request (the loopback port accepts; the tunnel
     // behind it waits). One short probe first keeps the poll loop quick.
-    if (!await _reachable(config)) return false;
+    if (!await _reachable(config, patient ? dialTimeout : probeTimeout)) {
+      return false;
+    }
     if (BluetoothSync.instance.links[peerId] case final link?
         when await node.peerRoute(peerId) == 'bluetooth') {
       config = config.overSlowLine(link.largestFile);
@@ -1229,7 +1239,16 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   /// Why [syncWith] did not reach [peer], for the person who asked for it.
   Future<String> whyNot(PeerEntry peer) async {
     if (_paused(peer.nodeId)) return 'Syncing with ${peer.name} is paused';
-    return switch (await node.peerRoute(peer.nodeId)) {
+    final route = await node.peerRoute(peer.nodeId);
+    if (route != 'refused' &&
+        route != 'offline' &&
+        await _hello(peer.nodeId) == false) {
+      return '${peer.name} answers, but not for this box. If the box was '
+          'offered to it, accept it there in Settings > Devices. If syncing '
+          'of the box is paused there, resume it. If not, connect the two '
+          'again with a new code.';
+    }
+    return switch (route) {
       'refused' =>
         '${peer.name} does not let this device in. If syncing is paused '
             'there, resume it. If not, connect the two again with a new code.',
@@ -1479,7 +1498,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     if (id == null || !paired.any((peer) => peer.nodeId == id)) return null;
     try {
       final config = await peerConfig(id);
-      return await _reachable(config) ? config : null;
+      return await _reachable(config, probeTimeout) ? config : null;
     } on Object {
       return null;
     }
@@ -1497,16 +1516,16 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     );
   }
 
-  /// Any HTTP answer from the peer's DAV root within [probeTimeout], even a
+  /// Any HTTP answer from the peer's DAV root within [patience], even a
   /// 401 or 405, means the tunnel reaches it.
-  Future<bool> _reachable(NextcloudConfig config) async {
-    final client = HttpClient()..connectionTimeout = probeTimeout;
+  Future<bool> _reachable(NextcloudConfig config, Duration patience) async {
+    final client = HttpClient()..connectionTimeout = patience;
     try {
       final request = await client
           .openUrl('OPTIONS', Uri.parse(config.serverUrl))
-          .timeout(probeTimeout);
-      final response = await request.close().timeout(probeTimeout);
-      await response.drain<void>().timeout(probeTimeout);
+          .timeout(patience);
+      final response = await request.close().timeout(patience);
+      await response.drain<void>().timeout(patience);
       return true;
     } on IOException {
       return false;
@@ -1518,7 +1537,12 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   }
 
   /// How long a peer may take to answer before this pass skips it.
-  static const probeTimeout = Duration(seconds: 6);
+  @visibleForTesting
+  static Duration probeTimeout = const Duration(seconds: 6);
+
+  /// A little more than the tunnel gives one connection (`CONNECT_TIMEOUT` in
+  /// `p2p_node.rs`).
+  static const dialTimeout = Duration(seconds: 32);
 
   Future<bool> _notify(String peerId) async =>
       _post(await peerConfig(peerId), '/tylog-notify');

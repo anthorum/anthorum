@@ -236,12 +236,38 @@ class P2pFlow extends HomeFlow<P2pHost> {
     followLivePeers();
     _p2pTimer?.cancel();
     _p2pTimer = Timer.periodic(const Duration(seconds: 20), (_) {
-      if (p2pService != service || !service.running) return;
+      if (p2pService != service) return;
+      if (!service.running) return _startAgain(service);
       unawaited(service.syncAll());
       // A device that was away while the note stayed open here.
       if (workspace.live != null) unawaited(service.liveConnect());
     });
     unawaited(service.syncAll());
+  }
+
+  bool _startingAgain = false;
+
+  /// The start went wrong, such as a password store that was still locked:
+  /// without another try no device reached this one until the app was closed.
+  void _startAgain(P2pService service) {
+    if (_startingAgain ||
+        service.peers().isEmpty ||
+        service.unavailable == P2pNode.notInBuild) {
+      return;
+    }
+    _startingAgain = true;
+    unawaited(() async {
+      try {
+        await startP2p();
+        if (p2pService != service || !service.running) return;
+        await service.syncAll();
+        await syncClosedP2p();
+      } on Object catch (error, stack) {
+        unawaited(AppLog.instance?.record('p2p-start', error, stack));
+      } finally {
+        _startingAgain = false;
+      }
+    }());
   }
 
   /// Syncs with every connected device and waits at most [limit] for them.
@@ -616,7 +642,7 @@ class P2pFlow extends HomeFlow<P2pHost> {
 
   Future<String?> _syncWith(P2pService service, PeerEntry peer) async {
     try {
-      if (await service.syncWith(peer.nodeId)) return null;
+      if (await service.syncWith(peer.nodeId, patient: true)) return null;
     } on Object catch (error, stack) {
       unawaited(AppLog.instance?.record('sync now', error, stack));
     }
@@ -878,11 +904,11 @@ class P2pFlow extends HomeFlow<P2pHost> {
     if (_p2pClosed.isEmpty) return;
     _p2pClosedTimer = Timer.periodic(_closedSyncEvery, (_) {
       for (final service in _p2pClosed.values.toList()) {
-        if (service.running) unawaited(service.syncAll());
+        if (service.running) unawaited(service.syncAll(patient: true));
       }
     });
     for (final service in _p2pClosed.values.toList()) {
-      unawaited(service.syncAll());
+      unawaited(service.syncAll(patient: true));
     }
   }
 

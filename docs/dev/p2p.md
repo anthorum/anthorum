@@ -24,7 +24,7 @@ These go over the wire. Renaming one cuts off every device that has not been upd
 
 ## Pairing
 
-A code holds the device's id, a secret and its addresses. It works once and for 10 minutes, and only while the page that shows it is open. After pairing, the scanning device asks the other whether it is let in (`/tylog-hello`, repeated for a few seconds) and says "Connected" only then. The scanning device waits 10 seconds for the showing one, then says what to do; an answer that still comes connects both. Closing the Share page waits for that answer. Connecting a device with a code ends an old pause of it on this device. Two day pages that meet for the first time are joined (`nextcloud_sync/day_join.dart`), and a page that is open takes what the other device wrote at once, unless it has unsaved typing. After pairing each side keeps the other's id in its list, and a password per vault and device in the system's password store. The list is checked for each new request, so a removed device is refused at once.
+A code holds the device's id, a secret and its addresses. It works once and for 10 minutes, and only while the page that shows it is open. After pairing, the scanning device asks the other whether it is let in (`/tylog-hello`, repeated for a few seconds) and says "Connected" only then. The scanning device waits 20 seconds for the showing one, then says what to do; an answer that still comes connects both. Closing the Share page waits for that answer. Connecting a device with a code ends an old pause of it on this device. Two day pages that meet for the first time are joined (`nextcloud_sync/day_join.dart`), and a page that is open takes what the other device wrote at once, unless it has unsaved typing. After pairing each side keeps the other's id in its list, and a password per vault and device in the system's password store. The list is checked for each new request, so a removed device is refused at once.
 
 ## Who syncs
 
@@ -68,7 +68,7 @@ The device that serves sees only requests. While a big file is under way, and fo
 
 ## Connection
 
-Devices on one network find each other there. Otherwise iroh tries a direct route and then a relay, and the status shows which one is used (`lan`, `direct`, `relay`, `bluetooth`, `offline`). `refused` is a device that answers and does not let this one in: it paused this one, or removed it. The Share page says "Connected" only after a first sync, and Sync now says which of these stopped it. A connection attempt ends after 30 seconds. On Android `initP2p` has to run before the node starts.
+Devices on one network find each other there. Otherwise iroh tries a direct route and then a relay, and the status shows which one is used (`lan`, `direct`, `relay`, `bluetooth`, `offline`). `refused` is a device that answers and does not let this one in: it paused this one, or removed it. The Share page says "Connected" only after a first sync, and Sync now says which of these stopped it. A connection attempt ends after 30 seconds and begins anew after 5 and 15: a call that began before the other device was there hangs, also when it comes meanwhile. A sync first asks for 6 seconds whether the device answers; Sync now and the rounds of closed boxes, five minutes apart on a phone, wait for the whole attempt. Android tells only the app that its network changed, so `MainActivity.followNetwork` passes it to the node (`network_change`). A start that failed is tried again every 20 seconds while the box has devices. On Android `initP2p` has to run before the node starts.
 
 ## Bluetooth
 

@@ -76,3 +76,15 @@ pub extern "system" fn Java_org_anthorum_app_BluetoothNode_route(
     env.new_string(route)
         .map_or(std::ptr::null_mut(), |route| route.into_raw())
 }
+
+/// `MainActivity.networkChanged`: Android tells an app, and no native code,
+/// that its network is another one. Unheard, the node goes on with sockets and
+/// addresses of the old one and no paired device reaches it.
+#[cfg(all(target_os = "android", feature = "p2p"))]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_anthorum_app_MainActivity_networkChanged(
+    _env: jni::JNIEnv<'_>,
+    _activity: jni::objects::JObject<'_>,
+) {
+    let _ = std::panic::catch_unwind(p2p_node::network_changed);
+}
