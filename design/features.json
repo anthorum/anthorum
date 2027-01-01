@@ -1998,7 +1998,8 @@
       "guides": [
         "docs/dev/workers.md",
         "docs/dev/lessons.md",
-        "docs/dev/roadmap-sync.md"
+        "docs/dev/roadmap-sync.md",
+        "docs/parts.md"
       ],
       "files": [
         ".claude/",
@@ -2010,6 +2011,7 @@
         "tool/glossary.py",
         "tool/install_worker.sh",
         "tool/lessons.py",
+        "tool/parts_picture.py",
         "tool/roadmap.py",
         "tool/roadmap_sync.py",
         "tool/thread_size.py",

@@ -1,6 +1,6 @@
-# Graph format (draft spec, GF.0)
+# Graph format
 
-Status: draft, 2026-12-21. GF.1 built: reader, writer and `anthorum graph check` (`anthorum_core` `graph_claims.dart`). GF.2a built: the repo map writes its claims (`graph_repo_claims.dart`). GF.2b built: Dart call edges. GF.3a built: a note's own links read as claims (`graph_note_claims.dart`, `anthorum graph claims`). GF.4a built: `explore` (`graph_explore.dart`, CLI and MCP) and the server cache (MCP.7). Spec review: `research/2026-12-21-graph-format-spec-review.md`. Decision: [ADR 0010](adr/0010-one-readable-graph-format.md). Plan: `plans/2026-12-21-graph-format-plan.md`. Research: `research/2026-12-21-graph-memory-tools-comparison.md`.
+Status: in use since December 2026; the repo map, the graph screen, `explore` and the facts of agents read it. Numbers in this page are measurements of the day they name (most of 21 December 2026, when the repository was still called berlogabob/TypstSeq; a box that mapped it then keeps that id until it maps the repository again under its new name). What is not built is in the plan (GF.3d, GF.5 to GF.8). GF.1 built: reader, writer and `anthorum graph check` (`anthorum_core` `graph_claims.dart`). GF.2a built: the repo map writes its claims (`graph_repo_claims.dart`). GF.2b built: Dart call edges. GF.3a built: a note's own links read as claims (`graph_note_claims.dart`, `anthorum graph claims`). GF.4a built: `explore` (`graph_explore.dart`, CLI and MCP) and the server cache (MCP.7). Spec review: `research/2026-12-21-graph-format-spec-review.md`. Decision: [ADR 0010](adr/0010-one-readable-graph-format.md). Plan: `plans/2026-12-21-graph-format-plan.md`. Research: `research/2026-12-21-graph-memory-tools-comparison.md`.
 
 One format for the three graphs Anthorum has today (repo map, vault graph, agent memory), kept in plain files that a person and an agent both read.
 
@@ -17,7 +17,7 @@ One format for the three graphs Anthorum has today (repo map, vault graph, agent
 ## 2. Where claims live
 
 1. **Written by a person: in the note.** A link (`#anthorum.ref-note`, or `#tylog.ref-note` in older notes), a mention, or an ontology slot of type `entity` in a note header is a claim with maker `human`. It is read from the note and is not copied anywhere.
-2. **Derived by a machine: claim files.** `_system/derived/graph@1/<file-key>.jsonl`, one claim per line, lines sorted, UTF-8, `\n`. A note source has its own file (file key = `sourceKey(<note id>)`). Code sources are grouped, one file per repository area (file key = `sourceKey('<owner>/<name>:<area id>')`, the area as in the saved repo map), because thousands of small files are slow to write on Android: the TypstSeq map gives about 25 200 claims in 29 files. Each claim still names its own exact `src.id`. A changed source rewrites only its own file (a code file: its area's file); a file whose bytes would not change is not written. The folder can be deleted; the next scan rebuilds it from sources, except lines whose maker is a model (those are kept in `_system/graph/model/<source-key>.jsonl`, because re-running a model costs time and does not give the same answer twice).
+2. **Derived by a machine: claim files.** `_system/derived/graph@1/<file-key>.jsonl`, one claim per line, lines sorted, UTF-8, `\n`. A note source has its own file (file key = `sourceKey(<note id>)`). Code sources are grouped, one file per repository area (file key = `sourceKey('<owner>/<name>:<area id>')`, the area as in the saved repo map), because thousands of small files are slow to write on Android: the map of this repository gave about 25 200 claims in 29 files. Each claim still names its own exact `src.id`. A changed source rewrites only its own file (a code file: its area's file); a file whose bytes would not change is not written. The folder can be deleted; the next scan rebuilds it from sources, except lines whose maker is a model (those are kept in `_system/graph/model/<source-key>.jsonl`, because re-running a model costs time and does not give the same answer twice).
 3. **Decided by a person: decision rows.** As today (ADR 0009): `{at, fact, decision, hash, by: human}` in `_system/decisions/facts.jsonl`, and the mention decisions beside it. No tool an agent can call writes these files.
 
 ### Claims a note holds (GF.3a)
@@ -57,12 +57,12 @@ On the owner's vault (read-only, median of 31 builds, same machine and run): gra
 
 On the owner's vault (read-only, 2026-12-21, 14 006 notes): 16 348 nodes and 82 025 edges before, 16 348 and 82 021 after (links 27 651 -> 27 647: a claim names a note by id, so the links of the notes that share an id are left out rather than given to the wrong note; tags 54 158 and citation/repository hubs 216 unchanged; 970 mutual). Graph build 85 ms before; 89-92 ms after with the revision's claims at hand, 140-146 ms on the first build after an index change (claims 52-61 ms).
 
-`<source-key>` is the source id made safe as a file name on every system, and reversible: first `%` becomes `%25` and `~` becomes `%7E`; then `/` becomes `~`; then `< > : " \ | ? * #`, control characters, a trailing dot or space, and the first letter of a Windows reserved name (`CON`, `NUL`, `COM1`, ...) become `%XX` (`berlogabob~TypstSeq%3Alib~graph.dart`, or a note id, which is usually unchanged). Ids that differ only by case and names over 255 bytes are not handled yet.
+`<source-key>` is the source id made safe as a file name on every system, and reversible: first `%` becomes `%25` and `~` becomes `%7E`; then `/` becomes `~`; then `< > : " \ | ? * #`, control characters, a trailing dot or space, and the first letter of a Windows reserved name (`CON`, `NUL`, `COM1`, ...) become `%XX` (`anthorum~anthorum%3Alib~graph.dart`, or a note id, which is usually unchanged). Ids that differ only by case and names over 255 bytes are not handled yet.
 
 ## 3. One claim
 
 ```json
-{"s":"berlogabob/TypstSeq:lib/graph.dart#layoutLayers","r":"calls","o":"berlogabob/TypstSeq:packages/anthorum_core/lib/src/graph.dart#buildGraph","src":{"id":"berlogabob/TypstSeq:lib/graph.dart","line":412,"sha":"9f2c0a1b33d4e5f6"},"by":"parser:repo-map@4","sure":"extracted","at":"2026-12-21"}
+{"s":"anthorum/anthorum:lib/graph.dart#layoutLayers","r":"calls","o":"anthorum/anthorum:packages/anthorum_core/lib/src/graph.dart#buildGraph","src":{"id":"anthorum/anthorum:lib/graph.dart","line":412,"sha":"9f2c0a1b33d4e5f6"},"by":"parser:repo-map@4","sure":"extracted","at":"2026-12-21"}
 ```
 
 | Field | Required | Meaning |
@@ -127,9 +127,9 @@ Not recorded: calls to names outside the repository's top-level declarations (SD
 | Thing | Id | Example |
 |---|---|---|
 | Note, entity page | the note id | `20261221-graph-format-plan` |
-| Repository | `owner/name` | `berlogabob/TypstSeq` |
-| File | `owner/name:path` | `berlogabob/TypstSeq:lib/graph.dart` |
-| Declaration | `owner/name:path#name` | `berlogabob/TypstSeq:lib/graph.dart#layoutLayers` |
+| Repository | `owner/name` | `anthorum/anthorum` |
+| File | `owner/name:path` | `anthorum/anthorum:lib/graph.dart` |
+| Declaration | `owner/name:path#name` | `anthorum/anthorum:lib/graph.dart#layoutLayers` |
 | Scan page, PDF page | `<note id>#p<page>` | `20261217-ps4-loan-07#p1` |
 | Cited work (no note) | `cite:<key>` | `cite:smith2020` |
 
@@ -187,9 +187,9 @@ MCP stays on the 2026-07-28 spec (decision of 15 Dec 2026); agents that prefer a
 
 The MCP server (MCP.7) keeps what explore reads (index, claims, maps, decisions) between calls and reloads it when the saved index's size or date, or the newest date in the claim folders, the repo-map folder or the decisions, changes. `anthorum call` reads fresh each time.
 
-Shorter ids and the `outside:` line cut `explore checkClaims` on the TypstSeq map from 1 801 to 1 543 characters and `explore packages/anthorum_core/lib/src/graph_claims.dart` from 2 180 to 1 714.
+Shorter ids and the `outside:` line cut `explore checkClaims` on the map of this repository from 1 801 to 1 543 characters and `explore packages/anthorum_core/lib/src/graph_claims.dart` from 2 180 to 1 714.
 
-Cost on a temp vault holding the TypstSeq repo map claims (33 139 claims, no notes): an `explore` call that loads everything takes 95-150 ms in process; with the cache a second call takes 1-2 ms in process and 2-3 ms as an MCP round trip (the first round trip, 1.9 s, includes starting `dart run`).
+Cost on a temp vault holding the repo map claims of this repository (33 139 claims, no notes): an `explore` call that loads everything takes 95-150 ms in process; with the cache a second call takes 1-2 ms in process and 2-3 ms as an MCP round trip (the first round trip, 1.9 s, includes starting `dart run`).
 
 ### Exports (GF.6)
 

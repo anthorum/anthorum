@@ -763,6 +763,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "next"),
 )
 
+#tylog.task(
+  id: "ID.105",
+  text: "The open points that CONTEXT.md carried since 0.12 are looked at once and closed or planned: autocomplete...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
 == Goals
 
 #tylog.task(
@@ -5171,7 +5179,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "WT.6",
   text: "One picture of the parts, made from the code: a script draws the features by group, the packages and the...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
   properties: (column: "next"),
 )
@@ -5181,7 +5189,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Three pages say what is true today: CONTEXT.md (its status and open work are of 0.11 and 0.12),...",
   status: "todo",
   tags: ("g11",),
-  properties: (column: "next"),
+  properties: (left: "built; left: on the Mac, the repo map in the owner's box under the new name, without losing the decisions that cite the old one", column: "later"),
 )
 
 #tylog.task(
@@ -5189,7 +5197,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "A Mermaid block in an imported Markdown, Logseq or Obsidian page draws after the import, and the guide...",
   status: "todo",
   tags: ("g11",),
-  properties: (column: "next"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5197,13 +5205,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Every graph and map is looked at once with 20 and more made-up pages, light and dark, and each gets works,...",
   status: "todo",
   tags: ("g11",),
-  properties: (column: "next"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
   id: "WT.10",
   text: "A red night has an owner: the brief puts the failed full test first and says who took it, and the first...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
   properties: (column: "next"),
 )
@@ -5211,7 +5219,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "WT.11",
   text: "Device checks before new versions: the status table leads with the built tasks that wait for a device, and...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
   properties: (column: "next"),
 )

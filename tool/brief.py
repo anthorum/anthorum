@@ -187,12 +187,22 @@ def red_night():
         return ""
     try:
         run = subprocess.run(["gh", "api", "repos/anthorum/anthorum/issues?state=open&creator=github-actions%5Bbot%5D", "--jq",
-                              f'.[] | select(.title == "{NIGHT}" and (.body | contains("\\"failure\\""))) | .html_url'],
+                              f'.[] | select(.title == "{NIGHT}" and (.body | contains("\\"failure\\""))) | "\\(.comments) \\(.html_url)"'],
                              capture_output=True, text=True, timeout=5)
     except (OSError, subprocess.TimeoutExpired):
         return ""
-    url = run.stdout.strip() if run.returncode == 0 else ""
-    return f"The last nightly run failed. Only it runs every test, so main may be broken: {url}\n\n" if url else ""
+    return night_line(run.stdout.strip() if run.returncode == 0 else "")
+
+
+def night_line(found):
+    """The first line of the brief for `<comments> <url>` of the failed night's issue: who has it, or that nobody has (WT.10)."""
+    if not found:
+        return ""
+    comments, url = found.split("\n")[0].split(" ", 1)
+    if comments != "0":
+        return f"The last nightly run failed and a session wrote that it has it ({comments} on the issue): {url}\n\n"
+    return ("The last nightly run failed and NOBODY HAS IT. Only it runs every test, so main may be broken. Before other work: "
+            f"write on the issue that you take it, then repair it: {url}\n\n")
 
 
 def fit(parts, limit=LIMIT):

@@ -15,6 +15,7 @@ check python3 tool/cycles.py --base "$base"
 check python3 tool/ratchet.py --base "$base"
 check python3 tool/glossary.py --check
 check python3 tool/roadmap.py check
+check python3 tool/parts_picture.py --check
 check python3 tool/public_files.py
 check python3 design/figcraft/build.py audit --check
 # Its way out can stand in the pull request's description, which is not known here: a word, no stop.

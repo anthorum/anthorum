@@ -176,3 +176,11 @@ def test_a_store_with_an_older_extension_stops_a_release():
 
     behind, said = r.in_stores("v1", version, nowhere)
     assert behind == [] and [x.split(":")[1] for x in said] == [" in no store yet (LSP.21)"] * 2
+
+
+def test_a_version_too_soon_after_the_last_is_said_when_checks_wait():
+    day = 86400
+    assert r.too_soon(0, 5 * day, ["A.1"]) == []
+    assert r.too_soon(0, day, []) == []
+    line = r.too_soon(0, day, ["A.1", "B.2"])[0]
+    assert "1.0 days old" in line and "2 built tasks wait" in line and "A.1, B.2" in line

@@ -278,6 +278,27 @@ def job(state, now):
             ] if hours > 3 else []
 
 
+def too_soon(last_time, now, waiting):
+    """A version a day is more than one person can try: say so when built tasks still wait for a device (WT.11)."""
+    days = (now - last_time) / 86400
+    if days >= 3 or not waiting:
+        return []
+    return [f"the last version is {days:.1f} days old and {len(waiting)} built tasks wait for a check on a device "
+            f"({', '.join(waiting[:6])}{', ...' if len(waiting) > 6 else ''}): try those first, or say why this version can't wait"]
+
+
+def waiting_checks():
+    """The built tasks that wait for a check, as tool/roadmap.py status lists them."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("roadmap", Path(__file__).with_name("roadmap.py"))
+    roadmap = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(roadmap)
+    try:
+        return roadmap.waiting_checks(roadmap.helper_name.old_names(roadmap.COPY.read_text(encoding="utf-8")), roadmap.TRACKER.read_text(encoding="utf-8"))
+    except OSError:
+        return []
+
+
 def let_wait(behind, messages):
     """Takes out what a commit message lets wait: (still behind, what is said of the others)."""
     reasons = {m[1].strip().lower(): m[2].strip()
@@ -361,6 +382,7 @@ def main(argv):
         live, down = outside(last, git("rev-parse", f"{last}:assets/sample_vault").strip())
         behind += live + universe() + job(JOB, time.time())
         said += down
+        said += too_soon(int(git("log", "-1", "--format=%ct", last).strip()), time.time(), waiting_checks())
     behind, waits = let_wait(behind, git("log", "--format=%B", f"{last}..HEAD"))
     said += waits
     if bare:

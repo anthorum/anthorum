@@ -4,18 +4,7 @@ Anthorum keeps the durable knowledge model outside Flutter. A vault is a normal
 directory of Typst documents, the metadata contract is public, and the same
 core builds deterministic indexes in the mobile app and repository CLI.
 
-```mermaid
-flowchart TD
-  V["Anthorum v5 vault (.typ files)"] --> P["Vendored Typst package 0.3.0"]
-  V --> C["anthorum_core"]
-  P --> M["Format v1 metadata"]
-  M --> I["TypstInspector"]
-  I --> F["FlutterTypstInspector"]
-  I --> T["CliTypstInspector"]
-  C --> CLI["Repository CLI"]
-  C --> W["WorkspaceController"]
-  W --> UI["Flutter UI"]
-```
+The picture of the parts is drawn from the code: [parts.md](parts.md). In short: a box is a folder of Typst pages; `anthorum_core` reads and writes it for the app, the command line and the agent tools alike; the Typst package in `typst/anthorum` (in a box as `_system/anthorum.typ`) carries the metadata of a page; the app and its extension packages draw with `anthorum_ui`.
 
 ## Compatibility contract
 
