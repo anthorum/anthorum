@@ -209,11 +209,13 @@ class _EnrichReviewState extends State<EnrichReview> {
     );
     if (confirmed && mounted) {
       setState(() => _accepted.addAll(cards.map((card) => card.key)));
-      await _batch(() async {
-        for (final card in acceptAllOrder(cards)) {
-          await _cardBody(card);
-        }
-      });
+      await _batch(
+        () => answeredInBulk(() async {
+          for (final card in acceptAllOrder(cards)) {
+            await _cardBody(card);
+          }
+        }),
+      );
     }
   }
 

@@ -1,6 +1,7 @@
 /// The ledgers of what the user answered to link offers.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'storage.dart';
@@ -17,6 +18,16 @@ const enrichForgotten = 'forgotten';
 const enrichRecalled = 'recalled';
 
 const _signals = {enrichForgotten, enrichRecalled};
+
+const _bulkKey = #enrichBulk;
+
+/// Runs [body], in which one tap answers for many places at once: the rows
+/// written meanwhile carry [EnrichFeedback.bulk].
+Future<T> answeredInBulk<T>(Future<T> Function() body) =>
+    runZoned(body, zoneValues: {_bulkKey: true});
+
+/// Whether this runs inside [answeredInBulk].
+bool get answeringInBulk => Zone.current[_bulkKey] == true;
 
 /// One answer in the per-device feedback ledger. The ledger is append-only and
 /// per device, so sync never has to merge it.
@@ -38,6 +49,7 @@ class EnrichFeedback {
     this.signal,
     this.linked = false,
     this.origin,
+    this.bulk,
   });
 
   final String surface;
@@ -55,6 +67,10 @@ class EnrichFeedback {
   /// Where the suggestion came from (`proposal_origin.dart`); null in rows
   /// written before it was recorded.
   final String? origin;
+
+  /// True for a yes given with others in one tap, false for one given by
+  /// itself; null in rows written before it was recorded.
+  final bool? bulk;
   final String note;
   final String at;
 
@@ -79,6 +95,7 @@ class EnrichFeedback {
     if (reviewed != null) 'reviewed': reviewed,
     if (linked) 'linked': true,
     if (origin != null) 'origin': origin,
+    if (bulk != null) 'bulk': bulk,
   };
 
   /// Skips malformed lines: one bad line must not discard the ledger.
@@ -107,6 +124,7 @@ class EnrichFeedback {
         signal: signal,
         linked: json['linked'] == true,
         origin: json['origin'] as String?,
+        bulk: json['bulk'] == null ? null : json['bulk'] == true,
       );
     } catch (_) {
       return null;

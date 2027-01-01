@@ -410,7 +410,7 @@ class ProposalsFlow extends HomeFlow<ProposalsHost> {
             duration: const Duration(days: 1),
           );
     try {
-      await workspace.batchMutations(() async {
+      Future<void> linkAll() => workspace.batchMutations(() async {
         for (var i = 0; i < paths.length; i++) {
           final path = paths[i];
           linking.value = i + 1;
@@ -437,6 +437,11 @@ class ProposalsFlow extends HomeFlow<ProposalsHost> {
           }
         }
       });
+      // One answer that links many places is no yes to each of them.
+      final places = paths
+          .expand((path) => proposalData.mentions[path]!.mentions)
+          .where((mention) => variants.contains(enrichKey(mention.surface)));
+      await (places.length > 1 ? answeredInBulk(linkAll) : linkAll());
       home.forgetEnrichMemory();
       for (final path in paths) {
         await home.refreshEnrichDay(path);

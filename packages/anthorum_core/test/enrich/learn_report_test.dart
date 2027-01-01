@@ -1,13 +1,134 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/src/enrich.dart';
+import 'package:anthorum_core/src/eval_links.dart';
 import 'package:anthorum_core/src/heal_record.dart';
 import 'package:anthorum_core/src/learn_report.dart';
 import 'package:anthorum_core/src/storage.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('a yes to all is counted apart, and the names it moved', () async {
+    final root = await Directory.systemTemp.createTemp('learn-report-test-');
+    addTearDown(() => root.delete(recursive: true));
+    final storage = LocalVaultStorage(root);
+    const day = 'daily/2026/01/2026-01-05.typ';
+    // The page that the answers do not choose comes first.
+    final notes = [
+      for (final (id, title, kind, path) in [
+        ('day', 'Day', 'daily', day),
+        ('costa', 'André Costa', 'person', 'notes/costa.typ'),
+        ('silva', 'André Silva', 'person', 'notes/silva.typ'),
+        ('alves', 'Jo Alves', 'person', 'notes/alves.typ'),
+        ('brito', 'Jo Brito', 'person', 'notes/brito.typ'),
+        ('lima', 'Rui Lima', 'person', 'notes/lima.typ'),
+      ])
+        NoteRef(
+          id: id,
+          title: title,
+          kind: kind,
+          path: path,
+          outgoingLinks: const [],
+        ),
+    ];
+    await Directory('${root.path}/.tylog').create(recursive: true);
+    for (final path in [
+      AnthorumVaultPaths.index,
+      enrichMentionsPath(day),
+      '$enrichFeedbackDir/device.jsonl',
+    ]) {
+      await File('${root.path}/$path').parent.create(recursive: true);
+    }
+    await storage.writeBytes(
+      AnthorumVaultPaths.index,
+      encodeVaultIndexBytes(
+        VaultIndex(
+          notesByPath: {for (final note in notes) note.path: note},
+          backlinksByTarget: const {},
+        ),
+      ),
+    );
+    await storage.writeText(
+      enrichMentionsPath(day),
+      jsonEncode({
+        'schema': 1,
+        'note': day,
+        'content_sha': 'fixture',
+        'mentions': [
+          for (final (i, name) in ['André', 'Jo'].indexed)
+            {'surface': name, 'type': 'person', 'line': i + 1},
+        ],
+      }),
+    );
+
+    Map<String, Object?> row(
+      String surface,
+      String entity,
+      String note,
+      String at, {
+      bool accepted = true,
+      bool? bulk,
+    }) => EnrichFeedback(
+      surface: surface,
+      entity: entity,
+      note: note,
+      at: at,
+      accepted: accepted,
+      bulk: bulk,
+    ).toJson();
+    await storage.writeText(
+      '$enrichFeedbackDir/device.jsonl',
+      [
+        // 30 marked by Accept all, 20 old ones on 20 pages in one minute.
+        for (var i = 0; i < 30; i++)
+          row('m$i', 'x', 'marked$i', '2026-01-06T09:00:00Z', bulk: true),
+        for (var i = 0; i < 20; i++)
+          row('o$i', 'x', 'old$i', '2026-01-06T10:00:${10 + i}Z'),
+        // 5 single ones; four old pages in a minute are still singles.
+        row('André', 'silva', 'a', '2026-01-07T10:00:00Z'),
+        row('Jo', 'brito', 'b', '2026-01-07T10:00:10Z'),
+        row('Rui Lima', 'lima', 'c', '2026-01-07T10:00:20Z'),
+        row('Rui', 'lima', 'd', '2026-01-07T10:00:30Z'),
+        row('Rui', 'costa', 'e', '2026-01-07T11:00:00Z', accepted: false),
+      ].map(jsonEncode).join('\n'),
+    );
+
+    final week = (await learnReport(storage)).single;
+    expect((week.accepted, week.acceptedBulk, week.rejected), (4, 50, 1));
+    expect(week.acceptRate, 0.8);
+    expect(await namesMovedByAnswers(storage), ['André', 'Jo']);
+    expect(
+      learnReportText([week], ['André', 'Jo']),
+      contains('because of answers: 2 (André, Jo)'),
+    );
+  });
+
+  test('rows written in answeredInBulk are marked', () async {
+    expect(answeringInBulk, isFalse);
+    await answeredInBulk(() async {
+      await Future<void>.delayed(Duration.zero);
+      expect(answeringInBulk, isTrue);
+    });
+    final rows = EnrichFeedback.parseLedger(
+      [
+        for (final bulk in [true, false, null])
+          jsonEncode(
+            EnrichFeedback(
+              surface: 's',
+              entity: 'e',
+              accepted: true,
+              note: 'n',
+              at: '',
+              bulk: bulk,
+            ).toJson(),
+          ),
+      ].join('\n'),
+    );
+    expect(rows.map((row) => row.bulk), [true, false, null]);
+  });
+
   test('weekly counts survive a bad ledger line', () async {
     final root = await Directory.systemTemp.createTemp('learn-report-test-');
     addTearDown(() => root.delete(recursive: true));
@@ -76,6 +197,7 @@ void main() {
       {
         'week': '2026-W02',
         'accepted': 1,
+        'accepted_bulk': 0,
         'rejected': 1,
         'automatic': 0,
         'accept_rate': 0.5,
@@ -91,6 +213,7 @@ void main() {
       {
         'week': '2026-W03',
         'accepted': 1,
+        'accepted_bulk': 0,
         'rejected': 0,
         'automatic': 1,
         'accept_rate': 1.0,

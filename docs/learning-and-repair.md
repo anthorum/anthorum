@@ -18,6 +18,8 @@ It counts, it does not train: no model is trained on your pages, and nothing it 
 
 Only an answer counts. A suggestion you leave alone teaches nothing, and neither does a link you delete from the text: the name can be linked again by itself. To stop that, answer no. A tag you took off under Did by itself does not come back.
 
+**Counting.** `anthorum learn-report <vault>` counts a yes given on one card (`accepted`) apart from a yes given with others in one tap (`accepted_bulk`): **Accept all**, or one new or chosen page linked in several places. Those rows carry `bulk: true`, single answers `bulk: false`. Rows from before that mark count as bulk when one device said yes on 5 or more pages within a minute (`enrichBulkPages`); an older Accept all on fewer pages is counted as single. The accept rate is that of single answers. The report also says how many names get another first suggestion because of answers, over the whole box. Bulk answers still teach like any other.
+
 Incoming > **Remembers** is one list in three groups: **Names**, **Said no** and **Decisions** (what you accepted for agents; one that they do not get now says why). A tap on a line opens its page. **Forget** makes the next suggestion as if you had never answered; links already in your pages stay. Nothing is deleted, a line in the log cancels the earlier answers, and you can take that back.
 
 Links, tags and calendar events are accepted without asking only in text from your own devices. Text from a share, an extension pack, a feed or an agent always waits for you. The names are found by a worker on the Mac with an AI model (`tool/enrich_worker.py`); remembering your answers needs no AI.
@@ -62,7 +64,7 @@ With the switch in Settings > AI agents only suggest, and you decide on each edi
 
 ## What is not proven yet
 
-- **That learning makes the suggestions better.** Measured on 25 December 2026 on the owner's box, with each name's own answers held back: of 16,258 places where a name is mentioned, the log changes the first suggestion for 14, and it makes 3 more links by itself. That is why the weak signals of older versions (a suggestion ignored for seven days, a link taken out again, the log of what was shown) are gone. Their lines stay in the box and are skipped. The test cannot say more: pages made by accepting a suggestion stay in the box, so "without the log" already profits from earlier answers. `anthorum eval-links --ask` finds the names worth asking about; `anthorum learn-report <vault>` counts answers, which is not the same as being right.
+- **That learning makes the suggestions better.** Measured on 25 December 2026 on the owner's box, with each name's own answers held back: of 16,258 places where a name is mentioned, the log changes the first suggestion for 14, and it makes 3 more links by itself. That is why the weak signals of older versions (a suggestion ignored for seven days, a link taken out again, the log of what was shown) are gone. Their lines stay in the box and are skipped. The test cannot say more: pages made by accepting a suggestion stay in the box, so "without the log" already profits from earlier answers. `anthorum eval-links --ask` finds the names worth asking about; `anthorum learn-report <vault>` counts answers and the names they move, which is not the same as being right.
 - **That agent memory helps an agent.** Three test stages showed no effect.
 - **That a correction changes what an AI answers.** The measurement used made-up notes and shows what an agent is given, not what it then says.
 

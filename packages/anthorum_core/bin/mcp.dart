@@ -1587,7 +1587,10 @@ Future<Object> callMcpTool(
     final storage = LocalVaultStorage(root);
     return reply(
       jsonEncode({
-        ...learnReportJson(await learnReport(storage, weeks: weeks as int?)),
+        ...learnReportJson(
+          await learnReport(storage, weeks: weeks as int?),
+          await namesMovedByAnswers(storage),
+        ),
         'checks': await learnCheckWeeks(LocalVaultStorage(root), weeks: weeks),
       }),
     );

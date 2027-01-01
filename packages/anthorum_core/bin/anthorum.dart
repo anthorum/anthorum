@@ -4274,11 +4274,12 @@ Future<int> _learnReport(List<String> args) async {
   }
   final report = await learnReport(storage, weeks: weeks);
   final checks = await learnCheckWeeks(storage, weeks: weeks);
+  final moved = await namesMovedByAnswers(storage);
   stdout.writeln(
     json
-        ? jsonEncode({...learnReportJson(report), 'checks': checks})
+        ? jsonEncode({...learnReportJson(report, moved), 'checks': checks})
         : [
-            learnReportText(report),
+            learnReportText(report, moved),
             if (checks.isNotEmpty) learnCheckText(checks),
           ].join('\n\n'),
   );
