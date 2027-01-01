@@ -80,6 +80,11 @@ flows:
     why: "who else sees my pages is the first question about a shared vault"
     expect: "People"
     on: [vault_page, vault_page_shared]
+  - id: VAULT-PERSON-RIGHT
+    verb: edit
+    why: "the owner decides for each person whether they write or only read"
+    expect: "Can edit"
+    on: [person_sheet]
   - id: VAULT-BACKUP
     verb: act
     why: "a vault without a copy is lost with the phone; its page says so and leads to one"

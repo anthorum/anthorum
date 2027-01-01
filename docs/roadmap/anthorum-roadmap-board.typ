@@ -749,6 +749,22 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "ID.103",
+  text: "Nothing removes another person from a box (found 2027-01-01)",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.104",
+  text: "A person who can comment has their comments carried only by a change file, not by a direct sync between...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "next"),
+)
+
+#tylog.task(
+  id: "ID.105",
   text: "the tutorial named buttons the app had renamed (Share as PDF, Library > Notes, filter chips): no check...",
   status: "todo",
   tags: ("idea",),
@@ -2887,6 +2903,22 @@ This is the one list of planned work. Every planned task is on it, under its goa
   status: "done",
   tags: ("g5",),
   properties: (column: "now"),
+)
+
+#tylog.task(
+  id: "BD.4",
+  text: "A tap on a person in a box card or on the box's page opens one small sheet with their right (can edit, reads",
+  status: "done",
+  tags: ("g5",),
+  properties: (column: "now"),
+)
+
+#tylog.task(
+  id: "BD.5",
+  text: "A third right, can comment: the person reads every page and writes comments that everyone in the box sees,...",
+  status: "done",
+  tags: ("g5",),
+  properties: (column: "later"),
 )
 
 == G6 Paper archive results

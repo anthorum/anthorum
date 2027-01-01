@@ -1,10 +1,10 @@
 // Feature: vaults
 // Surface: moreShare
 /// The one Add page of a box: a device of mine or a person, and whether they
-/// edit or read. It only asks; what a tap does is the caller's.
+/// edit, comment or read. It only asks; what a tap does is the caller's.
 library;
 
-import 'package:anthorum_core/anthorum_core.dart' show GroupMember, GroupRole;
+import 'package:anthorum_core/anthorum_core.dart' show GroupMember;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:anthorum_ui/ds/app_section.dart';
@@ -12,6 +12,7 @@ import 'package:anthorum_ui/ds/app_tile.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 
 import '../p2p/sync_overview.dart';
+import 'person_sheet.dart' show BoxRight;
 
 /// Someone who is in another box of mine: one tap adds them to this one.
 class KnownPerson {
@@ -69,15 +70,15 @@ class AddToBoxPage extends StatefulWidget {
   final AddChoices choices;
   final void Function(OverviewDevice device) onDevice;
   final VoidCallback onNewDevice;
-  final void Function(KnownPerson person, GroupRole role) onPerson;
-  final void Function(GroupRole role) onNewPerson;
+  final void Function(KnownPerson person, BoxRight right) onPerson;
+  final void Function(BoxRight right) onNewPerson;
 
   @override
   State<AddToBoxPage> createState() => _AddToBoxPageState();
 }
 
 class _AddToBoxPageState extends State<AddToBoxPage> {
-  var _role = GroupRole.edit;
+  var _right = BoxRight.edit;
 
   Widget _line(String text) => Padding(
     padding: const EdgeInsets.symmetric(
@@ -130,35 +131,28 @@ class _AddToBoxPageState extends State<AddToBoxPage> {
                 subtitle: person.nodeIds.isEmpty
                     ? 'Send them a file'
                     : 'Offer the box to their device',
-                onTap: () => widget.onPerson(person, _role),
+                onTap: () => widget.onPerson(person, _right),
               ),
             AppTile(
               flat: true,
               icon: Icons.person_add_outlined,
               title: 'Someone new',
               subtitle: 'Send a code or a file',
-              onTap: () => widget.onNewPerson(_role),
+              onTap: () => widget.onNewPerson(_right),
             ),
             if (choices.roles) ...[
               const AppSectionHeader(title: 'What they can do'),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: kSpace16),
-                child: SegmentedButton<GroupRole>(
-                  segments: const [
-                    ButtonSegment(
-                      value: GroupRole.edit,
-                      label: Text('Can edit'),
-                    ),
-                    ButtonSegment(
-                      value: GroupRole.read,
-                      label: Text('Reads only'),
-                    ),
-                  ],
-                  selected: {_role},
-                  onSelectionChanged: (chosen) =>
-                      setState(() => _role = chosen.single),
-                ),
-              ),
+              // Rows: three segments have no room in one line of a phone.
+              for (final right in BoxRight.values)
+                if (right != BoxRight.owner)
+                  AppTile(
+                    flat: true,
+                    icon: right.icon,
+                    title: right.words,
+                    selected: right == _right,
+                    trailing: right == _right ? const Icon(Icons.check) : null,
+                    onTap: () => setState(() => _right = right),
+                  ),
             ],
             const SizedBox(height: kSpace8),
             _line(

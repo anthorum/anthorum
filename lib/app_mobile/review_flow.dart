@@ -168,6 +168,7 @@ class ReviewFlow extends HomeFlow<ReviewHost> {
         _readReview = DocumentReview(
           own: saved,
           received: _readReview.received,
+          ownOnly: _readReview.ownOnly,
         );
         _readAnnotations = _readReview.all;
       });
@@ -186,14 +187,17 @@ class ReviewFlow extends HomeFlow<ReviewHost> {
       context,
       builder: (_) => ReviewSheet(
         review: _readReview,
-        onMakeTask: (annotation) => unawaited(
-          _reviewTask(
-            reviewTaskText(
-              annotation,
-              index?.notesByPath[path]?.title ?? home.currentTitle(path),
-            ),
-          ),
-        ),
+        // A task goes on a page, which who only comments cannot write.
+        onMakeTask: _readReview.ownOnly
+            ? null
+            : (annotation) => unawaited(
+                _reviewTask(
+                  reviewTaskText(
+                    annotation,
+                    index?.notesByPath[path]?.title ?? home.currentTitle(path),
+                  ),
+                ),
+              ),
         onResolve: (annotation, from, resolved) => unawaited(() async {
           try {
             await resolveAnnotation(
@@ -213,6 +217,7 @@ class ReviewFlow extends HomeFlow<ReviewHost> {
           ];
           rebuild(() {
             _readReview = DocumentReview(
+              ownOnly: _readReview.ownOnly,
               own: from == null ? swap(_readReview.own) : _readReview.own,
               received: {
                 for (final e in _readReview.received.entries)

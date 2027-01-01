@@ -4,8 +4,6 @@ import 'package:anthorum_core/anthorum_core.dart'
     show
         GroupCopy,
         GroupMember,
-        GroupRole,
-        setGroupRole,
         GroupSpace,
         GroupPeek,
         endGroupSpace,
@@ -112,14 +110,6 @@ class GroupFlow extends HomeFlow<GroupHost> {
   Future<void> showPeople() async {
     final entry = vaultRegistry?.active;
     if (entry != null) await home.showVaultPage(entry);
-  }
-
-  /// Lets [person] edit or only read in the open vault.
-  Future<void> setRole(GroupMember person, GroupRole role) async {
-    final v = vault;
-    if (v == null) return;
-    await setGroupRole(v.markedStorage, person.id, role, now: DateTime.now());
-    home.queueCloudSync();
   }
 
   /// The devices connected to the open vault, also one paired since it opened.

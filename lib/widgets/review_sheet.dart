@@ -89,11 +89,12 @@ class _ReviewSheetState extends State<ReviewSheet> {
                 tooltip: 'Make task',
                 onPressed: () => widget.onMakeTask!(list[i]),
               ),
-            IconButton(
-              icon: Icon(list[i].resolved ? Icons.undo : Icons.check),
-              tooltip: list[i].resolved ? 'Reopen' : 'Resolve',
-              onPressed: () => _toggle(list, i, from),
-            ),
+            if (from == null || !widget.review.ownOnly)
+              IconButton(
+                icon: Icon(list[i].resolved ? Icons.undo : Icons.check),
+                tooltip: list[i].resolved ? 'Reopen' : 'Resolve',
+                onPressed: () => _toggle(list, i, from),
+              ),
           ],
         ),
       ),
