@@ -518,8 +518,10 @@ class McpHttp {
   Map<String, String> _fields(String query) {
     try {
       return Uri.splitQueryString(query);
-    } on Object {
-      throw const _Stop(HttpStatus.badRequest, 'invalid_request');
+    } on ArgumentError {
+      throw const _Stop(HttpStatus.badRequest, 'invalid_request'); // bad %
+    } on FormatException {
+      throw const _Stop(HttpStatus.badRequest, 'invalid_request'); // bad UTF-8
     }
   }
 

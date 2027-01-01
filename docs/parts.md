@@ -125,6 +125,7 @@ flowchart LR
   f_processing --- d_enrich
   f_transcription --- d_enrich
   f_health --- d_index
+  f_mcp --- d_index
   f_p2p --- d_index
   f_sync_dash --- d_index
   f_articles --- d_jobs
@@ -140,6 +141,7 @@ flowchart LR
   f_typ_runtime --- d_packages
   f_ui_test_tools --- d_packages
   f_facts --- d_revisions
+  f_mcp --- d_revisions
   f_page_versions --- d_revisions
   f_sync_dash --- d_revisions
   f_screenshots --- d_screenshots
@@ -273,7 +275,7 @@ Not drawn, because they carry every folder of a box: Command line (9 folders), I
 | Incoming suggestions (links, loans, entities) (`enrichment`) | Incoming > Asks you; CLI eval-links | decisions, enrich, jobs, settings |
 | Facts, decisions, corrections (`facts`) | Incoming; CLI facts, corrections, proposals | corrections, decisions, enrich, heal, health, revisions |
 | Contacts import and contact book (`contacts`) | CLI import-contacts; tool/contact_book.py | contact-book, settings, tylog |
-| MCP server and agent writes (`mcp`) | anthorum mcp; Settings > AI > Agents only suggest | decisions, proposals, settings |
+| MCP server and agent writes (`mcp`) | anthorum mcp; Settings > AI > Agents only suggest | decisions, index, online, proposals, revisions, settings |
 | External editors and browser preview (`lsp_editors`) | anthorum lsp, preview | tylog |
 | Search by meaning (`semantic`) | Settings > AI > Search by meaning |  |
 
