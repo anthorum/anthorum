@@ -487,9 +487,15 @@ Shows for each class how much decision data there is for training a small model,
 
 ```text
 anthorum mcp <vault>
+anthorum mcp <vault> --new-key
+anthorum mcp <vault> --http --public-url <https address> [--port N]
 ```
 
 Runs the MCP server for agents on standard input and output.
+
+`--http`: the same for chats on the web, by the rules of the [online door](mcp.md#online-door). It listens on this computer only.
+
+`--new-key`: makes the key of that door, shows it once and ends every sign-in.
 
 ### call
 
