@@ -127,6 +127,18 @@ def trial(apk, one, two):
         two.order("write", "notes/trial-again.typ", text)
         until("synced after the restart", 120, both_have("notes/trial-again.typ", text), *both)
 
+    # Android tells only the app, not the native node, that the network is
+    # another one (MainActivity.kt, followNetwork).
+    for name, moves in (("Wi-Fi to mobile data", ("svc wifi disable",)), ("back to Wi-Fi", ("svc wifi enable", "svc data disable"))):
+        for phone in both:
+            for move in moves:
+                phone.shell(move)
+        time.sleep(5)
+        two.order("write", "notes/trial-moved.typ", name)
+        until(f"synced after {name}", 90, both_have("notes/trial-moved.typ", name), *both)
+    for phone in both:
+        phone.network(True)
+
     for phone in both:
         phone.network(False)
         phone.order("bluetooth", "on")
