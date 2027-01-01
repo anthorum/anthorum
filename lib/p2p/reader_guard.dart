@@ -35,6 +35,18 @@ Future<bool> peerOnlyReads(VaultStorage storage, String nodeId) async {
   return space != null && _onlyReads(space, await readGroupMe(storage), nodeId);
 }
 
+/// Whether the paired device [nodeId] may change [path] here: anything, unless
+/// its person only reads; then only what [GroupSpace.takesChange] takes.
+Future<bool> peerMayChange(
+  VaultStorage storage,
+  String nodeId,
+  String path,
+) async {
+  if (!await peerOnlyReads(storage, nodeId)) return true;
+  final space = (await lastGroupSpace(storage))!;
+  return space.takesChange(space.personOf(groupDeviceId(nodeId))!.id, path);
+}
+
 /// Whether the device [nodeId] may put [sent] in the place of the list of
 /// people (`_system/group.json`), asked in the write turn of that file.
 ///

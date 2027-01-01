@@ -4696,7 +4696,7 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.101 Five small faults of the role tests of 0.55.0, the graph has its own id: the switch on an extension's page says only "Off"; People has no Add person when empty; "Join" is the strong button under a red warning when joining a box; an empty whiteboard with drawing on gives no hint; a message at the bottom covers the buttons of a sheet opened right after (found 2027-01-01)
 - [ ] `idea` ID.102 The Xcode project names iOS 14, Flutter raises it to 15 at every build: write 15 in the project (found 2027-01-01)
 - [ ] `idea` ID.103 Nothing removes another person from a box (found 2027-01-01)
-- [ ] `idea` ID.104 A person who can comment has their comments carried only by a change file, not by a direct sync between devices (found 2027-01-01)
+- [x] `G5` ID.104 The comments of a person who can comment travel by a direct sync between connected devices too, whichever device leads, and nothing else of theirs does; done-when: a test takes a new, changed and deleted comment from their device and refuses their page, another person's comment folder, a subfolder and a move into or out of their folder; files: lib/p2p/reader_guard.dart, lib/p2p/p2p_service.dart, lib/nextcloud_sync.dart, test/p2p/comments_sync_test.dart (2027-01-01: built; not checked: on two real devices, and Nextcloud between two people, which Anthorum does not guard)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 

@@ -8,9 +8,11 @@ import 'package:flutter/foundation.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show
         GroupSide,
+        commentersOf,
         groupDeviceId,
         groupSideOf,
         groupSpacePath,
+        isCommentPath,
         listShareRecords,
         readDropResults,
         saveDrop,
@@ -291,6 +293,9 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   /// the vault. What they write stays with them and waits for nobody.
   final _readsOnly = <String>{};
 
+  /// This person's id, for those of [_readsOnly] that take their comments.
+  final _commentsAs = <String, String>{};
+
   /// Devices a run of this one is under way with.
   final _syncing = <String>{};
 
@@ -397,7 +402,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
         }
         return ok;
       },
-      mayWrite: (user, _) async => !await peerOnlyReads(vault.storage, user),
+      mayWrite: (user, path) => peerMayChange(vault.storage, user, path),
       mayPutPeople: (user, bytes) => mayPutPeople(
         vault.storage,
         user,
@@ -529,6 +534,8 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
       side == GroupSide.mineReads || side == GroupSide.neither
           ? _readsOnly.add(id)
           : _readsOnly.remove(id);
+      final mine = (await commentersOf(vault.storage, id)).mine;
+      mine == null ? _commentsAs.remove(id) : _commentsAs[id] = mine;
       if (_leads(id)) {
         known[id] = await NextcloudSync(_peerConfig(id)).syncedTimes(vault);
       }
@@ -542,21 +549,25 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     String peerId,
     List<SyncFile>? files, {
     Map<String, int?> known = const {},
-  }) => _readsOnly.contains(peerId)
-      ? const {}
-      : filesWaiting(
-          files,
-          known: known,
-          lastSync: switch (peers()
-              .where((p) => p.nodeId == peerId)
-              .firstOrNull) {
-            null => null,
-            PeerEntry(confirms: true, :final coversTo?) => coversTo,
-            final peer => peer.lastSyncAt,
-          },
-          pending: _pendingFor(peerId),
-          exchanged: _exchanged[peerId] ?? const {},
-        );
+  }) {
+    final reads = _readsOnly.contains(peerId);
+    final commenter = _commentsAs[peerId];
+    if (reads && commenter == null) return const {};
+    final waiting = filesWaiting(
+      files,
+      known: known,
+      lastSync: switch (peers().where((p) => p.nodeId == peerId).firstOrNull) {
+        null => null,
+        PeerEntry(confirms: true, :final coversTo?) => coversTo,
+        final peer => peer.lastSyncAt,
+      },
+      pending: _pendingFor(peerId),
+      exchanged: _exchanged[peerId] ?? const {},
+    );
+    return reads
+        ? {...waiting.where((path) => isCommentPath(commenter!, path))}
+        : waiting;
+  }
 
   void _recordServed(
     String user,
