@@ -394,14 +394,12 @@ class _WhiteboardState extends State<Whiteboard>
 
   @override
   void changeLater(Board Function(Board now) make) {
-    if (mounted) return change(make(board));
+    if (mounted) return _changeSaved(make);
     // The same board opened again: it shows the change and saves it.
     for (final view in _views) {
       if (view.board.id == board.id &&
-          identical(view.widget.storage, widget.storage) &&
-          view._asSaved &&
-          !view._viewOnly()) {
-        return view.change(make(view.board));
+          identical(view.widget.storage, widget.storage)) {
+        return view._changeSaved(make);
       }
     }
     // Another view of the same board may have written the file since.
@@ -416,6 +414,17 @@ class _WhiteboardState extends State<Whiteboard>
         .catchError((Object error, StackTrace stack) {
           showError(_messenger, 'undo that', error, stack: stack);
         });
+  }
+
+  /// An Undo is of the saved board, also while another view of it is drawn.
+  void _changeSaved(Board Function(Board now) make) {
+    if (_asSaved) return change(make(board));
+    final now = savedBoard;
+    final next = joinFrames(now, make(now));
+    history.push(now, next);
+    _saved = next;
+    save();
+    showSnack(context, 'Undone. Show the whole tree to see it.');
   }
 
   /// The board as a drag found it: at its end cards join and leave frames.

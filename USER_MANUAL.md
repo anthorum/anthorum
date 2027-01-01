@@ -186,6 +186,8 @@ A search result opens the page scrolled to the first match, which is highlighted
 Open a CSV attachment, or tap a table in a page, to see it full screen.
 Choose Cards, Table or Board in Display.
 Search, filter chips and sort work on the whole table, except when a cell spans several rows: the table then keeps the file order.
+For your own filter open Display, choose a field and a value, and tap **Use this filter**; a date is chosen in the calendar. Chips show the most common values, and a value you ticked stays there also when it becomes rare.
+**Edit as code** opens a cell as the text that stands in the file, and saves it exactly as you type it.
 Tap the first cell of a row to open the record; tap another cell to change it in place: text, dropdowns, tags, dates and checkboxes. What you typed stays on screen when it could not be saved, until you save it or choose **Discard**. In Cards view, long-press a card to copy the row.
 In a CSV table, **New** adds a row, **Delete row** is in the opened row, and a long press on a column's name (or ⋮ > Columns…) adds, renames or deletes columns.
 Undo reverts the last change. A lock marks what the app fills in or what is read-only.
@@ -391,7 +393,7 @@ Settings has a search box: type a word (for example "ocr") to list the matching 
 
 **Start at login** (Settings > General, computers) starts Anthorum hidden in the tray or menu bar when you log in, so sync and AI work run. Closing the window on Linux without a tray quits the app.
 
-**Boxes.** More > Boxes has one row for each box. It says on which of your devices the box is and with whom you share it. A tap opens its page with everything about it: **People** (who is in it and who may edit, **Add a person** or, once someone else is in it, **Share with someone**, **Send some pages**), **My devices** (when each was last seen, **Add a device**), **Backup** (your Nextcloud server), **Files and sync** (sync now, pause, older versions), **Take off this list** (the files stay), and **Delete…** or, in a box of someone else, **Leave…**. On Android a box in an external folder also has **Move to app storage**. **Open** at the top switches to that box. The title of the Library switches at once, and **About this box** there opens the page of the open box.
+**Boxes.** More > Boxes has one row for each box. It says on which of your devices the box is and with whom you share it. A tap opens its page with everything about it: **People** (who is in it and who may edit, **Add a person** or, once someone else is in it, **Share with someone**, **Send some pages**), **My devices** (when each was last seen, **Add a device**), **Backup** (your Nextcloud server), **Files and sync** (sync now, pause, older versions), **Take off this list** (the files stay), and **Delete…** or, in a box of someone else, **Leave…** (a shared box in an Android folder outside the app only leaves the list; its files stay). On Android a box in an external folder also has **Move to app storage**. **Open** at the top switches to that box. The title of the Library switches at once, and **About this box** there opens the page of the open box.
 
 **Settings > Sync** says where your pages are kept and has **Boxes** (the devices, people and backup of each) and **My other devices**. While no box is shared or synced, the top bar has no sync mark.
 

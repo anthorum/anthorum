@@ -255,7 +255,7 @@ tracking. The app's parsed task index is derived from note source; do not edit
 an index copy to change a task.
 
 A task that is built, but waits for a check or a last part, says so in its property
-`left` (`"built; left: a try on a phone"`). Agents see it with every open task.
+`left` (`"built; left: a try on a phone"`). Agents see it with every open task. When such a task ends, `left_done` keeps the same words: while the two are equal, what was left belongs to the earlier round and agents do not see it.
 
 Two properties tie a task to the work it asks for. `done-when` is one line that
 says what is true when the task is done. `files` is the repository files it

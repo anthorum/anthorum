@@ -10,6 +10,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         GroupSide,
         groupDeviceId,
         groupSideOf,
+        groupSpacePath,
         listShareRecords,
         readDropResults,
         saveDrop,
@@ -21,6 +22,7 @@ import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/http_limits.dart';
 import '../live/live_link.dart';
 import '../nextcloud_sync.dart';
+import '../sync_review.dart' show dropSyncReview, savePutBack;
 import '../vault.dart';
 import '../vault_id.dart';
 import 'package:anthorum_ui/vault_storage.dart';
@@ -371,8 +373,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
         );
         if (path != null) {
           // Marked like a peer's write, so it syncs on to the AI machine.
-          vault.restoreWriteMarkers(path, stale: true, pendingSync: true);
-          onPeerWrote?.call(path);
+          _written(path);
         }
         return path != null;
       },
@@ -397,11 +398,13 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
         return ok;
       },
       mayWrite: (user, _) async => !await peerOnlyReads(vault.storage, user),
-      mayPutPeople: (user, bytes) => mayPutPeople(vault.storage, user, bytes),
-      onWritten: (path) {
-        vault.restoreWriteMarkers(path, stale: true, pendingSync: true);
-        onPeerWrote?.call(path);
-      },
+      mayPutPeople: (user, bytes) => mayPutPeople(
+        vault.storage,
+        user,
+        bytes,
+        onKept: () => _written(groupSpacePath),
+      ),
+      onWritten: _written,
       onServed: _recordServed,
       onExchanged: _recordExchanged,
       onBigFile: _bigFileMoved,
@@ -1063,6 +1066,11 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     }
   }
 
+  void _written(String path) {
+    vault.restoreWriteMarkers(path, stale: true, pendingSync: true);
+    onPeerWrote?.call(path);
+  }
+
   Future<void> removePeer(String id) async {
     await savePeers([
       for (final peer in peers())
@@ -1082,7 +1090,8 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     notifyListeners();
   }
 
-  /// Deletes the record of what [peerId] and this vault had in common. Paired
+  /// Deletes the record of what [peerId] and this vault had in common, and a
+  /// big sync that waits for an answer. Paired
   /// again with a new vault, every file would look deleted there.
   static Future<void> forgetSyncState(
     VaultStorage storage,
@@ -1090,6 +1099,9 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   ) async {
     final state = _peerConfig(peerId).syncStatePath;
     if (await storage.exists(state)) await storage.delete(state);
+    // Nobody is left to answer for.
+    await dropSyncReview(storage, peerId);
+    await savePutBack(storage, peerId, const {});
   }
 
   static NextcloudConfig _peerConfig(String peerId) => NextcloudConfig(

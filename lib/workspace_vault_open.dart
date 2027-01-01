@@ -97,7 +97,6 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     // Not earlier: a page of one is still saved through it.
     mounts = const [];
     groupReadOnly = false;
-    groupShared = false;
     _mountPaths = const {};
     _autoClusterStarted = false;
     _clusterSnapshot = null;
@@ -139,6 +138,8 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     _startVaultWatch(opened, here.storage, generation);
     _startPageRequests(opened, here.storage, generation);
     startCloudPolling();
+    // Reading the role again was perhaps due.
+    unawaited(_lookAtRole());
     // Its worker ended, and perhaps its first scan.
     unawaited(refreshIndex(always: true));
     if (!(_autosave?.isActive ?? false)) {
@@ -194,9 +195,9 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       // Known before the vault shows: what is shared with the app at this
       // moment must not go into a page that takes no text. Not readable now:
       // read again with the mounts.
-      var role = (reads: false, shared: false);
+      var reads = false;
       try {
-        role = await _groupRole(opened);
+        reads = await _readsGroup(opened);
       } on Object catch (error, stack) {
         AppLog.instance?.record('read who is in the vault', error, stack);
       }
@@ -212,8 +213,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       _calendarsDamaged = false;
       _changedCalendars = null;
       _forgetShown();
-      groupReadOnly = role.reads;
-      groupShared = role.shared;
+      groupReadOnly = reads;
       vault = opened;
       entry = next;
       // The page of the vault before is not one of this vault: it leaves the

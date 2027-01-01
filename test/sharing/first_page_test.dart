@@ -72,6 +72,37 @@ void main() {
     expect(isFirstPage(scanNote(old.path, oldSource)), isTrue);
   });
 
+  test('a mark that only the open page holds unsaved goes back', () async {
+    String page(String id, {bool first = false}) =>
+        '#show: anthorum.note.with(id: "$id", title: "$id", kind: "note"'
+        '${first ? ', properties: ("$firstPageField": true,)' : ''})\n';
+    for (final open in ['old', 'next']) {
+      final source = {'old': page('old', first: true), 'next': page('next')};
+      final index = _index([
+        for (final MapEntry(:key, :value) in source.entries)
+          scanNote('notes/$key.typ', value),
+      ]);
+      final result = await markFirstPage(
+        index,
+        index.notesByPath['notes/next.typ']!,
+        (note, change) async {
+          // The editor takes the text, and its save fails.
+          source[note.id] = change(source[note.id]!);
+          return note.id != open;
+        },
+      );
+      expect(result, isFalse);
+      expect(
+        [
+          for (final MapEntry(:key, :value) in source.entries)
+            if (isFirstPage(scanNote('notes/$key.typ', value))) key,
+        ],
+        ['old'],
+        reason: '$open is open',
+      );
+    }
+  });
+
   test('marking a page takes the mark off the other, and back', () async {
     final source = {
       for (final name in ['plan', 'days'])

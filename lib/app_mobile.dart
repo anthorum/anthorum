@@ -1054,13 +1054,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _handlePendingShares() async {
     if (_handlingShare || vault == null || !mounted) return;
     _handlingShare = true;
-    if (!workspace.groupReadOnly) {
-      _sharesAgain.addAll(_sharesForOwn);
-      _sharesForOwn.clear();
-    }
     var failed = false;
     try {
       while (mounted && vault != null) {
+        if (!workspace.groupReadOnly) {
+          _sharesAgain.addAll(_sharesForOwn);
+          _sharesForOwn.clear();
+        }
         var share =
             _keptShare ??
             await _shareChannel.invokeMapMethod<String, String>(
@@ -1637,6 +1637,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // While a vault is open the phone tells of a new share by itself.
     if (Platform.isAndroid && !identical(_sharesTakenFor, vault)) {
       _sharesTakenFor = vault;
+      unawaited(_handlePendingShares());
+    } else if (_sharesForOwn.isNotEmpty && !workspace.groupReadOnly) {
       unawaited(_handlePendingShares());
     }
     _sync.sayNews();

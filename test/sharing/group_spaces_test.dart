@@ -23,6 +23,21 @@ void main() {
     return dir;
   }
 
+  test("a reader's own news is one change, not also one not taken", () {
+    String summary({required List<String> applied}) => OpenedGroupBundle(
+      const VaultEntry(id: 'trip', name: 'Trip', path: '/trip'),
+      false,
+      GroupApplyResult(
+        applied: applied,
+        skipped: const [],
+        kept: const [],
+        refused: const [groupSpacePath],
+      ),
+    ).summary(space: 'Trip', from: 'Ana');
+    expect(summary(applied: [groupSpacePath]), '1 change from Ana');
+    expect(summary(applied: []), contains('1 not taken'));
+  });
+
   test('"Take theirs" keeps the replaced file in Older versions', () async {
     final storage = LocalVaultStorage(await temp('group-copy-'));
     await storage.writeText('notes/plan.typ', 'mine');

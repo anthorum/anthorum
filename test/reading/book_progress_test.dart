@@ -67,6 +67,19 @@ void main() {
     expect(all.line, 'Finished · 12 chapters');
   });
 
+  test('Continue follows a finished book that is read again', () {
+    BookProgress again(int chapter, double at) => _progress([
+      _read(chapter, 30, at, finished: true),
+      for (var i = 12; i > 0; i--)
+        if (i != chapter) _read(i, i, 1),
+    ]);
+    expect(again(5, .4).next, _chapters[4]);
+    expect(again(5, .4).line, 'Chapter 5 of 12');
+    expect(again(5, 1).done, isTrue);
+    // Scrolled back after the end.
+    expect(again(12, .9).done, isTrue);
+  });
+
   test('a finished chapter opened again stays finished, on every device', () {
     final here = _read(1, 9, 0);
     final there = _read(1, 1, 1);

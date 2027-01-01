@@ -46,7 +46,7 @@ def load(folder, tester=None):
             continue
         try:
             report = json.loads(path.read_text(encoding="utf-8"))
-        except ValueError:
+        except (ValueError, RecursionError):
             continue
         if isinstance(report, dict) and tester in (None, report.get("tester")):
             reports.append(report)

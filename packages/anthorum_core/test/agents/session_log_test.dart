@@ -321,6 +321,43 @@ void main() {
       expect(notes.single, isNot(contains('Work of another session')));
     });
 
+    for (final how in ['pull', 'rebase'])
+      test('keeps the own commits that a $how moved', () async {
+        final other = '${repo.parent.path}/Other';
+        await Process.run('git', ['clone', '-q', repo.path, other]);
+        Future<void> commit(String folder, String name) async {
+          await File('$folder/$name.txt').writeAsString(name);
+          for (final args in [
+            ['add', '.'],
+            [
+              ...['-c', 'user.name=B', '-c', 'user.email=b@example.com'],
+              ...['commit', '-qm', name],
+            ],
+          ]) {
+            await Process.run('git', ['-C', folder, ...args]);
+          }
+        }
+
+        await commit(other, 'Work of another session');
+        await commit(repo.path, 'Own work');
+        await git(['fetch', '-q', other]);
+        final pull = await git([
+          ...['-c', 'user.name=B', '-c', 'user.email=b@example.com'],
+          if (how == 'pull') ...['pull', '-q', '--rebase', other],
+          if (how == 'rebase') ...['rebase', '-q', 'FETCH_HEAD'],
+        ]);
+        expect(pull.exitCode, 0, reason: '${pull.stderr}');
+        final result = await run(['--project-title', 'tylog']);
+        expect(result.exitCode, 0, reason: '${result.stderr}');
+        final note = Directory('${vault.path}/notes')
+            .listSync()
+            .whereType<File>()
+            .map((f) => f.readAsStringSync())
+            .singleWhere((text) => text.contains('Logged at session end'));
+        expect(note, contains('Own work'));
+        expect(note, isNot(contains('Work of another session')));
+      });
+
     test('does nothing when the agent logged itself', () async {
       await transcript.writeAsString(
         [

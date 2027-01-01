@@ -2,6 +2,7 @@
 // share_remove_dialog, share_device_remove_dialog, library_delete_dialog, thing_delete_dialog, quit_unsaved_dialog,
 // recording_discard_dialog, row_edits_discard_dialog,
 // project_put_back_dialog
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -19,6 +20,27 @@ import 'support/screen_compare.dart';
 /// their FigCraft frames. The device ask is checked in
 /// sync_overview_frames_test.dart beside its sheet.
 void main() {
+  testWidgets('pages that stay may have a box of their own', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+    unawaited(
+      confirmDeleteThing(
+        tester.element(find.byType(Scaffold)),
+        'Trip to the coast',
+        place: 'My notes',
+        pages: 8,
+        pictures: 0,
+        stay: 2,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining(
+        '2 pages stay: they also belong somewhere else or have their own box.',
+      ),
+      findsOneWidget,
+    );
+  });
+
   final asks = <String, Future<bool> Function(BuildContext)>{
     'server_delete_dialog': confirmDeleteServer,
     'quit_unsaved_dialog': confirmQuitUnsaved,

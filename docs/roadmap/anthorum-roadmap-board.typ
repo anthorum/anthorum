@@ -574,7 +574,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.81",
   text: "The tray of tasks without a date in the timeline builds every chip at once: measure it with a thousand...",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "later"),
 )
@@ -598,7 +598,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.84",
   text: "a box whose other people have all left reads Only you but still offers Delete for everyone (found 2027-01-01)",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "later"),
 )
@@ -614,6 +614,110 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.86",
   text: "The Sync page of a box does not say that sync waits for Wi-Fi or its time",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.87",
+  text: "The Bluetooth mark of a phone is made from its public id only, can be played back by another app, and the...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.88",
+  text: "Notes the app itself rewrote in bulk are sent before the question of a big sync is asked...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.89",
+  text: "The stop after a half-done deletion is forgotten when the app restarts, so a box that stays closed may...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.90",
+  text: "A table value \"a, b\" is read as two options when both are options of the column (found 2027-01-01)",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.91",
+  text: "A pairing code cannot be taken back before it runs out (Rust, p2p_node.rs) (found 2027-01-01)",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.92",
+  text: "Put back of a project finds a renamed page only by its old file name, and pages that are in two places are...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.93",
+  text: "Error reports are deleted after 90 days only by a job on one Mac",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.94",
+  text: "Retry after \"Another page was opened\" can add the same line to today twice (found 2027-01-01)",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.95",
+  text: "After Back closes the keyboard, starting to scroll removes the caret and the bar above the keyboard (try...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.96",
+  text: "The id of a person comes from the name, so a second person of the same name cannot be added to one box...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.97",
+  text: "Questions for the owner from the audit of 31 December: say \"Paired\" for a device that is offline",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.98",
+  text: "A wrapped line of a list starts at the margin in the editor, not under its text (D-007 of the persona...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.99",
+  text: "A paired device that no person in the list names yet counts as an editor until its first finished sync",
   status: "todo",
   tags: ("idea",),
   properties: (column: "later"),

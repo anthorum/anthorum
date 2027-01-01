@@ -149,6 +149,35 @@ void main() {
     await _summariesSaved(tester, archive);
   });
 
+  testWidgets('a note that could not be rewritten is told', (tester) async {
+    final storage = MemoryVaultStorage();
+    final archive = ScanArchive(storage);
+    final forms = await archive.createCollection('Forms');
+    final page = encodeJpeg(RgbaImage(Uint8List(16 * 16 * 4), 16, 16));
+    final scan = await archive.addScan(forms, original: page, page: page);
+    await storage.writeText(scanCollectionRecordPath(forms.id), '{');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ScanReviewScreen(
+          archive: archive,
+          collection: forms,
+          record: scan,
+        ),
+      ),
+    );
+    final name = find.widgetWithText(TextField, 'Name');
+    await settleUntil(tester, () => name.evaluate().isNotEmpty);
+    await tester.tap(find.text('Mark reviewed'));
+    await tester.pump();
+    await settleUntil(
+      tester,
+      () => find.textContaining('is not updated').evaluate().isNotEmpty,
+    );
+    expect(find.textContaining('is not updated'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await _summariesSaved(tester, archive);
+  });
+
   testWidgets('typing keeps a draft after 400 ms and only when changed', (
     tester,
   ) async {

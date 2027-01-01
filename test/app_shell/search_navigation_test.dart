@@ -6,6 +6,8 @@ import 'package:anthorum_core/models.dart';
 import 'package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart';
 import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/knowledge_screen.dart';
+import 'package:anthorum/vault.dart' show Vault;
+import '../support/memory_vault.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum/widgets/journal_feed.dart';
 import 'package:anthorum/widgets/compact_date_title.dart';
@@ -252,6 +254,55 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(KnowledgeScreen), findsNothing);
     expect(home.mode, 'library');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('missing pages are not made in a box opened meanwhile', (
+    tester,
+  ) async {
+    final home = await mountToday(tester, const Size(400, 800));
+    await tester.tap(mainPlace('Search'));
+    await tester.pumpAndSettle();
+    tester
+        .widget<NavigationBar>(inSearch(find.byType(NavigationBar)))
+        .onDestinationSelected!(3);
+    await tester.pumpAndSettle();
+    final index = home.workspace.index as VaultIndex;
+    home.workspace.index = VaultIndex(
+      notesByPath: index.notesByPath,
+      backlinksByTarget: index.backlinksByTarget,
+      problems: const [
+        PkmsProblem(
+          code: 'broken-link',
+          severity: PkmsSeverity.warning,
+          subject: 'notes/current.typ',
+          message: 'unresolved link: Nowhere',
+        ),
+      ],
+    );
+    home.workspace.notifyListeners();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Incoming').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    final problems = find.widgetWithText(FilledButton, 'Problems');
+    await revealInIncoming(tester, problems);
+    await tester.tap(problems);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Triage').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('missing-page-Nowhere')));
+    await tester.pumpAndSettle();
+    final other = MemoryVault();
+    home.workspace.vault = Vault.withStorage(other);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TriageMissingPagesScreen),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(other.files, isEmpty);
     await tester.pumpWidget(const SizedBox());
   });
 

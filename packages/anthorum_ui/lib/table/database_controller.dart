@@ -75,7 +75,7 @@ class DatabaseController extends ChangeNotifier {
     if (_quickKey != _dataVersion) {
       _quickFilters = chipFields.isEmpty
           ? qf.quickFilters(data, _clock())
-          : valueFilters(data, chipFields);
+          : valueFilters(data, chipFields, keep: _ticks);
       _quickKey = _dataVersion;
     }
     return _quickFilters;
@@ -165,14 +165,11 @@ class DatabaseController extends ChangeNotifier {
         ..addAll(kept);
       _hasConflict = false;
       _dataVersion++;
-      // A value chip whose last item is gone would leave an empty list.
-      if (chipFields.isNotEmpty &&
-          !quickFilters.any((f) => f.id == _quickFilter?.id)) {
-        _quickFilter = null;
-      }
       // A ticked value whose last item is gone would leave an empty list.
       if (_ticks.isNotEmpty) {
-        final ids = {for (final f in quickFilters) f.id};
+        final ids = {
+          for (final f in valueFilters(_data!, chipFields, keep: _ticks)) f.id,
+        };
         _ticks = {
           for (final MapEntry(key: field, value: values) in _ticks.entries)
             if (values.where((v) => ids.contains('$field=$v')).toSet()
@@ -180,6 +177,11 @@ class DatabaseController extends ChangeNotifier {
               field: left,
         };
         _ticksVersion++;
+      }
+      // A value chip whose last item is gone would leave an empty list.
+      if (chipFields.isNotEmpty &&
+          !quickFilters.any((f) => f.id == _quickFilter?.id)) {
+        _quickFilter = null;
       }
     } catch (error) {
       _loadError = error;

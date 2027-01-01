@@ -131,7 +131,7 @@ Future<List<LearnedRow>> _settledBySync(
               '${remoteName(page.peerId)} · '
               '${learnedDay(page.at.toIso8601String())}',
           path: page.path,
-          undone: 'The other copy is back',
+          undone: PutBack.done.said,
           takeBack: () async {
             if (!identical(workspace.vault, vault)) {
               return 'Another box is open now';
@@ -141,10 +141,7 @@ Future<List<LearnedRow>> _settledBySync(
               page,
               mutate: workspace.mutateNote,
             );
-            if (!back) {
-              return 'The page changed since, so it was left as it is. '
-                  'The other copy is in Older versions.';
-            }
+            if (back != PutBack.done) return back.said;
             workspace.queueCloudSync();
             return null;
           },

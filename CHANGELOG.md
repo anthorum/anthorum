@@ -5,6 +5,12 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+## 0.55.0+244
+
+In short: a vault is now called a box, and one screen shows all boxes and devices, with one Add page for a device or a person. You choose when to sync for Wi-Fi, mobile data and roaming. "Synced" means that the other device confirmed it, and a big sync asks before it deletes. Search finds the page for a whole question. About a hundred faults are repaired.
+
+After the update: nothing to do. Update every device: sync between two devices needs this version on both.
+
 ### Added
 
 - **When to sync**, in Settings > Devices. On Android you choose for Wi-Fi, mobile data and roaming each: all the time, every 30 minutes, once a day, or only when you ask. A computer or iPhone has one choice. It counts for Nextcloud and for your devices, in all boxes. Sync now always works, and nothing changes until you choose.
@@ -25,6 +31,40 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Leaving or ending a shared box in an Android folder outside the app no longer deletes its files. The box only leaves the list.
+- Add page: two people with the same name stay two, and a name that is already taken no longer makes that person a reader. "Reads only" is offered only in boxes where it works.
+- A device of someone else gets a box at once from **Give it a box**.
+- A paused box no longer syncs while you pair a new device, and Sync now says when the boxes of a device are paused.
+- Where you can only read a box, New document says so, the app no longer claims that changes stay on your device, and nobody is offered an invitation they can't make.
+- Who may edit a shared box is right again after a failed sync, and something you shared to the app is offered as soon as you may write.
+- "You left" has Keep it beside Remove from this device. A box that everyone else left is deleted like a box of your own.
+- A project can't move out of a shared box whose list of people is damaged. "Open this box here" is no longer offered on pages of an extension.
+- The question about error reports now names everything that is sent. After a crash on a Mac they no longer name other programs' libraries, Android making room in the background no longer counts as a crash, and one report the server refuses does not hold back the others. Your tester code stays in Settings > About after you turn them off.
+- An answer you give to a big sync while another sync runs is no longer lost. Removing a device also removes its waiting big sync, and the notice about one comes only once.
+- When someone who only reads leaves a shared box, you see it at once.
+- Undo of a sync choice says when the page could not be saved, and two copies that differ only in quotes or signs no longer look the same.
+- A detail you empty to paste a new value from another app is no longer deleted when you switch apps. Changing a detail no longer overwrites a line in the text that says something else, and a date you picked is no longer dropped without a word.
+- A detail with a line break stays one value. A GitHub address that is not complete yet stays when Details closes.
+- Renaming a page while its folder is slow no longer brings the old page back at the next start, and a failed rename leaves no page name in the app log.
+- Show older audio and Show older OCR keep the newer suggestions on the screen. "Make a page" cards no longer promise an Undo that is not there. Undo takes out the new link also beside an older one.
+- An agent's suggestion for several pages is no longer half undone when the open page saves late.
+- Search finds a page by some of its words right after you edit it.
+- A box no longer ends with two opening pages, or none, when a save fails.
+- Shares you already answered are not offered again after you close the app during a long copy.
+- While a deletion is only half done, the box does not sync. The open page takes the text that Recently deleted put back, and a put back that stopped half way lists the box again.
+- Put back of a project also brings a page that was just arriving and remembers which book highlights were imported. Its short page can't be changed in a table meanwhile, and a new project box no longer takes the place of a deleted one.
+- Undo of a removed calendar no longer puts its link into another box. Missing pages are made only in the box they were chosen in.
+- A book or PDF is no longer spread over two boxes when you switch while it is kept; the app says it was not kept.
+- Bluetooth says when it does not work, instead of Ready.
+- iPhone and iPad: a file from another app that can't be opened says so.
+- AI settings that could not be saved say so, and two devices can change different fields of one AI server. A scan whose page could not be updated says so.
+- A ticked value in a list stays ticked when other values become more common. A tag removed in Edit details stays removed, also in another spelling.
+- A new empty list keeps the caret in its line. Undo reaches the family tree while another view is open. A picture removal that failed is not saved by the next one.
+- The tray of tasks without a date in the timeline opens about six times faster with a thousand tasks.
+- Continue follows a finished book that you read again. Two articles whose addresses differ only after a `#` are kept apart. On a computer a page shared as PDF says Saved, not Sent.
+- Help no longer says "Nothing here has that name" after one letter, a second tap on Put back does nothing, and the question before deleting a project names pages with their own box.
+- Agents no longer see a repeated or reopened task as already built. The session log keeps commits that `git pull --rebase` moved and leaves out those of others. A failed `project-move` leaves no folder, and earlier refusals are shown also when a flag comes first.
+- VS Code: Download starts the downloaded server, and two windows no longer disturb each other's download.
 - A search in Citations that finds nothing says "No matches", not that there are no entries. Search in an empty box says "Nothing to search yet" instead of "No matches".
 - On a wide window Help, Repairs, Recently deleted, the missing pages and the problems in Search are as wide as a list, so a switch or button stays near its text.
 - Two connected phones find each other sooner after Anthorum starts. A first call that began before the other phone was there hung for up to half a minute, and sync gave up before that; now it calls again after 5 seconds, and Sync now and closed boxes wait for it.
@@ -97,7 +137,6 @@ their history is in the commit log and the GitHub release notes.
 - In the Library, a project with a box of its own no longer offers "Delete project", which left its box behind with no way to put it back, and is no longer offered as a place for a new page, which was made in the wrong box. A new page, trip or project with a title that is taken says that the existing page was opened, and that it was not added to the trip. "Import highlights" in Help and Search opens the page that has its switch.
 - A project in its own box: "Put back" also brings the kinds, table views, favorites, saved searches, flashcard answers and decisions you made there, and a table file keeps its column types. It always finds the right box when two projects have the same title, puts nothing back while a file has not arrived in that box and names it, leaves away a kind or field you deleted meanwhile, and says when the emptied box could not be deleted. A project can no longer be moved out of a box you share with other people, also not with `anthorum project-move`; once you left it or it was deleted for everyone, your own copy lets it go.
 - Files you choose to keep after a big sync stay remembered until they are really back, also when one is too large for a Bluetooth line or another long list comes in between. A text shared with the app while a box that you may only read is opening is kept, and no longer counted as saved. A person who may only read stops being able to type also when they typed at that very moment, and those words are saved. Picking another date in a detail with several dates changes no other date when a sync moved them, and a page renamed while the app saves does not come back under its old name.
-- A project in its own box: "Put back" also brings the kinds, table views, favorites, saved searches, flashcard answers and decisions you made there, and a table file keeps its column types. It always finds the right box when two projects have the same title, puts nothing back from a box that has not fully synced, and says when the emptied box could not be deleted. A project can no longer be moved out of a box you share with other people.
 - Seven faults of the editor: letters you type while a page is renamed stay, and no second copy of the page appears. Enter after a whole detail name such as `date::` is a new line, not a longer name. When two people type together, a word your keyboard finishes late no longer deletes a letter of the other person, and on a long page the cursor stays on its line when a change arrives. A copied link or formula stays one when you paste it beside a table or over two paragraphs. In "Edit details" a tag written in the text can be taken away, and a changed detail no longer overwrites a line with another value.
 - In a shared box that you may only read, Anthorum says so before you write: New page, Record, the details of a page and the time button no longer take what can't be saved, and a text shared from another app is kept until you open a box of your own. A changed right to edit counts as soon as it arrives. In Incoming, a repair or an Undo that could not be saved can be tried again, a repair that no longer fits its page says so and leaves, and Undo of Add to page keeps what came in from another device meanwhile. `anthorum join-pages` no longer reports a finished join as failed after a restart.
 - Sync no longer says "Saved to Nextcloud" or "Up to date" while a page here differs from the server. It says "1 page waits for a paired device". "Keep the files" after a big sync now puts them back also when both devices use Nextcloud, a paired device that only restarted no longer causes a list of files that are the same, two devices no longer say "Synced" while they hold different texts, and a line of a day page corrected on both sides asks you instead of standing there twice.

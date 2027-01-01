@@ -234,7 +234,8 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
 
   Future<void> _give() async {
     final add = widget.onAdd;
-    if (add == null) {
+    // The Add page offers only devices of one's own.
+    if (add == null || device.owner != null) {
       return giveVaultTo(
         context,
         data: data,

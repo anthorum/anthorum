@@ -389,7 +389,7 @@ Future<List<AudioProposal>> loadAudioProposals(
 
 List<T> _page<T>(List<T> rows, int offset, int limit) {
   final start = offset.clamp(0, rows.length);
-  final end = (start + limit.clamp(1, 100)).clamp(start, rows.length);
+  final end = (start + limit).clamp(start, rows.length);
   return rows.sublist(start, end);
 }
 

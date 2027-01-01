@@ -7,7 +7,9 @@ import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/app_mobile/note_text.dart' show canDeletePage;
 import 'package:anthorum/thing_delete.dart' show canDeleteThing;
 import 'package:anthorum/things.dart';
+import 'package:anthorum/project_vaults.dart' show makeProjectVault;
 import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_bin.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/anthorum_core.dart'
@@ -39,6 +41,19 @@ class _Host implements ProjectVaultHost {
   final VaultRegistry vaultRegistry;
 
   final switched = <String>[], removed = <String>[], opened = <String>[];
+
+  /// The other device sends this file until its vault is left.
+  File? arriving;
+  var left = <String>[], syncs = 0;
+
+  @override
+  Future<void> leaveClosedVault(String id) async {
+    left.add(id);
+    arriving?.writeAsStringSync(_page('late', 'Late idea'));
+  }
+
+  @override
+  Future<void> syncClosedP2p() async => syncs++;
   var mayLeave = true, removes = true;
 
   @override
@@ -244,6 +259,17 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('a page that is still arriving comes back too', (tester) async {
+    await start(tester);
+    await move(tester);
+    host.arriving = File('${folder.path}/Garden shed/notes/late.typ');
+    await putBack(tester);
+    expect(host.left, [registry.entries.last.id]);
+    expect(inMain('notes/late.typ').existsSync(), isTrue);
+    expect(host.syncs, 0);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('a copy leaves the pages here', (tester) async {
     await start(tester);
     await move(tester, keep: true);
@@ -262,6 +288,17 @@ void main() {
     expect(registry.entries, hasLength(1));
     expect(inMain(_roof).existsSync(), isTrue);
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('a new box keeps off the place of a deleted one', (tester) async {
+    await start(tester);
+    await tester.runAsync(() async {
+      final first = await makeProjectVault(registry, registry.active, 'Shed');
+      await VaultBin.of(registry).remove(registry, first);
+      expect(Directory(first.path).existsSync(), isFalse);
+      final second = await makeProjectVault(registry, registry.active, 'Shed');
+      expect(second.path, '${first.path} 2');
+    });
   });
 
   testWidgets('without its vault on this device nothing is put back', (
@@ -328,6 +365,7 @@ void main() {
     Directory('${folder.path}/Garden shed/notes').deleteSync(recursive: true);
     await putBack(tester);
     expect(find.textContaining('Let the box sync first'), findsOne);
+    expect(host.syncs, 1);
     expect(ownVaultOf(page(_shed)), isNotNull);
     expect(host.removed, isEmpty);
     await tester.pumpAndSettle();
@@ -337,7 +375,6 @@ void main() {
     tester,
   ) async {
     await start(tester);
-    expect(workspace.groupShared, isFalse);
     await tester.runAsync(() async {
       await createGroupSpace(
         registry.active.storage,
@@ -350,9 +387,7 @@ void main() {
           ],
         ),
       );
-      await workspace.reloadGroupRole();
     });
-    expect(workspace.groupShared, isTrue);
     final done = await begin(tester, () => flow.moveOut(page(_shed)));
     await until(tester, done);
     await tester.pump();

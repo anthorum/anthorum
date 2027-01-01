@@ -16,6 +16,7 @@ import '../live/live_setting.dart';
 import '../live/live_text.dart';
 import '../nextcloud_sync.dart';
 import '../sync_review.dart';
+import '../thing_delete.dart' show deletionHalfDone;
 import '../p2p/live_share.dart' show readLivePackage;
 import '../p2p/p2p_node.dart';
 import '../p2p/p2p_service.dart';
@@ -189,8 +190,10 @@ class P2pFlow extends HomeFlow<P2pHost> {
     final open = SyncWhen.instance.open;
     if (open == _syncOpen) return;
     _syncOpen = open;
+    final paused = vaultRegistry?.pausedVaults ?? const <String>{};
     for (final service in _p2pServices) {
       if (open) {
+        if (paused.contains(service.vaultId)) continue;
         unawaited(service.syncAll(patient: true, ask: true));
       } else if (SyncWhen.instance.holds(service.vaultId)) {
         service.liveDisconnect();
@@ -203,6 +206,8 @@ class P2pFlow extends HomeFlow<P2pHost> {
     final registry = vaultRegistry;
     final opened = workspace.vault;
     if (registry == null || opened == null) return;
+    // It would serve the missing files to a device that leads the sync.
+    if (deletionHalfDone(opened.storage)) return _stopP2pNow();
     final entry = registry.active;
     final current = p2pService;
     if (current != null &&
@@ -660,7 +665,16 @@ class P2pFlow extends HomeFlow<P2pHost> {
         why ??= failed;
       }
     }
-    return tried ? why : P2pNode.instance.unavailable ?? _noSync;
+    if (tried) return why;
+    final registry = vaultRegistry;
+    final boxes = [
+      for (final entry in registry?.entries ?? const <VaultEntry>[])
+        if (entry.peers.any((peer) => peer.nodeId == nodeId)) entry.id,
+    ];
+    if (boxes.isNotEmpty && boxes.every(registry!.pausedVaults.contains)) {
+      return 'Syncing of its boxes is paused';
+    }
+    return P2pNode.instance.unavailable ?? _noSync;
   }
 
   /// A pairing code works for 10 minutes, and the first sync follows it.
@@ -871,11 +885,13 @@ class P2pFlow extends HomeFlow<P2pHost> {
         await P2pService.forgetSecret(entry.id, nodeId);
         await P2pService.forgetSyncState(entry.storage, nodeId);
       }
+      _p2pClosedReviews[entry.id]?.remove(nodeId);
     }
     if (registry.pausedDevices.contains(nodeId)) {
       await registry.setDevicePaused(nodeId, false);
     }
     await registry.setDeviceTags(nodeId, const []);
+    await workspace.refreshSyncConflicts();
   }
 
   /// How often closed vaults sync with their devices. Slower on phones,
@@ -932,12 +948,20 @@ class P2pFlow extends HomeFlow<P2pHost> {
     _p2pClosedTimer?.cancel();
     _p2pClosedTimer = null;
     if (_p2pClosed.isEmpty) return;
-    _p2pClosedTimer = Timer.periodic(_closedSyncEvery, (_) {
-      for (final service in _p2pClosed.values.toList()) {
-        if (service.running) unawaited(service.syncAll(patient: true));
-      }
-    });
+    _p2pClosedTimer = Timer.periodic(
+      _closedSyncEvery,
+      (_) => _syncClosed(running: true),
+    );
+    _syncClosed();
+  }
+
+  /// A paused box has a service only while a new device is paired with it.
+  void _syncClosed({bool running = false}) {
+    final paused = vaultRegistry?.pausedVaults ?? const <String>{};
     for (final service in _p2pClosed.values.toList()) {
+      if (paused.contains(service.vaultId) || running && !service.running) {
+        continue;
+      }
       unawaited(service.syncAll(patient: true));
     }
   }
@@ -1043,6 +1067,7 @@ class P2pFlow extends HomeFlow<P2pHost> {
           source: source,
           received: result.downloadedContent,
           conflicts: result.conflicts,
+          stillWaits: (await waitingSyncReviews(storage)).isNotEmpty,
         ),
       );
       return !stopped();
@@ -1097,6 +1122,7 @@ class P2pFlow extends HomeFlow<P2pHost> {
   void _peerUnpaired(String nodeId, String name) {
     final registry = vaultRegistry;
     if (registry == null) return;
+    unawaited(workspace.refreshSyncConflicts());
     if (registry.entries.any(
       (entry) => entry.peers.any((peer) => peer.nodeId == nodeId),
     )) {

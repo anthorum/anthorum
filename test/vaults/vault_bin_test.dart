@@ -65,6 +65,17 @@ void main() {
     expect(VaultBin.of(registry).record.path, '${root.path}/deleted.json');
   });
 
+  test('a put back that was stopped half way lists the box again', () async {
+    final gone = await timed().remove(registry, trip);
+    // The app stopped after the folder was moved, before the box was listed.
+    Directory(gone!.to).renameSync(folder.path);
+
+    expect(await timed().purge(registry), 0);
+    expect(registry.entries.map((entry) => entry.id), contains('trip'));
+    expect(content('${folder.path}/notes/Plan.typ'), 'plan');
+    expect(await timed().list(), isEmpty);
+  });
+
   test('it is removed after 30 days and not a day sooner', () async {
     final gone = await timed().remove(registry, trip);
     now = now.add(const Duration(days: 29, hours: 23));

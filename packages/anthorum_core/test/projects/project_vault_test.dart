@@ -615,6 +615,16 @@ void main() {
         'schema': 1,
         'ids': ['plan', 'other'],
       });
+      await put(main, 'highlights/book.json', {
+        'schema': 1,
+        'seen': ['a', 'b'],
+      });
+      for (final book in ['book', 'new']) {
+        await put(own, 'highlights/$book.json', {
+          'schema': 1,
+          'seen': ['b', 'c'],
+        });
+      }
       await put(main, 'saved-searches.json', {
         'schema': 1,
         'searches': [
@@ -684,6 +694,12 @@ void main() {
         ]),
       );
       expect((await got('favorites.json') as Map)['ids'], ['other', 'plan']);
+      expect((await got('highlights/book.json') as Map)['seen'], [
+        'a',
+        'b',
+        'c',
+      ]);
+      expect((await got('highlights/new.json') as Map)['seen'], ['b', 'c']);
       expect((await got('saved-searches.json') as Map)['searches'], [
         {'name': 'Tiles', 'query': 'main'},
         {'name': 'Taps', 'query': 'tap'},
@@ -966,6 +982,10 @@ void main() {
     expect(await othersInVault(main), isTrue);
     await endGroupSpace(main, now: now);
     expect(await othersInVault(main), isFalse, reason: 'sharing has ended');
+    final ended = await main.readText(groupSpacePath);
+    await main.writeText(groupSpacePath, '{"schema": 1, "id"');
+    expect(await othersInVault(main), isTrue, reason: 'the list is damaged');
+    await main.writeText(groupSpacePath, ended);
     await move();
     expect(await main.exists('notes/plan.typ'), isFalse);
 

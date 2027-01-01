@@ -33,7 +33,7 @@ import '../p2p/p2p_node.dart';
 import '../sample_vault.dart';
 import '../scanner.dart';
 import '../task_scheduler.dart';
-import '../thing_delete.dart' show settleThings;
+import '../thing_delete.dart' show deletionHalfDone, settleThings;
 import '../vault.dart';
 import '../vault_bin.dart';
 import '../vault_registry.dart';
@@ -507,17 +507,21 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
           .catchError(_recordStart)
           .then((_) => home.syncClosedP2p())
           .catchError(_recordStart)
-          .then(
-            (_) => entry.shareSource != null
-                ? SyncWhen.instance.holds(entry.id)
-                      ? null
-                      : home.checkLiveShare(quiet: true)
-                : home.startP2p(),
-          ),
+          .then((_) async {
+            // Half a deletion is still here ([settleThings]).
+            if (vault case final here?
+                when NextcloudSync.isStopped(here.storage)) {
+              return;
+            }
+            if (entry.shareSource == null) return home.startP2p();
+            if (SyncWhen.instance.holds(entry.id)) return;
+            await home.checkLiveShare(quiet: true);
+          }),
     );
     unawaited(home.askKeepSyncingOnce());
     final opened = vault;
     groupVault = opened != null && await _isGroup(opened);
+    groupPacks = groupVault ? await _packsOf(opened!) : const [];
     final project = opened == null ? null : await _projectPage(opened);
     if (vault != opened) return;
     // A shared vault's journal is empty for who joined it, and so is the one
@@ -543,6 +547,20 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
 
   /// Several people edit the open vault, so one of them chooses where it opens.
   bool groupVault = false;
+
+  /// The packs installed into it: a mark on one of their pages does not count.
+  var groupPacks = const <String>[];
+
+  Future<List<String>> _packsOf(Vault opened) async {
+    try {
+      return [
+        for (final pack in await listInstalledModules(opened.storage)) pack.id,
+      ];
+    } catch (error, stack) {
+      unawaited(AppLog.instance?.record('list the extensions', error, stack));
+      return const [];
+    }
+  }
 
   Future<bool> _isGroup(Vault opened) async {
     try {
@@ -616,7 +634,10 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
 
   /// "Open this vault here" for [page]; null where nobody chooses.
   ListAction? firstPageItem(NoteRef? page) =>
-      page == null || !groupVault || workspace.noteIsExtension
+      page == null ||
+          !groupVault ||
+          workspace.noteIsExtension ||
+          ofPack(page, groupPacks)
       ? null
       : firstPageAction(page, () => unawaited(_markFirstPage(page)));
 
@@ -647,7 +668,15 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
     if (vault != opened) return;
     try {
       final back = await settleThings(opened);
-      if (back.isEmpty || vault != opened) return;
+      if (vault != opened) return;
+      if (context.mounted && NextcloudSync.isStopped(opened.storage)) {
+        showSnack(
+          context,
+          'Not everything that was being deleted could be written back. Sync '
+          'waits until it is. Make room, then open Anthorum again.',
+        );
+      }
+      if (back.isEmpty) return;
       await workspace.refreshIndex(updateStatus: false, always: true);
       workspace.queueCloudSync();
       if (!context.mounted) return;
@@ -1067,14 +1096,18 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
     return null;
   }
 
-  Future<void> forgetVault(VaultEntry entry) async {
-    final confirmed = await showConfirmDialog(
-      context,
-      title: 'Take this box off the list?',
-      message:
-          'The files of ${entry.name} stay as they are on this device, and you can add the box again later. Only its search index is deleted.',
-      confirmLabel: 'Take off',
-    );
+  /// Takes [entry] off the list; its files stay. [asked]: a question before
+  /// this one said so and got a yes.
+  Future<void> forgetVault(VaultEntry entry, {bool asked = false}) async {
+    final confirmed =
+        asked ||
+        await showConfirmDialog(
+          context,
+          title: 'Take this box off the list?',
+          message:
+              'The files of ${entry.name} stay as they are on this device, and you can add the box again later. Only its search index is deleted.',
+          confirmLabel: 'Take off',
+        );
     if (!confirmed || !mounted) return;
     final registry = vaultRegistry!;
     if (entry.id == registry.activeId &&
@@ -1191,7 +1224,10 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
         if (wasActive) workspace.startCloudPolling();
       }
     } finally {
-      NextcloudSync.allowAgain(storage);
+      // A box that stays with half a deletion in it stays stopped.
+      if (removed || !deletionHalfDone(storage)) {
+        NextcloudSync.allowAgain(storage);
+      }
     }
     return removed;
   }

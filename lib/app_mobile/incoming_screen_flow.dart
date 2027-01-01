@@ -434,8 +434,8 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
   List<String>? paths;
   int cursor = 0;
   bool more = false;
-  int audioOffset = 0;
-  int ocrOffset = 0;
+  int audioLimit = 20;
+  int ocrLimit = 20;
   List<Decision>? decisionSnapshot;
   Object? loadError;
   String? problem;
@@ -705,13 +705,13 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
           v.storage,
           workspace.mounts.map((mount) => mount.id),
           decisions,
-          offset: ocrOffset,
+          limit: ocrLimit,
           summary: home.actionableSidecars,
         ),
         loadAudioProposals(
           v.storage,
           decisions,
-          offset: audioOffset,
+          limit: audioLimit,
           summary: home.actionableSidecars,
         ),
         loadFillDrafts(
@@ -1341,10 +1341,10 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
             ],
           ),
         ),
-      if (audio.length == 20)
+      if (audio.length == audioLimit)
         TextButton(
           onPressed: () {
-            audioOffset += 20;
+            audioLimit += 20;
             unawaited(_load());
           },
           child: const Text('Show older audio'),
@@ -1409,10 +1409,10 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
             ],
           ),
         ),
-      if (rows.length == 20)
+      if (rows.length == ocrLimit)
         TextButton(
           onPressed: () {
-            ocrOffset += 20;
+            ocrLimit += 20;
             unawaited(_load());
           },
           child: const Text('Show older OCR'),

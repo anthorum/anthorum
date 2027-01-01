@@ -259,15 +259,19 @@ extension _WorkspaceNoteIo on WorkspaceController {
     }
   }
 
-  Future<bool> _queueNoteMutation(String path, Future<bool> Function() mutate) {
+  Future<bool> _queueNoteMutation(
+    String path,
+    Future<bool> Function() mutate, {
+    bool change = false,
+  }) {
     final previous = _noteMutations[path];
     final wait = previous == null
         ? Future<void>.value()
         : previous.then<void>((_) {}, onError: (_, _) {});
-    // The open page takes a change at once, as it takes typing: behind an
+    // The open page takes a [change] at once, as it takes typing: behind an
     // earlier one that a slow folder still writes, it would be nowhere when the
     // app ends. The writes keep their order ([_persistNote]).
-    final atOnce = previous != null && note == path;
+    final atOnce = change && previous != null && note == path;
     final operation = (atOnce ? Future<void>.value() : wait).then(
       (_) => mutate(),
     );
@@ -315,7 +319,10 @@ extension _WorkspaceNoteIo on WorkspaceController {
       final saved =
           await save(syncAfter: false) ||
           // Written, and the person typed on or changed another detail.
-          _lastSavedPath == path && _lastSavedSource == value;
+          // After a save without an answer an older text can still be on its way.
+          !saveUnanswered &&
+              _lastSavedPath == path &&
+              _lastSavedSource == value;
       if (!_owns(opened, generation)) return false;
       if (saved) _queueMutationRefresh();
       return saved;

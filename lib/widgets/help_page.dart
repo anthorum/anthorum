@@ -29,7 +29,7 @@ class _HelpPageState extends State<HelpPage> {
 
   @override
   Widget build(BuildContext context) {
-    final searching = _query.trim().isNotEmpty;
+    final searching = _query.trim().length >= 2; // findActions needs two
     final found = searching
         ? {for (final find in findActions(_query)) find.surface}
         : Surface.values.toSet();

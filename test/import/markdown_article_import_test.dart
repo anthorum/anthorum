@@ -209,6 +209,7 @@ Body
       '$page&utm_source=x&utm_medium=y',
       'https://example.org/a?gclid=1&id=1&fbclid=2',
       '$page&mc_cid=1&mc_eid=2&igshid=3#part',
+      '$page#:~:text=rain',
     ]) {
       expect(await found(page, other), MarkdownDuplicateKind.changed);
       expect(await found(other, page), MarkdownDuplicateKind.changed);
@@ -216,6 +217,8 @@ Body
     for (final other in [
       'https://example.org/a?id=2',
       '$page#/other',
+      '$page#id=7',
+      '$page#!other',
       '$page&ref=x',
     ]) {
       expect(await found(page, other), MarkdownDuplicateKind.newArticle);

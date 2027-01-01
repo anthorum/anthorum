@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/workspace_controller.dart';
@@ -10,10 +11,41 @@ import 'package:anthorum_core/anthorum_core.dart';
 
 import '../support/temp_dir.dart';
 
+/// Refuses to write the pages, as a folder without access does.
+class _Refuses extends LocalVaultStorage {
+  _Refuses(super.root);
+  var refuses = false;
+
+  @override
+  Future<void> writeBytes(String path, List<int> bytes) async {
+    if (refuses && path.startsWith('notes/')) {
+      throw FileSystemException('Refused', path);
+    }
+    await super.writeBytes(path, bytes);
+  }
+
+  @override
+  Future<void> writeText(String path, String text) async {
+    if (refuses && path.startsWith('notes/')) {
+      throw FileSystemException('Refused', path);
+    }
+    await super.writeText(path, text);
+  }
+}
+
+class _Log extends AppLog {
+  _Log() : super(File('unused'));
+  final lines = <String>[];
+
+  @override
+  Future<void> record(String source, Object error, StackTrace? stack) async =>
+      lines.add('$source: $error');
+}
+
 class _Fixture {
   _Fixture(this.root, this.storage, this.vault, this.controller);
   final Directory root;
-  final LocalVaultStorage storage;
+  final _Refuses storage;
   final Vault vault;
   final WorkspaceController controller;
   Future<void> close() async {
@@ -27,7 +59,7 @@ Future<_Fixture> _fixture(
   bool onDevice = false,
 }) async {
   final root = await Directory.systemTemp.createTemp('heal-tier1-');
-  final storage = LocalVaultStorage(root);
+  final storage = _Refuses(root);
   final vault = Vault.withStorage(storage);
   await vault.ensureCreated();
   for (final entry in notes.entries) {
@@ -394,6 +426,38 @@ void main() {
     expect(f.controller.source, endsWith('x kept y'));
   });
 
+  test('a repair that only the editor holds is not counted as made', () async {
+    final f = await _fixture({'notes/a.typ': 'x #tylog.ref-note("")[kept] y'});
+    addTearDown(f.close);
+    await _claim(f, 'mac-1');
+    f.controller.replaceNote(
+      'notes/a.typ',
+      await f.storage.readText('notes/a.typ'),
+    );
+    f.storage.refuses = true;
+    expect(await f.controller.healTier1IfDue(now: now, host: 'mac-1'), 0);
+    expect(f.controller.source, endsWith('x kept y'));
+    final run =
+        jsonDecode(await f.storage.readText('_system/heal/last-run.json'))
+            as Map;
+    expect(run['applied'], 0);
+    f.storage.refuses = false;
+    expect(await f.controller.save(syncAfter: false), isTrue);
+    expect(await f.storage.readText('notes/a.typ'), endsWith('x kept y'));
+  });
+
+  test('why a repair was not written is in the app log', () async {
+    final f = await _fixture({'notes/a.typ': 'x #tylog.ref-note("")[kept] y'});
+    addTearDown(f.close);
+    await _claim(f, 'mac-1');
+    final log = _Log(), before = AppLog.instance;
+    AppLog.instance = log;
+    addTearDown(() => AppLog.instance = before);
+    f.storage.refuses = true;
+    expect(await f.controller.healTier1IfDue(now: now, host: 'mac-1'), 0);
+    expect(log.lines.single, contains('repair a page: FileSystemException'));
+  });
+
   test(
     'refreshIndex does not start a healer task under flutter test',
     () async {
@@ -500,9 +564,9 @@ void main() {
     expect(await f.controller.healTier1IfDue(now: now, host: 'mac-1'), 0);
     expect(await f.storage.readText(page), endsWith('## Plan'));
     // `## Plan` doesn't compile either: with Typst that is a card of its own.
-    final card = (await f.controller.loadHealCards(now: now)).cards.singleWhere(
-      (c) => c.record.detector == 'markdown-heading',
-    );
+    final card = (await f.controller.loadHealCards(
+      now: now,
+    )).cards.singleWhere((c) => c.record.detector == 'markdown-heading');
     expect(await f.controller.acceptHealCard(card, now: now), HealOutcome.done);
     expect(await f.storage.readText(page), endsWith('== Plan'));
   });

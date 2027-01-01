@@ -44,6 +44,13 @@ void main() {
     await expectValidTypst(changed);
   });
 
+  test('the short page of a project in its own box is locked in a table', () {
+    String? lock(Map<String, Object?> properties) =>
+        noteLockReason(scanNote(path, note(properties)), const {});
+    expect(lock({'own_vault': 'shed-1'}), 'own-box');
+    expect(lock({'year': 2024}), isNull);
+  });
+
   test('writes a multi-select value as a list', () async {
     final changed = applyTypedProperty(
       note({'tags': ['a', 'b']}), path,

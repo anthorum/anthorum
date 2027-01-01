@@ -147,8 +147,7 @@ class VaultPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final group = facts.group, share = facts.share;
-    // Nobody else in it, never or no longer: the box is only mine.
-    final alone = facts.others.isEmpty;
+    final alone = facts.alone;
     final connected = {
       for (final peer in facts.entry.peers) groupDeviceId(peer.nodeId),
     };
@@ -183,7 +182,7 @@ class VaultPage extends StatelessWidget {
                 const AppTile(
                   icon: AppIcons.edit,
                   title: 'You can read this box',
-                  subtitle: 'What you change stays on this device',
+                  subtitle: 'You can’t change its pages',
                 ),
               if (share != null)
                 AppTile(
@@ -318,10 +317,10 @@ class VaultPage extends StatelessWidget {
                 ),
               if (actions.remove != null)
                 AppTile(
-                  icon: group != null && !_mine && facts.me != null
+                  icon: !alone && group != null && !_mine && facts.me != null
                       ? Icons.logout
                       : AppIcons.delete,
-                  title: group == null || facts.me == null
+                  title: alone || group == null || facts.me == null
                       ? 'Delete…'
                       : _mine
                       ? 'Delete for everyone…'

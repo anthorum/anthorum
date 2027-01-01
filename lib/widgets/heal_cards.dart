@@ -345,7 +345,9 @@ class _HealCardsPanelState extends State<HealCardsPanel> {
                       Text('After: ${first.after}'),
                     ],
                   ),
-                if (first.record.edits.isNotEmpty)
+                // A page that was made is not listed there.
+                if (first.record.edits.isNotEmpty &&
+                    first.record.detector != 'create-page')
                   Text(
                     'You can undo it later under Did by itself.',
                     style: text.bodySmall,

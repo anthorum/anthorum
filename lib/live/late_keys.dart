@@ -1,6 +1,7 @@
 // Feature: p2p_live
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart' hide LiveText;
 import 'package:flutter/widgets.dart' show TextEditingController;
 
@@ -35,6 +36,9 @@ class LateKeys extends TextInputFormatter {
   List<_Held> _held;
   DateTime? _putAt;
 
+  @visibleForTesting
+  int get heldTexts => _held.length;
+
   /// Call it just before the field takes what another person typed. Without
   /// that the keyboard's text is taken as it is.
   void othersTyped() {
@@ -58,15 +62,23 @@ class LateKeys extends TextInputFormatter {
     for (final held in _held) {
       held.since.add(edit);
     }
-    _held.add(_Held(_field.value));
-    _putAt = _clock();
+    final at = _putAt = _clock();
+    _held.add(_Held(_field.value)..at = at);
   }
 
   void _forgetOld() {
     final at = _putAt;
-    if (at == null || _clock().difference(at) <= window) return;
-    _held = [_held.last];
-    _putAt = null;
+    if (at == null) return;
+    final now = _clock();
+    if (now.difference(at) > window) {
+      _held = [_held.last];
+      _putAt = null;
+      return;
+    }
+    // A text is old once the next one had the time to reach the keyboard: else
+    // steady typing of another person keeps them all.
+    final next = _held.skip(1).takeWhile((h) => now.difference(h.at) > window);
+    _held.removeRange(0, next.length);
   }
 
   @override
@@ -133,7 +145,11 @@ class LateKeys extends TextInputFormatter {
       held.since.add(mine);
     }
     if (text != newValue.text) _held.add(_Held(value));
-    _putAt = _clock();
+    // The keyboard just sent from an older text: the others can still come.
+    final at = _putAt = _clock();
+    for (final held in _held) {
+      held.at = at;
+    }
     return value;
   }
 
@@ -192,6 +208,9 @@ class _Held {
 
   final String text;
   int caret;
+
+  /// When the field got it; set for every text that has one before it.
+  late DateTime at;
 
   /// What turned [text] into the text of the field.
   final List<_Edit> since;

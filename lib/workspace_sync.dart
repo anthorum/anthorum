@@ -561,6 +561,7 @@ extension _WorkspaceSync on WorkspaceController {
       if (kindsChanged) await reloadKindRegistry();
       if (mountsChanged) await reloadMounts();
       if (groupChanged) {
+        groupChanged = false;
         await reloadGroupRole();
         onGroupChanged?.call();
       }
@@ -738,6 +739,7 @@ extension _WorkspaceSync on WorkspaceController {
           vault: vaultName,
           received: result.downloadedContent,
           conflicts: result.conflicts,
+          stillWaits: reviews.isNotEmpty,
         ),
       );
       return true;
@@ -881,6 +883,10 @@ extension _WorkspaceSync on WorkspaceController {
         syncing = false;
         syncStage = null;
         notifyListeners();
+      }
+      // The list arrived before the sync failed, and does not come again.
+      if (groupChanged && _owns(opened, generation)) {
+        unawaited(_lookAtRole().then((_) => onGroupChanged?.call()));
       }
       lateNotice?.cancel();
       SyncActivity.instance.finished(

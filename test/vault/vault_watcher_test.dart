@@ -12,6 +12,7 @@ import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/vault_watcher.dart';
+import 'package:anthorum/widgets/recently_deleted_page.dart';
 import 'package:anthorum/workspace_controller.dart';
 
 import '../support/memory_vault.dart';
@@ -244,6 +245,15 @@ void main() {
       await controller.applyExternalChanges({path});
       expect(controller.source, 'edited elsewhere\n');
       expect(notified, greaterThan(0));
+    });
+
+    test('the open page takes the text a put back wrote into it', () async {
+      await open();
+      final path = controller.note!;
+      await File('${root.path}/$path').parent.create(recursive: true);
+      await File('${root.path}/$path').writeAsString('both texts\n');
+      await showThingBack(controller, [path]);
+      expect(controller.source, 'both texts\n');
     });
 
     group('the open page is deleted elsewhere:', () {

@@ -71,6 +71,9 @@ class BluetoothSync extends ChangeNotifier {
   /// Android 10 and 11 find no phones while location is off.
   bool get locationOff => _state['locationOff'] == true;
 
+  /// Something went wrong since the last link, such as calling out to phones.
+  bool get faulty => _state['fault'] != null;
+
   /// The open links by node id.
   Map<String, BluetoothLink> get links => {
     for (final link in _state['links'] as List<Object?>? ?? const [])
@@ -108,9 +111,9 @@ class BluetoothSync extends ChangeNotifier {
   /// Bluetooth on; what is still missing is said by the state.
   Future<void> choose(bool on) async {
     await _begin();
-    await _call('choose', on);
-    if (on) await _call('ask');
-    await _apply();
+    await _call('choose', on, true);
+    if (on) await _call('ask', null, true);
+    await _apply(told: true);
   }
 
   /// The device tunnel runs as [self] and lets in [peers].
@@ -128,14 +131,15 @@ class BluetoothSync extends ChangeNotifier {
     await _apply();
   }
 
-  Future<void> _apply() async {
+  /// With [told] the person waits for it and hears of a fault.
+  Future<void> _apply({bool told = false}) async {
     final self = _self;
     if (self != null && chosen && _peers.isNotEmpty) {
       _running = true;
-      await _call('run', {'self': self, 'peers': _peers});
+      await _call('run', {'self': self, 'peers': _peers}, told);
     } else if (_running) {
       _running = false;
-      await _call('stop');
+      await _call('stop', null, told);
     } else {
       await _call('state');
     }
@@ -147,7 +151,11 @@ class BluetoothSync extends ChangeNotifier {
   Future<bool> faster(String peerId) async =>
       await channel.invokeMethod<bool>('faster', peerId) ?? false;
 
-  Future<void> _call(String method, [Object? arguments]) async {
+  Future<void> _call(
+    String method, [
+    Object? arguments,
+    bool told = false,
+  ]) async {
     if (!_android) return;
     try {
       final state = await channel.invokeMapMethod<Object?, Object?>(
@@ -160,6 +168,7 @@ class BluetoothSync extends ChangeNotifier {
     } on MissingPluginException {
       // The background worker has no such channel, nor has a test.
     } on PlatformException catch (error, stack) {
+      if (told) rethrow;
       unawaited(AppLog.instance?.record('bluetooth $method', error, stack));
     }
   }

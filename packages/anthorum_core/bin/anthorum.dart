@@ -1248,7 +1248,10 @@ Future<int> _sessionLog(List<String> args) async {
     ]);
     final own = {
       for (final line in const LineSplitter().convert('${made.stdout}'))
-        if (RegExp('\x1f(commit|cherry-pick|rebase|revert)').hasMatch(line))
+        if (RegExp(
+          '\x1f(commit|cherry-pick|rebase(?!.*\\(start\\))|revert'
+          '|pull.* \\((pick|reword|squash|fixup)\\))',
+        ).hasMatch(line))
           line.split('\x1f').first,
     };
     final log = await Process.run('git', [
@@ -1505,7 +1508,8 @@ Future<int> _migrateMentions(List<String> args) async {
 
 /// Says first what became of the requests that nobody waited for (`--later`).
 Future<int?> _pageCommand(String command, List<String> args) async {
-  if (args.isNotEmpty) await tellRefusals(Directory(args.first).absolute);
+  final vault = args.where((arg) => !arg.startsWith('--')).firstOrNull;
+  if (vault != null) await tellRefusals(Directory(vault).absolute);
   return runPageCommand(command, args);
 }
 
@@ -2540,9 +2544,13 @@ Future<int> _projectMove(List<String> args) async {
           ? 'Copied ${moved.shared.length} files to ${own.path}'
           : 'Moved ${moved.moved.length} files to ${own.path}',
     );
-  } on ProjectNotMoved catch (error) {
-    // This run made the folder. It stays when it holds the only good copies.
-    if (error.lost.isEmpty) await own.delete(recursive: true);
+  } catch (error) {
+    // This run made the folder. It stays when it holds the only good copies,
+    // which can be after its marker is written.
+    final safe = error is ProjectNotMoved
+        ? error.lost.isEmpty
+        : !await target.exists(projectVaultMarkerPath);
+    if (safe) await own.delete(recursive: true);
     rethrow;
   }
   return 0;

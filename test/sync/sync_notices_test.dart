@@ -70,6 +70,9 @@ void main() {
           notices.noticeFor(vaultId: 'a', vault: 'Archive', waits: true);
       expect(waits()!.title, 'Archive: a big sync waits for you');
       expect(waits(), isNull);
+      // Another device synced; the list still waits.
+      notices.noticeFor(vaultId: 'a', vault: 'Archive', stillWaits: true);
+      expect(waits(), isNull);
       notices.noticeFor(vaultId: 'a', vault: 'Archive');
       expect(waits(), isNotNull);
     });

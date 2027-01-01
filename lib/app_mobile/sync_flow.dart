@@ -134,15 +134,9 @@ class SyncFlow extends HomeFlow<SyncHost> {
         return null;
       });
 
-  void _sayPutBack(bool back) {
-    showSnack(
-      context,
-      back
-          ? 'The other copy is back'
-          : 'The page changed since, so it was left as it is. '
-                'The other copy is in Older versions.',
-    );
-    if (back) queueCloudSync();
+  void _sayPutBack(PutBack back) {
+    showSnack(context, back.said);
+    if (back == PutBack.done) queueCloudSync();
   }
 
   Future<void> syncNow({String trigger = 'manual', bool prompt = true}) async {

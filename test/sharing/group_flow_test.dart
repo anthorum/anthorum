@@ -26,7 +26,9 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/flow_host.dart';
 import '../support/main_places.dart';
+import '../support/memory_vault.dart';
 import '../support/settle.dart';
 import '../support/temp_dir.dart';
 
@@ -90,6 +92,25 @@ class _GroupHost implements GroupHost {
   final VaultRegistry vaultRegistry;
   @override
   bool get dirty => false;
+  @override
+  bool get mounted => context.mounted;
+  @override
+  Future<List<String>> tellPeers(DateTime at, [String? vaultId]) async => [];
+
+  /// The boxes that were deleted, and those taken off the list.
+  final removed = <String>[], forgotten = <String>[];
+
+  @override
+  Future<void> removeVault(
+    VaultEntry entry, {
+    Future<void> Function()? onBack,
+  }) async => removed.add(entry.id);
+  @override
+  Future<void> forgetVault(VaultEntry entry, {bool asked = false}) async {
+    // The dialog was the question: no second one.
+    if (asked) forgotten.add(entry.id);
+  }
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -181,6 +202,81 @@ void main() {
     await tester.pumpAndSettle();
     await notice;
   });
+
+  for (final kind in ['android-tree', 'app-local']) {
+    testWidgets('leaving a box in a $kind folder keeps its files', (
+      tester,
+    ) async {
+      final inFolder = kind == 'android-tree';
+      final storage = _Memory();
+      const space = GroupSpace(
+        id: 'reading',
+        name: 'Reading group',
+        members: [
+          GroupMember(id: 'oskar', name: 'Oskar'),
+          GroupMember(id: 'ines', name: 'Ines'),
+        ],
+      );
+      await createGroupSpace(storage, space);
+      await writeGroupMe(storage, 'ines');
+      final workspace = StillWorkspace(MemoryVault())
+        ..vault = Vault.withStorage(storage)
+        ..entry = VaultEntry(
+          id: 'reading',
+          name: 'Reading group',
+          path: 'content://tree/reading',
+          storageKind: kind,
+        );
+      addTearDown(workspace.dispose);
+      await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+      final host = _GroupHost(
+        tester.element(find.byType(Scaffold)),
+        workspace,
+        VaultRegistry(File('unused.json'), [workspace.entry!], 'reading'),
+      );
+      final flow = GroupFlow(host);
+      void says() {
+        expect(
+          find.textContaining('stay in their folder'),
+          inFolder ? findsOneWidget : findsNothing,
+        );
+      }
+
+      final ending = flow.end(space, 'ines');
+      await tester.pumpAndSettle();
+      says();
+      expect(
+        find.textContaining('Recently deleted'),
+        inFolder ? findsNothing : findsOneWidget,
+      );
+      await tester.tap(find.text('Leave'));
+      await tester.pumpAndSettle();
+      await ending;
+      expect(host.forgotten, inFolder ? ['reading'] : isEmpty);
+      expect(host.removed, inFolder ? isEmpty : ['reading']);
+
+      // Opened again after that: the same when it is removed then.
+      final notice = GroupFlow(host).lookGroupEnded();
+      await tester.pumpAndSettle();
+      expect(find.text('You left “Reading group”'), findsOneWidget);
+      says();
+      expect(find.text('Join again'), findsOneWidget);
+      await tester.tap(find.text('Remove from this device'));
+      await tester.pumpAndSettle();
+      await notice;
+      expect(host.forgotten, hasLength(inFolder ? 2 : 0));
+      expect(host.removed, hasLength(inFolder ? 0 : 2));
+
+      // Keep it leaves everything, also that this person left.
+      final kept = GroupFlow(host).lookGroupEnded();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Keep it'));
+      await tester.pumpAndSettle();
+      await kept;
+      expect((await readGroupSpace(storage))!.member('ines')!.left, isTrue);
+      expect([...host.forgotten, ...host.removed], hasLength(2));
+    });
+  }
 
   testWidgets('a file of changes tells who may edit and that it ended', (
     tester,

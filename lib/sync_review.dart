@@ -156,9 +156,22 @@ Future<List<SyncReview>> waitingSyncReviews(VaultStorage storage) async => [
       review,
 ];
 
-/// Writes [review] in place of the one for the same remote.
-Future<void> saveSyncReview(VaultStorage storage, SyncReview review) =>
-    _change(storage, review.remote, (_) => review);
+/// Writes [review] in place of the one for the same remote. False when that
+/// one is the same list and the person has answered it meanwhile: it stays.
+Future<bool> saveSyncReview(VaultStorage storage, SyncReview review) async {
+  var waits = true;
+  await _change(storage, review.remote, (now) {
+    waits = now?.answer == null || !_sameItems(now!, review);
+    return waits ? review : now;
+  });
+  return waits;
+}
+
+bool _sameItems(SyncReview a, SyncReview b) {
+  final keys = {for (final item in b.items) item.key};
+  return a.items.length == b.items.length &&
+      a.items.every((item) => keys.contains(item.key));
+}
 
 /// Forgets the list for [remote].
 Future<void> dropSyncReview(VaultStorage storage, String? remote) =>
@@ -173,11 +186,7 @@ Future<bool> answerSyncReview(
 ) async {
   var same = false;
   await _change(storage, seen.remote, (now) {
-    final keys = {for (final item in seen.items) item.key};
-    same =
-        now != null &&
-        now.items.length == seen.items.length &&
-        now.items.every((item) => keys.contains(item.key));
+    same = now != null && _sameItems(now, seen);
     if (!same) return now;
     return SyncReview(
       remote: now!.remote,

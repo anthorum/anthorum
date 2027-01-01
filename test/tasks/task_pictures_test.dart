@@ -215,6 +215,32 @@ void main() {
     expect(sent.first, sent.last);
   });
 
+  testWidgets('a later removal does not save one that failed', (tester) async {
+    final first = Completer<bool>();
+    final sent = <List<String>>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TaskPicturesPage(
+          title: 'Hub',
+          pictures: const ['a.png', 'b.png', 'c.png'],
+          read: (_) async => null,
+          onChanged: (pictures) {
+            sent.add(pictures);
+            return sent.length > 1 ? Future.value(true) : first.future;
+          },
+        ),
+      ),
+    );
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.byTooltip('Remove picture'));
+      await tester.pump();
+    }
+    first.complete(false);
+    await tester.pumpAndSettle();
+    expect(sent, hasLength(1));
+    expect(find.text('1 of 3'), findsOneWidget);
+  });
+
   testWidgets('two removals that both fail show all pictures again', (
     tester,
   ) async {

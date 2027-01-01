@@ -242,8 +242,8 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
       if (opened == null) return false;
       if (file.isPdf) {
         await _keepPdf(opened, file);
-      } else if (!await _keepBook(opened, file)) {
-        return false;
+      } else {
+        await _keepBook(opened, file);
       }
       queueCloudSync();
       return true;
@@ -264,7 +264,9 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
           'assets/books/${file.stem}${number == 1 ? '' : ' ($number)'}.pdf',
       file.bytes,
     );
+    _stillIn(opened);
     await workspace.refreshIndex(updateStatus: false, always: true);
+    _stillIn(opened);
     final existing = paperPagesForPdf(index!, path);
     if (existing.isNotEmpty) return existing.first.path;
     final page = await createPaperPage(workspace, opened, path);
@@ -272,19 +274,29 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
     return page;
   }
 
-  /// The e-book's file on a page of its own, not turned into pages. False when
-  /// another vault was opened while the book was read.
-  Future<bool> _keepBook(Vault opened, OutsideFile file) async {
+  /// The index and the pages are those of the vault open now: stops when that
+  /// is not [opened] any more.
+  void _stillIn(Vault opened) {
+    if (vault != opened) {
+      throw const BookProblem('Not kept: another box was opened meanwhile.');
+    }
+  }
+
+  /// The e-book's file on a page of its own, not turned into pages.
+  Future<void> _keepBook(Vault opened, OutsideFile file) async {
     final pages = await _readBook(file.bytes, file.name);
-    if (vault != opened) return false;
+    _stillIn(opened);
     final original = await writeFreeAsset(
       opened.storage,
       (number) => numberedPath(pages.originalPath(file.extension), number),
       file.bytes,
     );
+    _stillIn(opened);
     await workspace.refreshIndex(updateStatus: false, always: true);
+    _stillIn(opened);
     final book = HighlightedBook(pages.source.title, pages.source.author);
     final (pages: kept, page: found) = await _pageFor(opened, pages);
+    _stillIn(opened);
     var page = found?.path;
     if (page == null) {
       page = await home.newBookPage(
@@ -292,6 +304,8 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
         book,
         keptBookSource(kept, null, original),
       );
+      // The page is there; only the index of the other vault has no use for it.
+      if (vault != opened) return;
       await workspace.persistCreatedNote(page);
       workspace.recentNotePaths[kept.id] = page;
     } else if (!await workspace.mutateNote(
@@ -301,7 +315,6 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
       throw StateError('${book.title} could not be saved');
     }
     await workspace.refreshIndex(updateStatus: false, always: true);
-    return true;
   }
 
   /// Whether it is kept; null when the person said no to the pages.

@@ -13,6 +13,7 @@ import '../date_format.dart';
 import 'app_search_field.dart';
 import 'field_type_icons.dart';
 import 'property_pill.dart';
+import 'snack.dart';
 
 // No frame: design-system component (lib/ds), opens a picker dialog
 /// A typed editor row for displaying and editing one table property.
@@ -428,7 +429,16 @@ class _PropertyFieldState extends State<PropertyField> {
   }
 
   void _onFocusChange() {
-    if (!_focus.hasFocus && _editing) _commitText();
+    if (_focus.hasFocus || !_editing) return;
+    // Emptied to paste something from another app: only leaving the field here
+    // takes the value away.
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (_controller.text.trim().isEmpty &&
+        state != null &&
+        state != AppLifecycleState.resumed) {
+      return;
+    }
+    _commitText();
   }
 
   void _change(String value) {
@@ -482,7 +492,13 @@ class _PropertyFieldState extends State<PropertyField> {
     if (!mounted || picked == null || !_editable) return;
     final values = [..._values];
     // A sync can have put another date in this place meanwhile.
-    if (index >= values.length || values[index] != before) return;
+    if (index >= values.length || values[index] != before) {
+      showSnack(
+        context,
+        'The value changed meanwhile, so your date was not saved.',
+      );
+      return;
+    }
     values[index] = picked;
     _change(joinMultiSelect(values));
   }

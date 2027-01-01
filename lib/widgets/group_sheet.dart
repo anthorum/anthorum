@@ -139,31 +139,38 @@ class GroupEndDialog extends StatelessWidget {
   });
 
   /// Before [space] ends: this person leaves, or [forEveryone] deletes it.
-  /// Without a [connected] device there is nobody the app can tell.
+  /// Without a [connected] device there is nobody the app can tell. With
+  /// [filesStay] the copy cannot go to Recently deleted: it leaves the list and
+  /// its files stay in the person's folder.
   factory GroupEndDialog.before(
     GroupSpace space, {
     required bool forEveryone,
     bool connected = true,
-  }) => forEveryone
-      ? GroupEndDialog(
-          title: 'Delete “${space.name}” for everyone?',
-          text: connected
-              ? 'The others are told that it has ended and can remove their '
-                    'copy. Yours stays in Recently deleted for 30 days.'
-              : 'No other device is connected, so tell the others yourself: '
-                    'they keep their copy. Yours stays in Recently deleted '
-                    'for 30 days.',
-          remove: 'Delete for everyone',
-        )
-      : GroupEndDialog(
-          title: 'Leave “${space.name}”?',
-          text: connected
-              ? 'The others see that you left and keep the box. Your copy '
-                    'stays in Recently deleted for 30 days.'
-              : 'No other device is connected, so tell the others yourself. '
-                    'Your copy stays in Recently deleted for 30 days.',
-          remove: 'Leave',
-        );
+    bool filesStay = false,
+  }) {
+    final copy = filesStay
+        ? 'leaves the list on this device; the files stay in their folder.'
+        : 'stays in Recently deleted for 30 days.';
+    return forEveryone
+        ? GroupEndDialog(
+            title: 'Delete “${space.name}” for everyone?',
+            text: connected
+                ? 'The others are told that it has ended and can remove their '
+                      'copy. Yours $copy'
+                : 'No other device is connected, so tell the others yourself: '
+                      'they keep their copy. Yours $copy',
+            remove: 'Delete for everyone',
+          )
+        : GroupEndDialog(
+            title: 'Leave “${space.name}”?',
+            text: connected
+                ? 'The others see that you left and keep the box. Your copy '
+                      '$copy'
+                : 'No other device is connected, so tell the others yourself. '
+                      'Your copy $copy',
+            remove: 'Leave',
+          );
+  }
 
   /// When [space] is opened after it ended or after [me] left. [waiting] names
   /// the devices that have not heard yet that the owner ended it.
@@ -171,11 +178,15 @@ class GroupEndDialog extends StatelessWidget {
     GroupSpace space, {
     required String? me,
     List<String> waiting = const [],
+    bool filesStay = false,
   }) {
+    final removing = filesStay
+        ? ' Removing takes it off the list; the files stay in their folder.'
+        : '';
     if (!space.ended) {
       return GroupEndDialog(
         title: 'You left “${space.name}”',
-        text: 'Changes the others make may not reach you.',
+        text: 'Changes the others make may not reach you.$removing',
         remove: 'Remove from this device',
         joinAgain: true,
       );
@@ -183,14 +194,16 @@ class GroupEndDialog extends StatelessWidget {
     final owner = space.member(space.ownerId ?? '');
     return GroupEndDialog(
       title: '“${space.name}” has ended',
-      text: owner?.id != me
-          ? '${owner?.name ?? 'Its owner'} deleted it for everyone. You can '
-                'keep your copy or remove it.'
-          : waiting.isEmpty
-          ? 'Everyone has heard it. You can remove your copy.'
-          : 'You deleted it for everyone. ${waiting.join(' and ')} '
-                '${waiting.length == 1 ? 'has' : 'have'} not heard it yet: '
-                'keep your copy until then.',
+      text:
+          (owner?.id != me
+              ? '${owner?.name ?? 'Its owner'} deleted it for everyone. You '
+                    'can keep your copy or remove it.'
+              : waiting.isEmpty
+              ? 'Everyone has heard it. You can remove your copy.'
+              : 'You deleted it for everyone. ${waiting.join(' and ')} '
+                    '${waiting.length == 1 ? 'has' : 'have'} not heard it yet: '
+                    'keep your copy until then.') +
+          removing,
       remove: 'Remove from this device',
     );
   }
@@ -201,13 +214,22 @@ class GroupEndDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: Text(title),
-    content: SingleChildScrollView(child: Text(text)),
-    actions: [
-      TextButton(
-        onPressed: () =>
-            Navigator.pop(context, joinAgain ? GroupEndAnswer.joinAgain : null),
-        child: Text(joinAgain ? 'Join again' : keep),
+    content: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(text),
+          if (joinAgain)
+            TextButton(
+              onPressed: () => Navigator.pop(context, GroupEndAnswer.joinAgain),
+              child: const Text('Join again'),
+            ),
+        ],
       ),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(keep)),
       FilledButton(
         onPressed: () => Navigator.pop(context, GroupEndAnswer.remove),
         child: Text(remove),

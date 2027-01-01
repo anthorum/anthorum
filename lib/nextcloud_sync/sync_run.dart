@@ -50,6 +50,7 @@ class _SyncRun {
 
   /// By path, the server versions this run replaced or took over.
   final _replaced = <String, Set<String?>>{};
+  var _stepsTail = Future<void>.value();
 
   /// By path, the text that went to or came from a paired device in this run.
   final _shared = <String, String>{};
@@ -441,6 +442,7 @@ class _SyncRun {
         loadedState.folders[''],
       );
     }
+    await saveSteps();
     if (cursorsDirty) {
       await sync._saveSyncState(
         vault,
@@ -449,7 +451,6 @@ class _SyncRun {
         folders: loadedState.folders,
       );
     }
-    await saveSteps();
     event('completed', {
       ...profile(),
       'uploaded': up,
@@ -1142,12 +1143,23 @@ class _SyncRun {
     ]);
   }
 
-  Future<void> saveSteps() async {
-    await leaveServerVersions(vault.storage, _shared);
+  /// Done once every step noted so far is on disk, also one that another
+  /// transfer is writing.
+  Future<void> saveSteps() {
+    final write = _stepsTail.then((_) => _writeSteps());
+    _stepsTail = write.catchError((_) {});
+    return write;
+  }
+
+  Future<void> _writeSteps() async {
+    // Taken before the first wait: other files go on meanwhile.
+    final shared = Map.of(_shared), replaced = Map.of(_replaced);
     _shared.clear();
-    if (_replaced.isEmpty) return;
+    _replaced.clear();
+    await leaveServerVersions(vault.storage, shared);
+    if (replaced.isEmpty) return;
     final rows = <ServerStep>[];
-    for (final MapEntry(key: path, value: from) in _replaced.entries) {
+    for (final MapEntry(key: path, value: from) in replaced.entries) {
       final to = NextcloudSync._normEtag(syncState[path]?.remoteEtag);
       rows.add((
         path: path,
@@ -1162,7 +1174,6 @@ class _SyncRun {
       ));
     }
     await addServerSteps(vault.storage, rows);
-    _replaced.clear();
   }
 
   /// Time-based, not every-N-files. A checkpoint re-encodes *every*
@@ -1183,6 +1194,8 @@ class _SyncRun {
         DateTime.now().difference(lastCheckpoint) >=
             NextcloudSync.checkpointInterval) {
       final snapshot = Map<String, SyncCursor>.of(syncState);
+      // First: the app can be closed between the two.
+      await saveSteps();
       final write = checkpointTail.then(
         (_) => sync._saveSyncState(vault, snapshot, rootEtag: freshRootEtag),
       );
@@ -1209,6 +1222,7 @@ class _SyncRun {
       freshFolders = null;
       vault.lastFullSyncScan = null;
     }
+    await saveSteps();
     // Folder skips are safe only after every listed file has a cursor.
     // Partial checkpoints deliberately omit folders so a retry re-lists.
     await sync._saveSyncState(
@@ -1217,7 +1231,6 @@ class _SyncRun {
       rootEtag: freshRootEtag,
       folders: freshFolders,
     );
-    await saveSteps();
     // Before the list goes, which has them too.
     await forgetPutBack();
     if (deletionsSeen) {

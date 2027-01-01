@@ -97,6 +97,26 @@ void main() {
     }
   }
 
+  // iOS hands on a file it could not copy, for this message.
+  testWidgets('an opened file that cannot be read is told', (tester) async {
+    final folder = Directory.systemTemp.createTempSync('outside');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final home = await mountToday(tester, const Size(400, 900));
+    home.workspace.enabledExtensions.value = <String>{};
+    home.vaultRegistry = VaultRegistry(File('${folder.path}/vaults.json'), [
+      const VaultEntry(id: 'mine', name: 'My notes', path: '/nowhere'),
+    ], 'mine');
+    OpenRequests.instance.add(['${folder.path}/gone.pdf']);
+    for (var i = 0; i < 300 && find.byType(SnackBar).evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.textContaining('open the file'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   // The phone keeps the share until it has an answer, so that it is there
   // again when Android closes the app over the reader.
   for (final end in [

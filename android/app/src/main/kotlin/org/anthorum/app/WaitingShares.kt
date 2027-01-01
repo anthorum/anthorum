@@ -52,8 +52,25 @@ class WaitingShares(private val file: () -> File) {
 
     val size get() = unsaved.size + queue.size + if (inHand == null) 0 else 1
 
+    private var closed = false
+    private var lateFile: (() -> File)? = null
+
+    /**
+     * The activity is gone, and a newer one may have taken [file] over: it is
+     * not written again. A share whose copy ends after this goes into a file of
+     * its own from [late], or nowhere when Android gives the share again (null).
+     */
+    fun close(late: (() -> File)?) {
+        closed = true
+        lateFile = late
+    }
+
     /** [copy]: what [copyStarted] gave for the share of which this is file [part]. */
     fun add(share: Map<String, String>, copy: Any? = null, part: Int = 0) {
+        if (closed) {
+            lateFile?.let { WaitingShares(it).add(share) }
+            return
+        }
         queue.add(share)
         // A recording is an intent of its own.
         if (share["action"] != null) newest.clear() else if (copy === copying) newest.add(share)
@@ -94,6 +111,7 @@ class WaitingShares(private val file: () -> File) {
 
     /** Whole or not at all: what an earlier time left stays until then. */
     private fun write(text: String = text()): Boolean {
+        if (closed) return false
         try {
             val target = file()
             target.parentFile?.mkdirs()

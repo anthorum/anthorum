@@ -179,6 +179,33 @@ void main() {
     }
   });
 
+  test('steady typing of another person keeps only the texts of the last '
+      'seconds', () {
+    final field = TextEditingController(text: 'boots');
+    addTearDown(field.dispose);
+    var now = DateTime(2027);
+    final keys = LateKeys(field, now: () => now);
+    for (var i = 0; i < 100; i++) {
+      now = now.add(const Duration(milliseconds: 500));
+      keys.othersTyped();
+      field.text = 'a${field.text}';
+    }
+    expect(keys.heldTexts, lessThan(8));
+    // The text before the last one was here until just now: a key on it counts.
+    final before = field.text;
+    now = now.add(const Duration(milliseconds: 1900));
+    keys.othersTyped();
+    field.text = 'a$before';
+    final value = keys.formatEditUpdate(
+      field.value,
+      TextEditingValue(
+        text: '$before!',
+        selection: TextSelection.collapsed(offset: before.length + 1),
+      ),
+    );
+    expect(value.text, 'a$before!');
+  });
+
   // A key pressed on 'boots' arrives after the other person's 'a torch and '.
   const late = TextEditingValue(
     text: 'boots!',

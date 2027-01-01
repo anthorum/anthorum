@@ -28,6 +28,11 @@ abstract interface class ProjectVaultHost implements HomeHost {
     bool quiet,
   });
 
+  /// Stops the sync of a vault that is not open, and waits for what is still
+  /// arriving; [syncClosedP2p] starts it again.
+  Future<void> leaveClosedVault(String id);
+  Future<void> syncClosedP2p();
+
   /// Moves the editor off [pages]; false when the open one was not saved.
   Future<bool> leavePages(Set<String> pages);
 
@@ -192,6 +197,7 @@ class ProjectVaultFlow extends HomeFlow<ProjectVaultHost> {
     final id = ownVaultOf(stub);
     if (opened == null || registry == null || id == null) return;
     final messenger = ScaffoldMessenger.of(context);
+    var stopped = false;
     try {
       final entry = await findProjectVault(registry, id);
       if (!context.mounted || vault != opened) return;
@@ -221,24 +227,27 @@ class ProjectVaultFlow extends HomeFlow<ProjectVaultHost> {
       );
       if (!yes || !context.mounted || vault != opened) return;
       if (!await home.leavePages({stub.path}) || !context.mounted) return;
-      await withProgress(
-        context,
-        'Putting it back',
-        (progress) => putProjectBack(
+      await withProgress(context, 'Putting it back', (progress) async {
+        // A file that arrives after the files are listed would only be in
+        // the vault that goes to the bin.
+        stopped = true;
+        await home.leaveClosedVault(entry.id);
+        await putProjectBack(
           main: opened.storage,
           from: entry.storage,
           id: id,
           device: registry.deviceId,
           onProgress: (done, total) =>
               progress.say('$done of $total', done: done / total),
-        ),
-      );
+        );
+      });
       if (vault == opened) {
         await workspace.reloadMounts();
         await workspace.reloadKindRegistry();
         workspace.queueCloudSync();
         await openPath(stub.path);
       }
+      stopped = false;
       final gone = await home.removeVault(entry, quiet: true);
       if (!context.mounted) return;
       showSnack(
@@ -254,6 +263,8 @@ class ProjectVaultFlow extends HomeFlow<ProjectVaultHost> {
       if (context.mounted) showSnack(context, notHere.toString());
     } catch (error, stack) {
       showError(messenger, 'put ${stub.title} back', error, stack: stack);
+    } finally {
+      if (stopped) unawaited(home.syncClosedP2p());
     }
   }
 

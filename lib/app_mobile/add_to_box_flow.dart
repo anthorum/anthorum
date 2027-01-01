@@ -44,6 +44,33 @@ abstract interface class AddToBoxHost implements HomeHost {
   );
 }
 
+/// Each person of [found], the members of several boxes, once. The id is made
+/// from the name, so two people can have the same one: entries are one person
+/// only when they share a device or one of them names none.
+List<GroupMember> onePerPerson(Iterable<GroupMember> found) {
+  final people = <GroupMember>[];
+  for (final person in found) {
+    final same = people.where(
+      (p) =>
+          p.id == person.id &&
+          (p.devices.isEmpty ||
+              person.devices.isEmpty ||
+              p.devices.keys.any(person.devices.containsKey)),
+    );
+    // Without a device it could be any of them.
+    final one = person.devices.isEmpty ? same.take(1).toList() : same.toList();
+    if (one.isEmpty) {
+      people.add(person);
+      continue;
+    }
+    people[people.indexOf(one.first)] = person.copyWith(
+      devices: {for (final p in one) ...p.devices, ...person.devices},
+    );
+    one.skip(1).forEach(people.remove);
+  }
+  return people;
+}
+
 /// A box that is shared now, and who this person is in it.
 typedef _Shared = ({VaultStorage storage, GroupSpace space, String me});
 
@@ -91,39 +118,37 @@ class AddToBoxFlow extends HomeFlow<AddToBoxHost> {
         device.links.any((link) => link.kind == DeviceLinkKind.sync) &&
         !device.links.any((link) => link.vaultId == entry.id);
 
-    // Who is in another box of mine and not in this one. By the person's id:
-    // two people with one name stay two, each with their own devices.
+    // Who is in another box of mine and not in this one.
     final here = {for (final p in box.others) p.id};
-    final known = <String, (GroupMember, Map<String, String>)>{};
-    for (final other in facts) {
-      for (final person in other.others) {
-        if (here.contains(person.id)) continue;
-        final before = known[person.id]?.$2 ?? const <String, String>{};
-        known[person.id] = (person, {...before, ...person.devices});
-      }
-    }
+    final known = onePerPerson([
+      for (final other in facts)
+        for (final person in other.others)
+          if (!here.contains(person.id)) person,
+    ]);
     return AddChoices(
       name: entry.name,
       where: box.line(word),
       keeper: shown.keeper,
       fromShare: shown.sharedFrom != null,
-      roles: box.group == null || box.group!.ownerId == box.me,
+      roles:
+          box.group == null ||
+          box.group!.ownerId == box.me && box.group!.rolesOn,
       devices: [
         for (final device in data.devices)
           if (device.owner == null && canGive(device)) device,
       ],
       people: [
-        for (final (person, devices) in known.values)
+        for (final person in known)
           KnownPerson(
             member: GroupMember(
               id: person.id,
               name: person.name,
               knowsRoles: true,
-              devices: devices,
+              devices: person.devices,
             ),
             nodeIds: [
               for (final device in data.devices)
-                if (devices.containsKey(groupDeviceId(device.nodeId)) &&
+                if (person.devices.containsKey(groupDeviceId(device.nodeId)) &&
                     canGive(device))
                   device.nodeId,
             ],
@@ -186,6 +211,10 @@ class AddToBoxFlow extends HomeFlow<AddToBoxHost> {
     return me == null ? null : (storage: storage, space: space, me: me);
   }
 
+  /// The place of [id] on the list of [box]: someone with my own name is still
+  /// another person.
+  static String _placeOf(String id, _Shared box) => id == box.me ? '$id-2' : id;
+
   /// Puts [person] on the list of the box, to edit or only read.
   Future<void> _list(
     VaultEntry entry,
@@ -193,15 +222,12 @@ class AddToBoxFlow extends HomeFlow<AddToBoxHost> {
     GroupMember person,
     GroupRole role,
   ) async {
-    // Someone with my own name is still another person.
-    final member = person.id != box.me
-        ? person
-        : GroupMember(
-            id: '${person.id}-2',
-            name: person.name,
-            knowsRoles: true,
-            devices: person.devices,
-          );
+    final member = GroupMember(
+      id: _placeOf(person.id, box),
+      name: person.name,
+      knowsRoles: true,
+      devices: person.devices,
+    );
     try {
       await joinMembers(box.storage, member);
     } finally {
@@ -253,10 +279,22 @@ class AddToBoxFlow extends HomeFlow<AddToBoxHost> {
     if (role == GroupRole.read && box.space.ownerId == box.me) {
       final name = await home.askText('Their name');
       if (name == null || name.isEmpty) return;
+      final id = groupMemberId(name);
+      final taken = box.space.member(_placeOf(id, box));
+      if (taken != null && !taken.left) {
+        if (context.mounted) {
+          showSnack(
+            context,
+            '${taken.name} is in this box already. Use another name for '
+            'someone new.',
+          );
+        }
+        return;
+      }
       await _list(
         entry,
         box,
-        GroupMember(id: groupMemberId(name), name: name, knowsRoles: true),
+        GroupMember(id: id, name: name, knowsRoles: true),
         role,
       );
     }

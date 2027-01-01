@@ -66,6 +66,11 @@ class AppLog {
 
   Future<void> record(String source, Object error, StackTrace? stack) {
     tell(source, error, stack);
+    return write(source, error, stack);
+  }
+
+  /// Like [record], for a failure that [listener] has heard of already.
+  Future<void> write(String source, Object error, StackTrace? stack) {
     final line = jsonEncode({
       'at': DateTime.now().toIso8601String(),
       'source': withoutAddresses(source),

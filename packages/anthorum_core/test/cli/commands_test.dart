@@ -136,6 +136,18 @@ void main() {
     expect(twice.exitCode, isNot(0));
   });
 
+  test('project-move leaves no folder when it can not read', () async {
+    final own = '${temp.path}/Unread';
+    await note('notes/garden.typ', 'garden', 'Beds.');
+    final mounts = File('$vault/_system/settings/mounts.json');
+    await mounts.parent.create(recursive: true);
+    await mounts.writeAsString('{');
+    addTearDown(mounts.delete);
+    final run = await cli(['project-move', vault, 'garden', own, '--write']);
+    expect(run.exitCode, isNot(0));
+    expect(Directory(own).existsSync(), isFalse, reason: '${run.stderr}');
+  });
+
   test('review and group files say what is wrong', () async {
     final bad = File('${temp.path}/bad.zip')..writeAsStringSync('no zip');
     for (final args in [

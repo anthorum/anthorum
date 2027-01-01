@@ -232,17 +232,7 @@ class VaultBin {
           await Directory(item.from).rename(item.to);
           rethrow;
         }
-        final read = await _read();
-        if (read != null) {
-          await _write((
-            seenAt: read.seenAt,
-            items: [
-              for (final other in read.items)
-                if (other.to != item.to) other,
-            ],
-          ));
-        }
-        await _dropIfEmpty(held.parent);
+        await _forgetItem(item);
         return back;
       });
 
@@ -273,6 +263,7 @@ class VaultBin {
 
   /// Removes for good what has been in the bin for 30 days; returns how many.
   Future<int> purge(VaultRegistry registry) => _inTurn(() async {
+    await _finishPutBacks(registry);
     final read = await _read();
     final now = _clock();
     if (read == null || read.items.isEmpty || now.isBefore(read.seenAt)) {
@@ -316,6 +307,41 @@ class VaultBin {
     await _write((seenAt: now, items: kept));
     return removed;
   });
+
+  /// A [putBack] stopped after the folder was moved back and before the box was
+  /// listed again left it in neither list: it is listed now. Removes nothing.
+  Future<void> _finishPutBacks(VaultRegistry registry) async {
+    for (final item in (await _read())?.items ?? const <DeletedVault>[]) {
+      if (await Directory(item.to).exists() ||
+          !await Directory(item.from).exists() ||
+          registry.entries.any(
+            (entry) => entry.id == item.entry.id || entry.path == item.from,
+          )) {
+        continue;
+      }
+      try {
+        await registry.takeBack(item.entry);
+        await _forgetItem(item);
+      } catch (error, stack) {
+        unawaited(AppLog.instance?.record('finish a put back', error, stack));
+      }
+    }
+  }
+
+  /// Takes [item], which is back, out of the record.
+  Future<void> _forgetItem(DeletedVault item) async {
+    final read = await _read();
+    if (read != null) {
+      await _write((
+        seenAt: read.seenAt,
+        items: [
+          for (final other in read.items)
+            if (other.to != item.to) other,
+        ],
+      ));
+    }
+    await _dropIfEmpty(Directory(item.to).parent);
+  }
 
   Future<bool> _holdsListed(VaultRegistry registry, DeletedVault item) async {
     final held = await _real(item.to) ?? item.to;

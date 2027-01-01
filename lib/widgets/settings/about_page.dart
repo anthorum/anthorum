@@ -96,7 +96,8 @@ class _AboutPageState extends State<AboutPage> {
           value: reports.on,
           onChanged: reports.answer,
         ),
-        if (reports.on)
+        // Also while off: what was sent is deleted by this code.
+        if (reports.code.isNotEmpty)
           // Surface: settingsAbout
           AppTile(
             key: const ValueKey('about-tester-code'),

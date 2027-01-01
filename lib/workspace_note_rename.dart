@@ -277,7 +277,12 @@ extension _NoteRename on WorkspaceController {
           savedRevision = editRevision;
           _lastSavedPath = newPath;
           _lastSavedSource = updated;
-          if (typed != null) edit(typed);
+          // Kept under the old name, the next start would write that page again.
+          _dropUnsaved(path, editRevision);
+          if (typed != null) {
+            edit(typed);
+            keepUnsaved();
+          }
         }
         _noteMutationVersions[path] = (_noteMutationVersions[path] ?? 0) + 1;
         _noteMutationVersions[newPath] =
@@ -305,10 +310,26 @@ extension _NoteRename on WorkspaceController {
       }
       await opened.storage.delete(recordPath);
       return result;
-    } catch (error) {
+    } catch (error, stack) {
+      // The raw error holds the page's path, which is its title: the app log
+      // goes into the diagnostics a person sends.
+      unawaited(
+        AppLog.instance?.record(
+          'Rename could not finish',
+          error is FileSystemException
+              ? FileSystemException(error.message, null, error.osError)
+              : error.runtimeType,
+          stack,
+        ),
+      );
+      final cause = switch (error) {
+        StateError(message: final said) => said,
+        FormatException(message: final said) => said,
+        _ => errorCause(error),
+      };
       return RenameNoteResult.failure(
         RenameNoteFailure.writeFailed,
-        failedLine('Rename could not finish', error),
+        'Rename could not finish: ${cause ?? 'Try again.'}',
       );
     } finally {
       if (_owns(opened, generation) && result.succeeded) {

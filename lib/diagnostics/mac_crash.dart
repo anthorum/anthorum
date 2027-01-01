@@ -24,14 +24,19 @@ Map<String, Object?>? readMacCrash(String ips) {
       final image = index is int && index >= 0 && index < used.length
           ? used[index] as Map
           : const {};
+      // Another program's library says what else the person has installed.
+      final ours = _only(image['path'], _oursOrSystem) != null;
       final rawName = image['name'];
       final name =
-          _only(rawName is String ? rawName.split('/').last : null, _library) ??
+          _only(
+            ours && rawName is String ? rawName.split('/').last : null,
+            _library,
+          ) ??
           '?';
-      final uuid = _only(image['uuid'], _uuid);
+      final uuid = ours ? _only(image['uuid'], _uuid) : null;
       if (uuid != null) images[name] = uuid;
       final offset = frame['imageOffset'];
-      final symbol = _only(frame['symbol'], _symbol);
+      final symbol = ours ? _only(frame['symbol'], _symbol) : null;
       frames.add(
         [
           name,
@@ -71,6 +76,10 @@ Map<String, Object?>? readMacCrash(String ips) {
 }
 
 final _word = RegExp(r'^[\w.()-]{1,40}$');
+// The data volume also hangs under /System, with the person's own folders.
+final _oursOrSystem = RegExp(
+  r'^(/System/(?!Volumes/Data/)|/usr/lib/|.*/Anthorum\.app/Contents/)',
+);
 // A program or a library, never a document: no space and no other ending.
 final _library = RegExp(r'^[\w+-]+(\.[\w+-]+)*?(\.dylib|\.so)?$');
 // No path: it could name a folder of the build.

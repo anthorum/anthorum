@@ -233,7 +233,7 @@ class DocumentFlow extends HomeFlow<DocumentHost> {
   /// it into `projects/<slug>/` and open its main file.
   Future<void> newDocument() async {
     final v = vault;
-    if (v == null) return;
+    if (v == null || toldReader(context, workspace)) return;
     if (dirty && !await save(syncAfter: false)) return;
     if (!context.mounted) return;
     final List<DocumentTemplate> templates;

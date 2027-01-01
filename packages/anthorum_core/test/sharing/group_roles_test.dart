@@ -164,6 +164,15 @@ void main() {
     expect((await readGroupSpace(owner))!.roleOf('ana'), GroupRole.read);
   });
 
+  test('a reader makes no invitation, its pages would be refused', () async {
+    final reader = await vault(withAna(GroupRole.read), 'ana');
+    await reader.writeText('notes/a.typ', 'Lisbon');
+    await expectLater(
+      buildGroupInvite(reader, memberId: 'ana', now: now),
+      throwsStateError,
+    );
+  });
+
   test('a file of changes from a reader changes no page', () async {
     final owner = await vault(withAna(GroupRole.read), 'teo');
     final reader = await vault(withAna(GroupRole.read), 'ana');
@@ -262,6 +271,29 @@ void main() {
     final ana = (await readGroupSpace(owner))!.member('ana')!;
     expect(ana.devices, {'c': 'Tablet'});
     expect(ana.left, isTrue);
+  });
+
+  test("a reader's list in another order leaves nothing to send", () async {
+    final real = withAna(GroupRole.read);
+    final owner = await vault(real, 'teo'), reader = await vault(real, 'ana');
+    await write(
+      reader,
+      edited(real, (json) {
+        final members = json['members'] as List;
+        (members[1] as Map)['devices'] = {'c': 'Tablet'};
+        json['members'] = members.reversed.toList();
+      }),
+    );
+    final sent = await buildGroupBundle(reader, memberId: 'ana', now: now);
+    final result = await applyGroupBundle(owner, sent.zip, now: now);
+    expect(result.applied, [groupSpacePath]);
+    final here = (await readGroupSpace(owner))!;
+    expect(here.member('ana')!.devices, {'c': 'Tablet'});
+    expect(here.ownerId, 'teo');
+    expect(
+      await pendingGroupChanges(owner, memberId: 'teo', now: now),
+      isEmpty,
+    );
   });
 
   test("a reader's file with news of others too brings only their own, and "

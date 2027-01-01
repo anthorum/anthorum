@@ -28,22 +28,26 @@ extension _BigSync on _SyncRun {
   /// only. A sync that is not big ends here. Else each file is looked at, and
   /// the run stops unless the person has answered for these files.
   Future<void> reviewBigSync() async {
+    final remoteKey = sync.config.pendingKey;
+    final stored = await readPutBack(vault.storage, remoteKey);
     // One with a cursor is back on both sides.
     putBack = {
-      for (final path in await readPutBack(
-        vault.storage,
-        sync.config.pendingKey,
-      ))
+      for (final path in stored)
         if (!syncState.containsKey(path)) path,
     };
+    if (putBack.length < stored.length) {
+      await savePutBack(vault.storage, remoteKey, putBack);
+    }
     // The first sync of a vault has asked already, and a lost record can not
-    // delete anything.
-    if (initialMode != null || stateRecovered || syncState.isEmpty) return;
+    // delete anything. A list from before, such as of another server, is void.
+    if (initialMode != null || stateRecovered || syncState.isEmpty) {
+      await dropSyncReview(vault.storage, remoteKey);
+      return;
+    }
     unresolvedPaths = {
       for (final conflict in await loadSyncConflicts(vault))
         nfcPath(conflict.path),
     };
-    final remoteKey = sync.config.pendingKey;
     final asked = await readSyncReview(vault.storage, remoteKey);
     final keep = asked?.answer == SyncReviewAnswer.keepDeleted
         ? {
@@ -118,8 +122,11 @@ extension _BigSync on _SyncRun {
         items: [...deleted, ...changed, ...moved, ...added]
           ..sort((a, b) => a.path.compareTo(b.path)),
       );
-      await saveSyncReview(vault.storage, review);
-      throw SyncNeedsReview(review);
+      if (await saveSyncReview(vault.storage, review)) {
+        throw SyncNeedsReview(review);
+      }
+      // Answered while the files were looked at: do what the person chose.
+      return reviewBigSync();
     }
     // Answered: this holds until a run has done all of it.
     if (answered) {

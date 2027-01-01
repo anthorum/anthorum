@@ -88,6 +88,9 @@ void main() {
     phone.locationOff = false;
     await sync.refresh();
     expect(status(), startsWith('Ready while Anthorum is open'));
+    phone.fault = 'calling out 2';
+    await sync.refresh();
+    expect(status(), startsWith('Bluetooth does not work right now'));
     phone.links = [
       {'peer': 'b', 'kind': 'le', 'speed': 61200},
     ];
@@ -135,6 +138,22 @@ void main() {
     await phone.tell('changed');
     await tester.pumpAndSettle();
     expect(find.text('Use faster Bluetooth'), findsNothing);
+  });
+
+  test('a switch that fails says so to the person who turned it', () async {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      BluetoothSync.channel,
+      (_) async => throw PlatformException(code: 'gone'),
+    );
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(BluetoothSync.channel, null),
+    );
+    await expectLater(
+      BluetoothSync(android: true).choose(true),
+      throwsA(isA<PlatformException>()),
+    );
   });
 
   test('a fault of the phone is no crash', () async {
