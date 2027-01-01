@@ -960,9 +960,13 @@ void main() {
           title: '2026-07-01',
           kind: GraphNodeKind.day,
         ),
+        GraphNode(path: 'b.typ', title: 'B'),
         GraphNode(path: 'a.typ', title: 'A'),
       ],
-      edges: [GraphEdge(from: 'day:2026-07-01', to: 'a.typ')],
+      edges: [
+        GraphEdge(from: 'day:2026-07-01', to: 'a.typ'),
+        GraphEdge(from: 'day:2026-07-02', to: 'b.typ'),
+      ],
     );
     final canvas = graphCanvasSize(graph, const Size(400, 800));
     expect(canvas.height, greaterThan(canvas.width));

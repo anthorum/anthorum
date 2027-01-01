@@ -35,6 +35,27 @@ List<String> _labels(WidgetTester tester) {
 }
 
 void main() {
+  test('a page name keeps clear of the topic name over its cell', () {
+    const cell = [
+      Offset.zero,
+      Offset(100, 0),
+      Offset(100, 100),
+      Offset(0, 100),
+    ];
+    const size = Size(40, 10);
+    const at = Offset(30, 45);
+    expect(clearOfNames(at, size, cell, const []), at);
+    const name = Rect.fromLTRB(20, 40, 90, 60);
+    final moved = clearOfNames(at, size, cell, const [name])!;
+    expect((moved & size).overlaps(name), isFalse);
+    expect(moved, const Offset(30, 30));
+    // No room left in the cell: the name waits for a closer look.
+    expect(
+      clearOfNames(at, size, cell, const [Rect.fromLTRB(0, 5, 100, 95)]),
+      isNull,
+    );
+  });
+
   test('a label never breaks inside a word', () {
     TextPainter label() => TextPainter(
       text: const TextSpan(

@@ -4702,9 +4702,9 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [x] `idea` ID.107 On the Network map from afar the zones of topics lie on each other, because a zone reaches to its farthest page (packages/anthorum_ui/lib/graph_layout.dart): push whole zones apart (seen with 64 made-up pages) (found 2027-01-01)
 - [x] `idea` ID.108 On a computer the Timeline map fits all days into one thin row and nothing can be read: list the days like on a phone (packages/anthorum_ui/lib/graph_layout.dart) (found 2027-01-01)
 - [x] `idea` ID.109 On a computer the Structure map fits all trees into one thin row and nothing can be read: an outline like on a phone (packages/anthorum_ui/lib/graph_layout.dart) (found 2027-01-01)
-- [ ] `idea` ID.110 On a phone the topic names of the Territory map lie over page names in small cells (lib/voronoi_view.dart) (found 2027-01-01)
-- [ ] `idea` ID.111 On a phone the graph of the repo map has more folders than fit: about 27 dots still touch and hide names; draw fewer folders one by one there (packages/anthorum_repo_map/lib/src/repo_map_graph.dart) (found 2027-01-01)
-- [ ] `idea` ID.112 On a phone the Timeline map shows a day with a count and no page beside it, when its pages are listed under a later day (packages/anthorum_ui/lib/graph_layout.dart) (found 2027-01-01)
+- [x] `idea` ID.110 On a phone the topic names of the Territory map lie over page names in small cells (lib/voronoi_view.dart) (found 2027-01-01)
+- [x] `idea` ID.111 On a phone the graph of the repo map has more folders than fit: about 27 dots still touch and hide names; draw fewer folders one by one there (packages/anthorum_repo_map/lib/src/repo_map_graph.dart) (found 2027-01-01)
+- [x] `idea` ID.112 On a phone the Timeline map shows a day with a count and no page beside it, when its pages are listed under a later day (packages/anthorum_ui/lib/graph_layout.dart) (found 2027-01-01)
 - [ ] `idea` ID.113 `flutter analyze` at the repository root passes in a fresh work tree: today it fails until `packages/button_walk/example` had its own `flutter pub get`, so a worker's good change is called failed (found 2027-01-01)
 
 ## CB. Contact book from a Telegram group (2026-12-22)

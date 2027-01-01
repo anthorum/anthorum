@@ -155,8 +155,8 @@ const _kTimelineDayGap = 48.0;
 
 /// Canvas height [timelinePositions] needs.
 double timelineColumnHeight(NoteGraph graph) {
-  final days = graph.nodes.where((n) => n.kind == GraphNodeKind.day).length;
-  final notes = graph.nodes.length - days;
+  final days = timelineNewestDays(graph.edges).values.toSet().length;
+  final notes = graph.nodes.where((n) => n.kind != GraphNodeKind.day).length;
   return 80 + notes * _kTimelineLine + days * _kTimelineDayGap;
 }
 
@@ -166,14 +166,7 @@ Map<String, Offset> timelinePositions(NoteGraph graph) {
   // Newest day first, like the Journal.
   final days = graph.nodes.where((n) => n.kind == GraphNodeKind.day).toList()
     ..sort((a, b) => b.title.compareTo(a.title));
-  final newestDay = <String, String>{};
-  for (final e in graph.edges) {
-    if (!e.from.startsWith('day:')) continue;
-    final current = newestDay[e.to];
-    if (current == null || e.from.compareTo(current) > 0) {
-      newestDay[e.to] = e.from;
-    }
-  }
+  final newestDay = timelineNewestDays(graph.edges);
   final notesByDay = <String, List<String>>{};
   for (final node in graph.nodes) {
     if (node.kind == GraphNodeKind.day) continue;
@@ -185,14 +178,17 @@ Map<String, Offset> timelinePositions(NoteGraph graph) {
   final pos = <String, Offset>{};
   var y = 40.0;
   for (final day in days) {
+    // All its pages are listed under a later day, with this date beside them.
+    final notes = notesByDay[day.path];
+    if (notes == null) continue;
     pos[day.path] = Offset(dayX, y);
-    final notes = notesByDay[day.path] ?? const <String>[];
     for (var i = 0; i < notes.length; i++) {
       pos[notes[i]] = Offset(noteX, y + i * _kTimelineLine);
     }
-    y += math.max(1, notes.length) * _kTimelineLine + _kTimelineDayGap;
+    y += notes.length * _kTimelineLine + _kTimelineDayGap;
   }
   for (final node in graph.nodes) {
+    if (node.kind == GraphNodeKind.day) continue;
     pos.putIfAbsent(node.path, () => Offset(noteX, y));
   }
   return pos;

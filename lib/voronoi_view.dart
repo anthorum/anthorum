@@ -805,6 +805,17 @@ class _VoronoiPainter extends CustomPainter {
         for (final e in clusterNames.entries) Object.hash(e.key, e.value),
       ]),
     ));
+    // The name of a topic lies over its pages: their names keep clear of it.
+    final over = <_Cell, Rect>{};
+    for (final cell in regions) {
+      final tp = kept.of('region', cell, () => _regionLabel(cell, step));
+      if (tp == null) continue;
+      over[cell] = Rect.fromCenter(
+        center: cell.centroid,
+        width: tp.width,
+        height: tp.height,
+      );
+    }
     for (final (cell, _) in labels) {
       final tp = kept.of('name', cell, () => _nameLabel(cell, step));
       if (tp == null) continue;
@@ -812,8 +823,7 @@ class _VoronoiPainter extends CustomPainter {
       // it never crosses a border into a neighbor.
       final inner = cell.bbox.deflate(4 / scale);
       final wanted = cell.centroid - Offset(tp.width / 2, tp.height / 2);
-      tp.paint(
-        canvas,
+      final at = clearOfNames(
         Offset(
           wanted.dx.clamp(
             inner.left,
@@ -824,13 +834,15 @@ class _VoronoiPainter extends CustomPainter {
             math.max(inner.top, inner.bottom - tp.height),
           ),
         ),
+        tp.size,
+        cell.pts,
+        over.values,
       );
+      if (at != null) tp.paint(canvas, at);
     }
 
-    for (final cell in regions) {
-      final tp = kept.of('region', cell, () => _regionLabel(cell, step));
-      if (tp == null) continue;
-      tp.paint(canvas, cell.centroid - Offset(tp.width / 2, tp.height / 2));
+    for (final MapEntry(key: cell, value: rect) in over.entries) {
+      kept.of('region', cell, () => null)?.paint(canvas, rect.topLeft);
     }
   }
 
@@ -986,6 +998,40 @@ class _VoronoiPainter extends CustomPainter {
   @override
   bool shouldRebuildSemantics(covariant _VoronoiPainter oldDelegate) =>
       oldDelegate.cells != cells || oldDelegate.roots != roots;
+}
+
+/// Where a page name of [size], wanted [at], goes in its [cell] without lying
+/// under one of the topic [names]: the nearest free place above, below or
+/// beside it. Null when there is none; zooming in brings the name back.
+Offset? clearOfNames(
+  Offset at,
+  Size size,
+  List<Offset> cell,
+  Iterable<Rect> names,
+) {
+  bool free(Offset p) => !names.any((p & size).overlaps);
+  if (free(at)) return at;
+  Offset? best;
+  for (final name in names) {
+    if (!name.overlaps(at & size)) continue;
+    for (final p in [
+      Offset(at.dx, name.top - size.height),
+      Offset(at.dx, name.bottom),
+      Offset(name.left - size.width, at.dy),
+      Offset(name.right, at.dy),
+    ]) {
+      final box = p & size;
+      final inside = [
+        box.topLeft,
+        box.topRight,
+        box.bottomLeft,
+        box.bottomRight,
+      ].every((corner) => _containsPoint(cell, corner));
+      if (!inside || !free(p)) continue;
+      if (best == null || (p - at).distance < (best - at).distance) best = p;
+    }
+  }
+  return best;
 }
 
 /// Lays [painter] out in [maxWidth] without breaking a word: a word that is

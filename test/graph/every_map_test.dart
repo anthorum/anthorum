@@ -140,6 +140,24 @@ void main() {
     expect(lines.toSet(), hasLength(lines.length));
   }
 
+  /// Every day drawn has as many pages beside it as it counts.
+  void daysHavePages(WidgetTester tester) {
+    final painter = painterOf(tester);
+    final beside = <String, int>{};
+    for (final day in timelineNewestDays(painter.graph.edges).values) {
+      beside.update(day, (count) => count + 1, ifAbsent: () => 1);
+    }
+    for (final n in painter.graph.nodes) {
+      if (n.kind != GraphNodeKind.day) continue;
+      expect(n.count, beside[n.path] ?? 0, reason: n.title);
+      expect(
+        painter.positions.containsKey(n.path),
+        n.count > 0,
+        reason: n.title,
+      );
+    }
+  }
+
   /// No two zones of the map from afar lie on each other.
   void zonesApart(WidgetTester tester) {
     final painter = painterOf(tester);
@@ -216,6 +234,7 @@ void main() {
             wholeDots(tester, map);
           }
           if (map == 'timeline' || map == 'structure') readableList(tester);
+          if (map == 'timeline') daysHavePages(tester);
           if (map == 'allFiles') zonesApart(tester);
           await save(tester, '${map}_${where}_${brightness.name}');
           debugDisableShadows = true;

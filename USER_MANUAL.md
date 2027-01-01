@@ -173,7 +173,7 @@ The clock button adds a `- HH:MM` list item to today's page, above the app-writt
 
 Library > Pages > New > New person or place creates a person, place, organization, software (an app, program or online service, like Nextcloud) or any kind you type (typed kinds are offered next time). The fields follow the kind: email for people and organizations, address for places and organizations, and a link or map URL for every kind. Links and emails are tappable in the entity card.
 
-Graph → Timeline shows the articles you opened or finished, each joined to the day it was added, the day you last opened it, and the day you finished it (Opened and Finished filters). The Window in the Filters sheet sets how many recent days with activity it shows. It is a list, newest day first, each article on its own line with its added / opened / finished dates.
+Graph → Timeline shows the articles you opened or finished, each joined to the day it was added, the day you last opened it, and the day you finished it (Opened and Finished filters). The Window in the Filters sheet sets how many recent days with activity it shows. It is a list, newest day first, each article once, under its newest day, on its own line with its added / opened / finished dates.
 
 Tapping a page link whose target does not exist offers to create that page (like Logseq/Obsidian). If two pages share the linked title, a picker lists both owners.
 
@@ -432,7 +432,7 @@ Select a `.typ` file in Finder and press space: Quick Look shows the compiled pa
 A page about a GitHub repository shows **Repo map · owner/name** above its text: a clipped GitHub page (its `url` is inside the repository) or a project whose GitHub repository is set. Repo map opens a page for that one repository.
 
 - **Map this repository** pins the latest commit of the default branch, downloads it once and reads its folders, declarations and imports. No AI is used. **Update to latest commit** downloads again only when the commit changed.
-- **Areas** are folders. Big container folders such as `lib`, `src` or `packages` split into their subfolders. With more than one area the page has three views: **Graph** (the 18 biggest code areas, the rest grouped), **Layers** (each area above the areas it imports) and **Code**. With one area only Code is shown. Tap an area to list its files.
+- **Areas** are folders. Big container folders such as `lib`, `src` or `packages` split into their subfolders. With more than one area the page has three views: **Graph** (the 18 biggest code areas, or 8 on a phone, the rest grouped), **Layers** (each area above the areas it imports) and **Code**. With one area only Code is shown. Tap an area to list its files.
 - **Code** draws the project's folders, files and functions, largest first, as a tree or as a graph. Code that nothing uses, or only tests use, is highlighted and listed below. Tap an entry to see it in the tree, then **Open** for its line on GitHub. It works for Dart and Flutter, Rust and Python and compares names, so check before you delete. A map made before this version needs **Update to latest commit** once.
 - Files are sorted by how many other files import them (↑). A tap opens the file on GitHub at the pinned commit.
 - The map is saved in the box (`_system/derived/repo-map@1/`), so your other devices and agents (MCP `repo_map`) read it without downloading. The map traces calls in Dart, Python and Rust. The matching is approximate, by name.
