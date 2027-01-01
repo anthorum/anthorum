@@ -23,7 +23,7 @@ Checked in Google's help on 28 December 2026.
 
 Text for the store page: "Two Android phones next to each other keep your notes in step over Bluetooth, with no internet."
 
-Text for the first review, if Google asks what Bluetooth is for: "The user pairs two of their own phones in the app with a code. When there is no internet, the phones find each other over Bluetooth and exchange the user's notes, end-to-end encrypted. It is off by default (Settings > Devices > Bluetooth). The app does not derive location from Bluetooth."
+Text for the first review, if Google asks what Bluetooth is for: "The user pairs two of their own phones in the app with a code. When there is no internet, the phones find each other over Bluetooth and exchange the user's notes, end-to-end encrypted. It is off by default (Settings > Sync > My other devices > Bluetooth). The app does not derive location from Bluetooth."
 
 ## Error reports: Data safety
 

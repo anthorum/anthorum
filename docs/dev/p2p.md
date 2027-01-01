@@ -85,7 +85,7 @@ Devices on one network find each other there. Otherwise iroh tries a direct rout
 
 ## Bluetooth
 
-Two paired Android phones that no network connects sync over Bluetooth while both have the app open. It is off until the switch in Settings > Devices is on, on both phones. Android 10 or later; the Google Play build from Android 12 ([google-play.md](../google-play.md)).
+Two paired Android phones that no network connects sync over Bluetooth while both have the app open. It is off until the switch in Settings > Sync > My other devices is on, on both phones. Android 10 or later; the Google Play build from Android 12 ([google-play.md](../google-play.md)).
 
 - **The tunnel is the same.** For each paired phone the app opens a port on 127.0.0.1 (`BluetoothPeer`), and the tunnel takes it for one more address of that phone (`set_bridge` in `p2p_node.rs`). What it sends there is already encrypted and goes over Bluetooth in pieces. Who may connect, the sync and its conflict rules are therefore those of any other connection, and a device that is not paired gets no port.
 - **Finding each other.** The phone with the smaller node id looks and connects, the other one calls out over Low Energy: our service id and a mark (`BluetoothTag`) made of its node id and the time, new every 15 minutes. Only a paired device can tell whose mark it is. Android's own pairing is not used.
