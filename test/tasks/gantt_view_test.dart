@@ -51,6 +51,32 @@ void main() {
     }
   });
 
+  testWidgets('a long tray builds its chips as they are scrolled to', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: GanttView(
+            tasks: [for (var i = 0; i < 250; i++) task('$i')],
+            columns: const ['todo'],
+            onOpen: (_) {},
+            onSetDates: (_) async {},
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('Show'));
+    await tester.pumpAndSettle();
+    final chips = find.byType(ActionChip, skipOffstage: false);
+    expect(chips, findsNWidgets(100));
+    for (var i = 0; i < 3; i++) {
+      await tester.drag(chips.hitTestable().first, const Offset(0, -20000));
+      await tester.pumpAndSettle();
+    }
+    expect(chips, findsNWidgets(250));
+  });
+
   testWidgets('a task without dates can be dropped on an empty timeline', (
     tester,
   ) async {
