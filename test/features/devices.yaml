@@ -21,7 +21,12 @@ flows:
     verb: view
     why: each device says whether it is online and what it gets
     expect: Online · on this network
-    on: [sync_overview_page, sync_device_page]
+    on: [sync_device_page]
+  - id: DEV-SEEN
+    verb: view
+    why: each device's card says whose it is and whether it is connected now
+    expect: Yours · connected now
+    on: [sync_overview_page]
   - id: DEV-LAST-SYNC
     verb: view
     why: a vault's page says when each device last had the same, or why nobody knows

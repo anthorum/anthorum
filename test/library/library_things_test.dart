@@ -221,6 +221,10 @@ void main() {
         ),
       ),
     );
+    // Looking who shares a box in a folder reads the disk.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Trip together'), findsOneWidget);
     expect(find.text('Shared with Ana phone'), findsOneWidget);
