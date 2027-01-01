@@ -179,7 +179,7 @@ flowchart LR
   f_ui_test_tools --- d_tylog
 ```
 
-Not drawn, because they carry every folder of a box: Command line (9 folders), Index, scanner, workspace controller (8 folders), Nextcloud and WebDAV sync (11 folders), Extension packs, short commands, AI setup packs (7 folders), Screenshot sync between devices and family AI (7 folders), Conflict handling (16 folders), Vaults (19 folders).
+Not drawn, because they carry every folder of a box: Command line (9 folders), Index, scanner, workspace controller (8 folders), Nextcloud and WebDAV sync (11 folders), Packs, short commands, AI setup packs (7 folders), Screenshot sync between devices and family AI (7 folders), Conflict handling (16 folders), Vaults (19 folders).
 
 ## Core (59)
 
@@ -230,7 +230,7 @@ Not drawn, because they carry every folder of a box: Command line (9 folders), I
 | PDF reader (`pdf_reader`) | tap a PDF attachment |  |
 | Disk space and size tree (`disk_space`) | Settings > Maintenance, with Developer on; CLI |  |
 | Extension switches and catalogue (`extensions`) | Settings > Extensions | modules, settings |
-| Extension packs, short commands, AI setup packs (`packs`) | Settings > Extensions > Extension packs; CLI pack-* | bibliography, databases, favorites, modules, saved-searches, settings, templates |
+| Packs, short commands, AI setup packs (`packs`) | Settings > Extensions > Packs; CLI pack-* | bibliography, databases, favorites, modules, saved-searches, settings, templates |
 | Incoming: questions, what the app did, what it remembers (`incoming`) | More > Incoming; the Incoming button under a day; the hourglass in the bar | clusters |
 | Repairs and automatic healing (`healing`) | Incoming cards; Incoming > Did by itself; CLI heal | enrich, format, heal, tylog |
 | What Anthorum learned (`learning`) | Incoming > Remembers; CLI and MCP learn_report |  |
@@ -259,7 +259,7 @@ Not drawn, because they carry every folder of a box: Command line (9 folders), I
 | Book highlights import (`highlights`) | Settings > Extensions | highlights |
 | Flashcards (`flashcards`) | More > Flashcards | flashcards |
 | Family tree (`family`) | More; entity menu; board |  |
-| Digitisation (`scan`) | More > Digitisation |  |
+| Scans (`scan`) | More > Scans |  |
 | News desk and channels (bot vaults) (`news`) | More > News desk; Incoming | news-desk, outbox, settings |
 | Sensor readings (server and Arduino library) (`arduino`) | tool/readings_worker.py, arduino/ | tylog |
 | OpenLabTwin (`olt`) | Settings > Extensions; Today; /loan | lab |
@@ -275,7 +275,7 @@ Not drawn, because they carry every folder of a box: Command line (9 folders), I
 | Contacts import and contact book (`contacts`) | CLI import-contacts; tool/contact_book.py | contact-book, settings, tylog |
 | MCP server and agent writes (`mcp`) | anthorum mcp; Settings > AI > Agents only suggest | decisions, proposals, settings |
 | External editors and browser preview (`lsp_editors`) | anthorum lsp, preview | tylog |
-| Semantic search (`semantic`) | Settings > AI > Semantic search |  |
+| Search by meaning (`semantic`) | Settings > AI > Search by meaning |  |
 
 ## Shared parts (17)
 
