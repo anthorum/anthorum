@@ -164,6 +164,8 @@ import 'widgets/start_page.dart';
 import 'package:anthorum_ui/anthorum_home.dart';
 
 import 'sample_vault.dart';
+import 'sync_notices.dart' show SyncActivity;
+import 'sync_when.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/date_format.dart';
 import 'app_mobile/detail_save.dart';
@@ -739,6 +741,31 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final BatteryMode? _batteryMode =
       BatteryMode.supported && widget.onDevice ? BatteryMode() : null;
   bool get _batterySaving => _batteryMode?.active ?? false;
+
+  /// The person's choice of when to sync, kept with the list of boxes.
+  void _followSyncWhen(VaultRegistry registry) {
+    if (!widget.onDevice) return;
+    SyncWhen.instance
+      ..removeListener(_p2p.followSyncWhen)
+      ..addListener(_p2p.followSyncWhen)
+      ..start(
+        paces: registry.syncPaces,
+        lastAt: registry.syncWindowAt,
+        save: (paces, at) => registry.setSyncWhen({
+          for (final MapEntry(:key, :value) in paces.entries)
+            key.name: value.name,
+        }, at),
+        lastSynced: () => [
+          ?workspace.lastPollAt,
+          for (final entry in registry.entries) ...[
+            ?entry.cloudSyncedAt,
+            for (final peer in entry.peers) ?peer.lastSyncAt,
+          ],
+        ].fold(null, (a, b) => a == null || b.isAfter(a) ? b : a),
+        busy: () => SyncActivity.instance.value.running.isNotEmpty,
+      );
+    unawaited(SyncWhen.instance.follow());
+  }
 
   void _batteryModeChanged() {
     final saving = _batterySaving;
@@ -1408,6 +1435,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void dispose() {
     unawaited(_p2p.stopP2p());
     unawaited(_p2p.stopClosedP2p());
+    SyncWhen.instance
+      ..removeListener(_p2p.followSyncWhen)
+      ..stop();
     _screenshotsApplyTimer?.cancel();
     _screenshotsPullTimer?.cancel();
     _repoMap?.dispose();

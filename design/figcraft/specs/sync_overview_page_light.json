@@ -272,6 +272,21 @@
        "on": true
       }
      ]
+    },
+    {
+     "t": "card",
+     "name": "When to sync",
+     "pad": 0,
+     "w": "fill",
+     "c": [
+      {
+       "t": "tile",
+       "lead": "schedule",
+       "title": "When to sync",
+       "sub": "Wi-Fi: all the time · Mobile data: every 30 minutes · Roaming: once a day",
+       "trail": "chevron_right"
+      }
+     ]
     }
    ]
   }

@@ -71,3 +71,26 @@ grep -q "Shares still waiting: 1" waiting.log || {
   echo "::error::the share did not come back"
   exit 1
 }
+
+# The kind of network decides when sync may run (NetworkBridge.kt). Only the
+# emulator's console can make the phone roam.
+network() {
+  for _ in $(seq 30); do
+    "$adb" logcat -d -s Anthorum | grep "Network: " | tail -1 | grep -q "Network: $1" && return
+    sleep 2
+  done
+  "$adb" logcat -d -s Anthorum | grep "Network: " || true
+  "$adb" shell dumpsys connectivity | grep -i "roaming" | head -5
+  echo "::error::the app did not hear of the network: $1"
+  exit 1
+}
+"$adb" shell svc data enable
+"$adb" shell svc wifi disable
+network mobile
+"$adb" emu gsm data roaming
+network roaming
+"$adb" emu gsm data home
+network mobile
+"$adb" shell svc wifi enable
+network wifi
+echo "The app hears of Wi-Fi, mobile data and roaming"

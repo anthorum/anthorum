@@ -100,6 +100,7 @@ class MainActivity : FlutterActivity() {
     private lateinit var shareChannel: MethodChannel
     private lateinit var screenshotsBridge: ScreenshotsBridge
     private lateinit var powerBridge: PowerBridge
+    private lateinit var networkBridge: NetworkBridge
     private lateinit var exitReports: ExitReports
     private lateinit var bluetoothBridge: BluetoothBridge
     private lateinit var appUpdater: AppUpdater
@@ -298,6 +299,7 @@ class MainActivity : FlutterActivity() {
         appUpdater = AppUpdater(this, flutterEngine.dartExecutor.binaryMessenger)
         screenshotsBridge = ScreenshotsBridge(this, flutterEngine.dartExecutor.binaryMessenger, this)
         powerBridge = PowerBridge(this, flutterEngine.dartExecutor.binaryMessenger)
+        networkBridge = NetworkBridge(this, flutterEngine.dartExecutor.binaryMessenger)
         exitReports = ExitReports(this, flutterEngine.dartExecutor.binaryMessenger)
         bluetoothBridge = BluetoothBridge(this, flutterEngine.dartExecutor.binaryMessenger)
         shareChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "org.anthorum.app/share")
@@ -385,6 +387,7 @@ class MainActivity : FlutterActivity() {
         multicastLock?.takeIf { it.isHeld }?.release()
         multicastLock = null
         if (::powerBridge.isInitialized) powerBridge.dispose()
+        if (::networkBridge.isInitialized) networkBridge.dispose()
         if (::exitReports.isInitialized) exitReports.dispose()
         if (::bluetoothBridge.isInitialized) bluetoothBridge.dispose()
         super.onDestroy()

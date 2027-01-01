@@ -1,0 +1,182 @@
+{
+ "name": "When to sync sheet \u00b7 Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/widgets/settings/sync_when_sheet.dart",
+ "slot": 993,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "When to sync",
+      "sub": "This device, all boxes. Sync now always works.",
+      "gap": 0,
+      "c": [
+       {
+        "t": "col",
+        "pad": [
+         0,
+         "s16",
+         "s16",
+         "s16"
+        ],
+        "gap": 0,
+        "c": [
+         {
+          "t": "row",
+          "name": "Wi-Fi",
+          "minH": 56,
+          "pad": [
+           "s8",
+           0
+          ],
+          "gap": "s16",
+          "cross": "center",
+          "c": [
+           {
+            "t": "col",
+            "name": "Text",
+            "w": "fill",
+            "gap": 0,
+            "c": [
+             {
+              "t": "text",
+              "v": "Wi-Fi",
+              "style": "bodyLarge",
+              "color": "onSurface",
+              "w": "fill"
+             }
+            ]
+           },
+           {
+            "t": "text",
+            "v": "All the time",
+            "style": "titleMedium",
+            "color": "onSurface"
+           },
+           {
+            "t": "icon",
+            "v": "arrow_drop_down",
+            "color": "onSurfaceVariant"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Mobile data",
+          "minH": 72,
+          "pad": [
+           "s8",
+           0
+          ],
+          "gap": "s16",
+          "cross": "center",
+          "c": [
+           {
+            "t": "col",
+            "name": "Text",
+            "w": "fill",
+            "gap": 0,
+            "c": [
+             {
+              "t": "text",
+              "v": "Mobile data",
+              "style": "bodyLarge",
+              "color": "onSurface",
+              "w": "fill"
+             },
+             {
+              "t": "text",
+              "v": "Also another phone's hotspot",
+              "style": "bodyMedium",
+              "color": "onSurfaceVariant",
+              "w": "fill"
+             }
+            ]
+           },
+           {
+            "t": "text",
+            "v": "Every 30 minutes",
+            "style": "titleMedium",
+            "color": "onSurface"
+           },
+           {
+            "t": "icon",
+            "v": "arrow_drop_down",
+            "color": "onSurfaceVariant"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Roaming",
+          "minH": 56,
+          "pad": [
+           "s8",
+           0
+          ],
+          "gap": "s16",
+          "cross": "center",
+          "c": [
+           {
+            "t": "col",
+            "name": "Text",
+            "w": "fill",
+            "gap": 0,
+            "c": [
+             {
+              "t": "text",
+              "v": "Roaming",
+              "style": "bodyLarge",
+              "color": "onSurface",
+              "w": "fill"
+             }
+            ]
+           },
+           {
+            "t": "text",
+            "v": "Once a day",
+            "style": "titleMedium",
+            "color": "onSurface"
+           },
+           {
+            "t": "icon",
+            "v": "arrow_drop_down",
+            "color": "onSurfaceVariant"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

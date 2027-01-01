@@ -35,7 +35,7 @@ LAYERS = [
         flutter_typst_inspector.dart heal_card.dart
         models.dart nfc.dart play_build.dart
         typst_body_check.dart typst_brackets.dart
-        index_views.dart scanner.dart short_command_registry.dart stay_awake.dart
+        index_views.dart scanner.dart short_command_registry.dart stay_awake.dart sync_when.dart
         vault_lock.dart"""),
     ("services", """
         ai android_updater.dart article_jobs.dart audio bibliography.dart bot_vault box_facts.dart

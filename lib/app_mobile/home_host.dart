@@ -929,6 +929,9 @@ class _HomeHost
   Future<void> syncClosedP2p() => _s._p2p.syncClosedP2p();
 
   @override
+  void followSyncWhen(VaultRegistry registry) => _s._followSyncWhen(registry);
+
+  @override
   bool get vaultOpening => _s._vaultOpening;
 
   @override

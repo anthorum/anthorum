@@ -1509,6 +1509,10 @@
       "status": "covered",
       "test": "test/design/sync_files_frames_test.dart"
     },
+    "sync_when_sheet": {
+      "status": "covered",
+      "test": "test/design/sync_overview_frames_test.dart"
+    },
     "task_edit_dialog": {
       "status": "covered",
       "test": "test/design/board_levels_frames_test.dart"
@@ -1709,7 +1713,7 @@
     }
   },
   "baseline": {
-    "covered": 252,
+    "covered": 253,
     "manual": 11,
     "drift": 259,
     "hashes": {
@@ -1907,7 +1911,7 @@
       "sync_devices_page": "5495f72261534e085fb3993bf7d92d84e09a1fb4d751cca36fce3af5dd8445d7",
       "sync_give_vault_sheet": "07c2360e75264883d5226ac81607250d13f67cd7a805fc0bfebdc828d6e11a07",
       "sync_overview_needs": "099a4c2e79d3e1ef94563cf72874eec762ffc5f887579ef8eb5398183e1c2a12",
-      "sync_overview_page": "85a3c8a7ad36deff7827a6f97d0ebe0c3bf25880b83c4d61aaddd47fb0cdaddf",
+      "sync_overview_page": "d8fcc9f0d54dde2a21a0d4d3a4e09d1e0b15d7a42327ed718024c8593b1e8cd3",
       "sync_overview_tag": "1227d3adc678199d2d22d17dce6c833c8877198ba64f7107852d2d3e3e76aaea",
       "sync_overview_vaults": "56c99fe866ebb45283e53dcefd714dcd5e02c595dd7a509bbf803ffe76751f81",
       "sync_overview_wide": "6fee3a01830dc884239895666a318008e1608ecdce3d415c04056e64f0bc719e",
@@ -1922,6 +1926,7 @@
       "sync_version_sheet": "853e70036a76a13ee6b17644ddc50120ccbe83ce880447aca3f18e4091539e1d",
       "sync_versions_page": "acc1a97e1a90d0dd296d9aefb6c93a18984d4502c813defe481e08170fb6c7d6",
       "sync_waiting_page": "a0b7a290d1551fce84d38dbb152dd0ef5b86dd4fb1822d531c115aaec07ae17f",
+      "sync_when_sheet": "f5cf56291875b3f9bdda363681fedfd6c9f552d8778fffae42b0a2135f34b38e",
       "task_edit_dialog": "2bb64c5becacc5ca5fca0ca24ca8ff77c6b115b48c85a84e9e1c35502476b3c9",
       "task_edit_sheet": "08955926d3477d5c9713220dead99c30c4d813b501b98d8c4599230a200fe33e",
       "task_options_menu": "af616d605134e9bbc196a6ac33af2c774c9827abd7ebb5a0fd64f12490af3b05",

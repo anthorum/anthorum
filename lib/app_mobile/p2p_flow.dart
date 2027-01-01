@@ -35,6 +35,7 @@ import '../rich_editor.dart';
 import '../scanner.dart';
 import '../share_spaces.dart';
 import '../sync_notices.dart';
+import '../sync_when.dart';
 import '../task_scheduler.dart';
 import '../vault.dart';
 import '../vault_lock.dart';
@@ -179,6 +180,25 @@ class P2pFlow extends HomeFlow<P2pHost> {
 
   Future<void> stopP2p() => _p2pSteps.run(_stopP2pNow);
 
+  bool _syncOpen = true;
+
+  /// Sync got its time or its network, or lost it: other devices are let in or
+  /// not, and what waited runs at once.
+  void followSyncWhen() {
+    P2pNode.instance.refreshAllowed();
+    final open = SyncWhen.instance.open;
+    if (open == _syncOpen) return;
+    _syncOpen = open;
+    for (final service in _p2pServices) {
+      if (open) {
+        unawaited(service.syncAll(patient: true, ask: true));
+      } else if (SyncWhen.instance.holds(service.vaultId)) {
+        service.liveDisconnect();
+      }
+    }
+    workspace.followSyncWhen();
+  }
+
   Future<void> _startP2pNow({bool force = false}) async {
     final registry = vaultRegistry;
     final opened = workspace.vault;
@@ -277,6 +297,9 @@ class P2pFlow extends HomeFlow<P2pHost> {
     String? vaultId,
     Duration limit = const Duration(seconds: 12),
   }) async {
+    if (vaultId ?? vaultRegistry?.activeId case final id?) {
+      SyncWhen.instance.allow(id);
+    }
     final service = vaultId == null ? p2pService : _p2pClosed[vaultId];
     // Direct sync is off or did not start: none of them hears it now.
     if (service == null) {
@@ -387,6 +410,7 @@ class P2pFlow extends HomeFlow<P2pHost> {
     await startP2p(force: true, shown: true);
     final service = p2pService;
     if (!context.mounted || service == null) return;
+    SyncWhen.instance.allow(service.vaultId, _pairingTime);
     final other = await Navigator.of(context).push<PairingCode>(
       MaterialPageRoute(
         builder: (_) => DevicesPage(
@@ -420,6 +444,7 @@ class P2pFlow extends HomeFlow<P2pHost> {
     if (entry == null) return;
     PairingCode? other;
     _p2pPairing = vaultId;
+    SyncWhen.instance.allow(vaultId, _pairingTime);
     try {
       await syncClosedP2p();
       final service = _p2pClosed[vaultId];
@@ -567,6 +592,7 @@ class P2pFlow extends HomeFlow<P2pHost> {
             bytes: files.fold<int>(0, (sum, file) => sum + file.size),
           );
         },
+        when: SyncWhen.instance,
         skippedNames: (vaultId) => vaultId == registry.activeId
             ? workspace.lastSync?.skippedPaths ?? const []
             : const [],
@@ -637,10 +663,14 @@ class P2pFlow extends HomeFlow<P2pHost> {
     return tried ? why : P2pNode.instance.unavailable ?? _noSync;
   }
 
+  /// A pairing code works for 10 minutes, and the first sync follows it.
+  static const _pairingTime = Duration(minutes: 15);
+
   static const _noSync =
       'Direct device sync is not running. Close Anthorum and open it again.';
 
   Future<String?> _syncWith(P2pService service, PeerEntry peer) async {
+    SyncWhen.instance.allow(service.vaultId);
     try {
       if (await service.syncWith(peer.nodeId, patient: true)) return null;
     } on Object catch (error, stack) {
@@ -968,7 +998,10 @@ class P2pFlow extends HomeFlow<P2pHost> {
       return false;
     }
     var handover = false;
-    bool stopped() => handover || !_p2pClosed.containsKey(entry.id);
+    bool stopped() =>
+        handover ||
+        !_p2pClosed.containsKey(entry.id) ||
+        SyncWhen.instance.holds(entry.id);
     final watch = Timer.periodic(const Duration(seconds: 2), (_) async {
       handover |= await VaultLock.handoverRequested(storage);
     });
@@ -1127,6 +1160,9 @@ class P2pFlow extends HomeFlow<P2pHost> {
           .where((service) => service.peers().any((p) => p.nodeId == nodeId))
           .firstOrNull;
       if (via == null) continue;
+      SyncWhen.instance
+        ..allow(vaultId)
+        ..allow(via.vaultId);
       final name = via.peers().firstWhere((p) => p.nodeId == nodeId).name;
       final secret = P2pService.newSecret();
       // The device makes a new vault for it, also when it had this one before.
@@ -1172,7 +1208,11 @@ class P2pFlow extends HomeFlow<P2pHost> {
       await declineVaultOffer(registry, offer);
       return true;
     }
+    final had = {for (final entry in registry.entries) entry.id};
     if (!await acceptVaultOffer(registry, offer)) return false;
+    for (final entry in registry.entries) {
+      if (!had.contains(entry.id)) SyncWhen.instance.allow(entry.id);
+    }
     await syncClosedP2p();
     return true;
   }
