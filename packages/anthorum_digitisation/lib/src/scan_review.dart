@@ -43,7 +43,7 @@ class ScanReviewScreen extends StatefulWidget {
   /// The collection's scans in list order, for Prev and Next.
   final List<ScanRecord> scans;
 
-  /// Scans to check after this one: Mark reviewed and Skip show the next
+  /// Scans to check after this one: Mark checked and Skip show the next
   /// in place (black and white stays on).
   final List<ScanRecord> queue;
 
@@ -242,7 +242,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
         showSnack(
           context,
           'What you typed could not be saved yet. Keep the app open and tap '
-          'Mark reviewed.',
+          'Mark checked.',
         );
       });
       await _draftWrite;
@@ -512,7 +512,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
       _unreadTold = scan.id;
       showSnack(
         context,
-        'Corrections typed here earlier can’t be read. Mark reviewed again to '
+        'Corrections typed here earlier can’t be read. Mark checked again to '
         'go on without them.',
       );
       return true;
@@ -696,7 +696,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
       [
         scanStatusLine(record),
         'photo ${scanTakenLine(record)}',
-        if (_fromDraft) 'your changes are not marked reviewed yet',
+        if (_fromDraft) 'your changes are not marked checked yet',
         if (_queue.isNotEmpty) '${_queue.length} more to check',
       ].join(' · '),
       style: Theme.of(context).textTheme.bodySmall,
@@ -827,7 +827,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
                   padding: const EdgeInsets.all(kSpace16),
                   child: FilledButton.icon(
                     icon: const Icon(AppIcons.accept),
-                    label: const Text('Mark reviewed'),
+                    label: const Text('Mark checked'),
                     onPressed: _loading || _saving || _error != null
                         ? null
                         : _markReviewed,

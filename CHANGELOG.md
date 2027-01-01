@@ -7,6 +7,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Changed
 
+- One name for seven features that had two: **Pages that link here** (was Backlinks), **Scans** (was Digitisation), **Recordings** in Library (was Audio), **Search by meaning** (was Semantic search), **Make part of another page** (was Convert namespace) and **Packs** (was Extension packs). **Review** now only means comments on a text: for two versions after a sync you **Choose one by one**, a scan is **Checked**, and Incoming says **Decide**. Only the words changed.
 - The tutorial follows today's app: Library > Pages, the filters Type and Shelf, **Send this page as PDF**, and how to delete the tutorial.
 - One name where there were two: **Send this page as PDF** also in Search, **Details** on a recording, **Person or place** when you mark text, and shared box instead of shared space.
 - Tap a person in a box card or on the box's page to see their right and, for the owner of the box, change it: **Can edit**, **Can comment** or **Reads only**. It works on a box that is not open. It replaces the "can edit" switch.

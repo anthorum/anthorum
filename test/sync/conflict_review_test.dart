@@ -146,7 +146,7 @@ void main() {
     await tester.scrollUntilVisible(find.text('Resolve all 3'), 200);
     await tester.tap(find.text('Resolve all 3'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Review one by one'));
+    await tester.tap(find.text('Choose one by one'));
     await tester.pumpAndSettle();
     expect(opened, ['a', 'b']);
     await tester.pumpWidget(const SizedBox());
@@ -198,7 +198,7 @@ void main() {
     await tester.scrollUntilVisible(find.text('Resolve all 3'), 200);
     await tester.tap(find.text('Resolve all 3'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Review one by one'));
+    await tester.tap(find.text('Choose one by one'));
     await tester.pumpAndSettle();
     expect(opened, ['a', 'c']);
     await tester.pumpWidget(const SizedBox());

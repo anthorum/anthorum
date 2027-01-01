@@ -4,10 +4,10 @@
   "entries": {
     "lib/app_mobile.dart": {
       "Add a line with the time": "pageAddTime",
-      "Convert namespace": "pageNamespace",
       "Delete page…": "pageDelete",
       "Document": "pageDocument",
       "Linked pages": "pageLinkedPages",
+      "Make part of another page": "pageNamespace",
       "Older versions": "pageVersions",
       "Processing · …": "moreIncoming",
       "Redo": "editor",
@@ -233,11 +233,11 @@
     },
     "lib/widgets/sync_conflict_dialog.dart": "settingsSync",
     "lib/widgets/sync_dashboard.dart": {
+      "Choose one by one": "settingsSync",
       "Keep this device's version": "settingsSync",
       "Keep …'s version": "settingsSync",
       "Nextcloud on …": "settingsSync",
       "Paired devices": "settingsSync",
-      "Review one by one": "settingsSync",
       "Typing together": "typingTogether"
     },
     "lib/widgets/task_fields.dart": "libraryTasks",

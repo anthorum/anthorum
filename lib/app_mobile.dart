@@ -2999,7 +2999,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         item(
           _ShellAction.namespace,
           Icons.account_tree_outlined,
-          'Convert namespace',
+          'Make part of another page',
         ),
       if (note != null && !workspace.noteIsExtension)
         // Surface: pageVersions

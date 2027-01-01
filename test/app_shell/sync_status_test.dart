@@ -581,7 +581,7 @@ void main() {
 
     expect(
       syncStatusTitle(withConflicts, conflicts: 2),
-      '2 conflicts need review',
+      '2 conflicts need a choice',
     );
     expect(
       syncStatusTitle(withConflicts, conflicts: 2),

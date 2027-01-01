@@ -32,37 +32,17 @@
   "review": {
     "match": "review(?:s|ed|er|ers|ing)?",
     "meanings": {
-      "Accept or reject what AI suggests": [
-        "lib/app_mobile.dart",
-        "lib/app_mobile/home_panes.dart",
-        "lib/widgets/find_actions.dart :: ^incoming review",
-        "lib/app_mobile/incoming_screen_flow.dart",
-        "packages/anthorum_ui/lib/surfaces.dart",
-        "lib/widgets/enrich_review.dart",
-        "packages/anthorum_ui/lib/widgets/proposed_entities.dart"
-      ],
       "Comments and highlights on a text, own or sent by a reader": [
         "lib/app_mobile/shares_flow.dart",
         "lib/widgets/reading_mode.dart",
         "lib/widgets/review_sheet.dart",
         "lib/widgets/share_sheets.dart",
         "lib/widgets/vaults_sheet.dart"
-      ],
-      "Settle a sync conflict": [
-        "lib/app_mobile/sync_flow.dart",
-        "lib/widgets/sync_dashboard.dart",
-        "lib/sync_status.dart"
-      ],
-      "Check a scanned form": [
-        "packages/anthorum_digitisation/lib/src/*"
-      ],
-      "Find the place of a PDF highlight again": [
-        "lib/pdf/*"
-      ],
-      "Go through duplicates": [
-        "lib/widgets/incoming/duplicate_cards.dart"
       ]
-    }
+    },
+    "ignore": [
+      "lib/widgets/find_actions.dart :: ^incoming review"
+    ]
   },
   "repair": {
     "match": "repair(?:s|ed|ing)?",
@@ -180,5 +160,39 @@
       ]
     },
     "guides": true
+  },
+  "backlink": {
+    "match": "backlinks?|linked references?",
+    "guides": true,
+    "meanings": {}
+  },
+  "digitisation": {
+    "match": "digiti[sz]ation",
+    "guides": true,
+    "ignore": [
+      "site/content/blog/*"
+    ],
+    "meanings": {}
+  },
+  "semantic search": {
+    "match": "semantic (?:search|model)",
+    "guides": true,
+    "ignore": [
+      "lib/widgets/settings/settings_catalog.dart"
+    ],
+    "meanings": {}
+  },
+  "namespace": {
+    "match": "namespaces?",
+    "guides": true,
+    "meanings": {}
+  },
+  "extension pack": {
+    "match": "extension packs?",
+    "guides": true,
+    "ignore": [
+      "site/content/blog/*"
+    ],
+    "meanings": {}
   }
 }

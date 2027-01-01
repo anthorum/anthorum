@@ -66,7 +66,7 @@ void main() {
     await openGroup('Sync', ['Kept on this phone', 'Boxes']);
     await openGroup('Maintenance', ['Import vault']);
     await openGroup('Extensions', ['Get more']);
-    await openGroup('AI', ['Semantic search']);
+    await openGroup('AI', ['Search by meaning']);
     await openGroup('About', [
       'App version',
       'Check for updates',

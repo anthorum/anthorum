@@ -1052,15 +1052,15 @@
       ]
     },
     "scan": {
-      "name": "Digitisation",
+      "name": "Scans",
       "group": "extension",
       "extension": "scan",
-      "where": "More > Digitisation",
+      "where": "More > Scans",
       "surfaces": [
         "moreDigitisation"
       ],
       "guides": [
-        "USER_MANUAL.md#Digitisation: scan paper into collections"
+        "USER_MANUAL.md#Scans: paper into collections"
       ],
       "files": [
         "packages/anthorum_core/lib/src/scan_archive.dart",
@@ -1231,9 +1231,9 @@
       ]
     },
     "packs": {
-      "name": "Extension packs, short commands, AI setup packs",
+      "name": "Packs, short commands, AI setup packs",
       "group": "core",
-      "where": "Settings > Extensions > Extension packs; CLI pack-*",
+      "where": "Settings > Extensions > Packs; CLI pack-*",
       "surfaces": [
         "extensionPacks"
       ],
@@ -1839,10 +1839,10 @@
       ]
     },
     "semantic": {
-      "name": "Semantic search",
+      "name": "Search by meaning",
       "group": "extension",
       "extension": "ai",
-      "where": "Settings > AI > Semantic search",
+      "where": "Settings > AI > Search by meaning",
       "surfaces": [
         "semanticSearch"
       ],

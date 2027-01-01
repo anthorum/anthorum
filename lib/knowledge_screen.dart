@@ -689,7 +689,13 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
   /// Library's kinds as filters over one answer: Search is Library's search,
   /// so its results narrow by the same menu (All first: dailies and pages of
   /// no kind).
-  static const _kinds = ['Pages', 'Articles', 'Screenshots', 'Tasks', 'Audio'];
+  static const _kinds = [
+    'Pages',
+    'Articles',
+    'Screenshots',
+    'Tasks',
+    'Recordings',
+  ];
   String? _kind;
 
   /// Library's row: the kind menu, and at its end Save and List/Tree. The row
@@ -705,7 +711,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
           ('Articles', Icons.article_outlined),
           ('Screenshots', AppIcons.screenshot),
           ('Tasks', Icons.checklist),
-          ('Audio', Icons.graphic_eq),
+          ('Recordings', Icons.graphic_eq),
         ])
           (
             value: kind,
@@ -744,7 +750,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
     'Articles' => result.kind == 'article',
     'Screenshots' => result.kind == 'screenshot',
     'Tasks' => result.kind == 'task',
-    'Audio' => result.kind == 'audio',
+    'Recordings' => result.kind == 'audio',
     _ => !const {
       'article',
       'screenshot',

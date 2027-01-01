@@ -582,7 +582,7 @@ class _EnrichReviewState extends State<EnrichReview> {
         .toList();
     final count = visible.length;
     final header =
-        '${widget.dayLabel == null ? '' : '${widget.dayLabel!} · '}$count ${count == 1 ? 'line' : 'lines'} to review';
+        '${widget.dayLabel == null ? '' : '${widget.dayLabel!} · '}$count ${count == 1 ? 'line' : 'lines'} to decide';
     final empty = visible.isEmpty && widget.markers.isEmpty;
     return AnimatedSize(
       duration: kMotionStatus,

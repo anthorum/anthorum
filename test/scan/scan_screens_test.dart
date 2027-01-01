@@ -139,7 +139,7 @@ void main() {
     });
     await open();
     expect(find.text('left corner torn'), findsOneWidget);
-    await tester.tap(find.text('Mark reviewed'));
+    await tester.tap(find.text('Mark checked'));
     await tester.pump();
     await settleUntil(tester, () => scan.status == ScanStatus.reviewed);
     final saved = (await archive.scan('own', scan.id))!.fields;
@@ -167,7 +167,7 @@ void main() {
     );
     final name = find.widgetWithText(TextField, 'Name');
     await settleUntil(tester, () => name.evaluate().isNotEmpty);
-    await tester.tap(find.text('Mark reviewed'));
+    await tester.tap(find.text('Mark checked'));
     await tester.pump();
     await settleUntil(
       tester,
@@ -236,7 +236,7 @@ void main() {
     final writing = saveBeforeExit();
     await tester.pump();
     expect(storage.draftWrites, 1);
-    await tester.tap(find.text('Mark reviewed'));
+    await tester.tap(find.text('Mark checked'));
     await tester.pump();
     storage.gate!.complete();
     await writing;
@@ -346,7 +346,7 @@ void main() {
     );
     await tester.pump();
     expect(find.text('Corrected'), findsOneWidget);
-    await tester.tap(find.text('Mark reviewed'));
+    await tester.tap(find.text('Mark checked'));
     await settleUntilAsync(
       tester,
       () async =>
@@ -474,7 +474,7 @@ void main() {
       expect(await extensionEnabled(storage, 'scan'), isFalse);
       await writeExtensionChoice(storage, 'scan', true);
       expect(await extensionEnabled(storage, 'scan'), isTrue);
-      expect(optionalBuiltInExtensions['scan'], 'Digitisation');
+      expect(optionalBuiltInExtensions['scan'], 'Scans');
     },
   );
 
@@ -546,7 +546,7 @@ void main() {
     );
     expect(find.byKey(const ValueKey('scan-black-and-white')), findsOneWidget);
 
-    await tester.tap(find.text('Mark reviewed'));
+    await tester.tap(find.text('Mark checked'));
     await settleUntil(
       tester,
       () => find.widgetWithText(AppBar, 'second.jpg').evaluate().isNotEmpty,
@@ -566,7 +566,7 @@ void main() {
       reason: 'still B&W',
     );
 
-    await tester.tap(find.text('Mark reviewed'));
+    await tester.tap(find.text('Mark checked'));
     await settleUntil(
       tester,
       () =>
@@ -574,7 +574,7 @@ void main() {
           tickChip('status').evaluate().isNotEmpty,
     );
     await tester.pump(const Duration(seconds: 1));
-    expect(await tickCounts(tester, 'status'), {'Waiting': 1, 'Reviewed': 2});
+    expect(await tickCounts(tester, 'status'), {'Waiting': 1, 'Checked': 2});
     expect(
       find.text('Reader right on 0% of fields (2 checked) · 2 with no fix'),
       findsNothing,
@@ -651,7 +651,7 @@ void main() {
 
     await open();
     expect(find.text('waiting.jpg'), findsOneWidget);
-    await toggleTick(tester, 'status', 'Reviewed');
+    await toggleTick(tester, 'status', 'Checked');
     expect(find.text('waiting.jpg'), findsNothing);
     expect(find.text('Ana Example'), findsOneWidget);
     await clearTicks(tester, 'status');
@@ -1169,13 +1169,13 @@ void main() {
     await tester.tap(find.byIcon(Icons.chevron_left));
     await tester.pump();
     await shown('Ana Example');
-    expect(find.textContaining('not marked reviewed yet'), findsOneWidget);
+    expect(find.textContaining('not marked checked yet'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await open();
     await shown('Ana Example');
 
     // Marked reviewed: the draft has done its work.
-    await tester.tap(find.text('Mark reviewed'));
+    await tester.tap(find.text('Mark checked'));
     await settleUntilAsync(
       tester,
       () async =>

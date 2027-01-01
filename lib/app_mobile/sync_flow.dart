@@ -471,7 +471,7 @@ class SyncFlow extends HomeFlow<SyncHost> {
       context,
       left == 0
           ? 'Resolved $resolved conflicts'
-          : 'Resolved $resolved; $left still need review',
+          : 'Resolved $resolved; $left still need a choice',
     );
   }
 

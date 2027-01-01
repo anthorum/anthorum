@@ -26,7 +26,7 @@ Anthorum keeps your days, notes and tasks in one place. Each lesson shows one pa
 == The four main places
 
 - *Journal*: today's page on top, older days below.
-- *Library*: everything you keep, as lists: notes, screenshots, tasks, calendar, audio and boards.
+- *Library*: everything you keep, as lists: pages, screenshots, tasks, calendar, recordings and boards.
 - *Search*: finds words in all of it.
 - *More*: the graph, your boxes and the settings.
 

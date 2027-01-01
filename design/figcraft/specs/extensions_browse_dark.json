@@ -134,7 +134,7 @@
      "t": "tile",
      "name": "Digitisation",
      "lead": "document_scanner_outlined",
-     "title": "Digitisation",
+     "title": "Scans",
      "sub": "Scan paper into collections",
      "trail": [
       "chevron_right"

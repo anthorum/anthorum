@@ -279,7 +279,7 @@
        "c": [
         {
          "t": "text",
-         "v": "Semantic search",
+         "v": "Search by meaning",
          "style": "bodyLarge",
          "color": "onSurface",
          "w": "fill"

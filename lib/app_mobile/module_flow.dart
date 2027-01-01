@@ -59,7 +59,7 @@ class ModuleFlow extends HomeFlow<ModuleHost> {
         context,
         isScrollControlled: true,
         builder: (context) => AppSheet(
-          title: 'Extension packs',
+          title: 'Packs',
           children: [
             for (final module in modules) ...[
               AppTile(

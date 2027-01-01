@@ -253,19 +253,19 @@ Future<void> main() async {
     await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
     // The sheet's and the pages' lazy lists have not built their last rows yet.
-    for (final row in ['Settings', 'AI', 'Semantic search']) {
+    for (final row in ['Settings', 'AI', 'Search by meaning']) {
       await tester.scrollUntilVisible(
         find.text(row),
         100,
         scrollable: find.byType(Scrollable).last,
       );
       await tester.pumpAndSettle();
-      if (row != 'Semantic search') {
+      if (row != 'Search by meaning') {
         await tester.tap(find.text(row));
         await tester.pumpAndSettle();
       }
     }
-    await tester.tap(find.text('Semantic search'));
+    await tester.tap(find.text('Search by meaning'));
     await tester.pumpAndSettle();
     for (
       var attempt = 0;

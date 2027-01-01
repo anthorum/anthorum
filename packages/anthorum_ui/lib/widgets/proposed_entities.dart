@@ -5,9 +5,9 @@ import 'package:anthorum_core/anthorum_core.dart';
 import '../ds/app_icons.dart';
 import '../ds/constants.dart';
 
-String proposalPlainLine(String source) =>
-    enrichPlainLine(source)
-        .replaceAllMapped(RegExp(r'\\(.)'), (match) => match[1]!);
+String proposalPlainLine(String source) => enrichPlainLine(
+  source,
+).replaceAllMapped(RegExp(r'\\(.)'), (match) => match[1]!);
 
 TextRange? proposalBoldRange(String line, String name) {
   if (name.isEmpty) return null;
@@ -268,7 +268,7 @@ class _ProposedEntitySheetState extends State<ProposedEntitySheet> {
         ),
         const SizedBox(height: kSpace8),
         Text(
-          'Adds a link in $count ${count == 1 ? 'page' : 'pages'}, you review the changes',
+          'Adds a link in $count ${count == 1 ? 'page' : 'pages'}, you decide on each change',
           textAlign: TextAlign.center,
           style: theme.textTheme.bodySmall,
         ),

@@ -38,7 +38,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('Tue 3 Nov · 1 line to review'), findsOneWidget);
+    expect(find.text('Tue 3 Nov · 1 line to decide'), findsOneWidget);
     expect(find.byKey(const ValueKey('enrich-accept-all')), findsOneWidget);
   });
 
@@ -77,7 +77,7 @@ void main() {
         ),
       );
       expect(find.text('Tue 3 Nov'), findsOneWidget);
-      expect(find.textContaining('lines to review'), findsNothing);
+      expect(find.textContaining('lines to decide'), findsNothing);
       // The whole line: nobody can say yes or no to half of it.
       final line = tester.renderObject<RenderParagraph>(
         find.textContaining('for the third time'),

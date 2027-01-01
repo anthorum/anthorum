@@ -209,7 +209,7 @@ class AudioFlow extends HomeFlow<AudioHost> {
     final choice = await showAppSheet<bool>(
       context,
       builder: (context) => AppSheet(
-        title: 'Audio',
+        title: 'Recordings',
         children: [
           ListTile(
             leading: const Icon(Icons.mic),

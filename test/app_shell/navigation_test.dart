@@ -829,7 +829,7 @@ void main() {
       'Share with someone',
       'Help',
       'Graph',
-      'Digitisation',
+      'Scans',
       'News desk',
       'Channels',
       'Family tree',

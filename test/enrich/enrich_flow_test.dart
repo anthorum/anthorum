@@ -186,7 +186,7 @@ Future<(dynamic, _MemoryStorage)> _mount(
   await _pump(tester, () => count.evaluate().isNotEmpty);
   expect(find.byType(EnrichReview), findsNothing);
   expect(find.byKey(const ValueKey('enrich-day-chip')), findsNothing);
-  expect(find.text('1 line to review'), findsNothing);
+  expect(find.text('1 line to decide'), findsNothing);
   expect(find.byKey(const ValueKey('format-fixes')), findsNothing);
   expect(count, findsOneWidget);
   await _openIncoming(tester);
@@ -256,7 +256,7 @@ void main() {
     await _pump(tester);
     expect(find.byKey(const ValueKey('enrich-day-chip')), findsNothing);
     await _openIncoming(tester);
-    expect(find.textContaining('1 line to review'), findsOneWidget);
+    expect(find.textContaining('1 line to decide'), findsOneWidget);
     Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
     await tester.pumpAndSettle();
     tester.view.viewInsets = const FakeViewPadding(bottom: 300);

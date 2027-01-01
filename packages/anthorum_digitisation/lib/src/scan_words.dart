@@ -67,7 +67,7 @@ String scanStatusLine(ScanRecord record) => switch (record) {
   ScanRecord(skip: final reason?) => 'Skipped: $reason',
   ScanRecord(status: ScanStatus.fresh) => 'Waiting for the reader',
   ScanRecord(status: ScanStatus.read) => 'Read, check it',
-  ScanRecord(status: ScanStatus.reviewed) => 'Reviewed',
+  ScanRecord(status: ScanStatus.reviewed) => 'Checked',
   ScanRecord(status: ScanStatus.sent) => 'Sent to the lab archive',
 };
 

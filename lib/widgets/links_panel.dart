@@ -157,7 +157,7 @@ class LinksPanel extends StatelessWidget {
             ),
         ],
         const Divider(height: 28),
-        _SectionTitle('Backlinks'),
+        _SectionTitle('Pages that link here'),
         if (backlinks.isEmpty)
           const _EmptyHint('Mention this page elsewhere and it appears here.'),
         for (final path in backlinks)

@@ -90,7 +90,7 @@ class AudioShelf extends StatelessWidget {
         values.where((v) => v.isNotEmpty).toSet().toList()..sort();
     return ContentList<NoteRef>(
       name: 'audio',
-      title: 'Audio',
+      title: 'Recordings',
       icon: Icons.graphic_eq,
       items: audio,
       fields: [
