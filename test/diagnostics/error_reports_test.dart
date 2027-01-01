@@ -17,10 +17,16 @@ class _Server {
   final paths = <String>[];
   int status = 201;
 
+  /// Part of a file's name that is always answered with 500.
+  String? never;
+
   Future<void> open() async {
     _http = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     _http.listen((request) async {
       final body = await utf8.decodeStream(request);
+      final status = never != null && request.uri.path.contains(never!)
+          ? 500
+          : this.status;
       if (status < 300) {
         bodies.add(body);
         paths.add('${request.method} ${request.uri.path}');
@@ -226,6 +232,34 @@ Dear diary (package:anthorum/top-secret-token.dart:1:1)
     await next.sendNow();
     await next.answer(false);
     expect(await onDisk(), isNot(contains('StateError')));
+  });
+
+  test('a report the server never takes does not hold the others', () async {
+    final first = await open(answer: true);
+    server.status = 503;
+    first.error('save', StateError('x'), StackTrace.empty);
+    await first.sendNow();
+    final waiting = [
+      await for (final file in support.list(recursive: true))
+        if (file.path.endsWith('.json') && file.parent.path.endsWith('waiting'))
+          file.uri.pathSegments.last,
+    ]..sort();
+    expect(waiting, hasLength(2));
+    server
+      ..status = 201
+      ..never = waiting.first;
+    final next = await open();
+    await next.sendNow();
+    expect(server.paths, contains(endsWith(waiting.last)));
+    expect(await onDisk(), contains('"kind"'), reason: 'it waits');
+  });
+
+  test('the counts of a day stay when the app quits', () async {
+    final first = await open(answer: true);
+    await first.sendNow();
+    first.error('sync', const SocketException('x'), StackTrace.empty);
+    await first.closed();
+    expect(await onDisk(), contains('"n_offline":1'));
   });
 
   test('an app that ended without closing tells at the next start', () async {

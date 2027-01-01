@@ -22,6 +22,22 @@ void main() {
     expect(end['extra'], {'foreground': true, 'status': 11});
   });
 
+  test('an app that only made room in the back did not fail', () {
+    Map end(String reason, {required bool front}) => {
+      'reason': reason,
+      'foreground': front,
+    };
+    final told = androidEnds([
+      end('low_memory', front: false),
+      end('low_memory', front: true),
+      end('crash', front: false),
+    ]);
+    expect(
+      [for (final end in told) end['type']],
+      ['OutOfMemory', 'AndroidCrash'],
+    );
+  });
+
   test('a crash of the Mac app names its version and time', () {
     final end = macEnd({
       'at': '2026-12-30T12:00:00.000Z',

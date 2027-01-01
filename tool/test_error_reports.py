@@ -17,6 +17,7 @@ def test_the_same_trouble_is_one_line_most_testers_first(tmp_path):
     put(tmp_path, "2026-12-02", "ABC-234")
     put(tmp_path, "2026-12-03", kind="freeze\x1b[2J", stack=[])
     (tmp_path / "2026-12-03T101500-ABC-234-ffffffff.json").write_text("{broken")
+    (tmp_path / "2026-12-03T101500-ABC-234-eeeeeeee.json").write_text("[" * 199_000)
     first, second = error_reports.groups(error_reports.load(tmp_path))
     assert first[0] == ("save", "StateError", "Page.save (package:anthorum/a.dart:3)")
     assert len(first[1]) == 2

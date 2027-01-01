@@ -9,17 +9,18 @@ import 'package:material_ui/material_ui.dart';
 class _Reports extends ErrorReports {
   _Reports() : super(link: 'https://example.org/s/abc');
 
-  bool _on = false;
+  bool _on = false, _asked = false;
 
   @override
   bool get on => _on;
 
   @override
-  String get code => 'K7M-4QD';
+  String get code => _asked ? 'K7M-4QD' : '';
 
   @override
   Future<void> answer(bool agreed) async {
     _on = agreed;
+    _asked |= agreed;
     notifyListeners();
   }
 }
@@ -78,7 +79,8 @@ void main() {
     await tester.pump();
     expect(reports.on, isFalse);
     expect(find.text('Off'), findsOneWidget);
-    expect(find.byKey(tile), findsNothing);
+    // What was sent can be deleted by the code, also later.
+    expect(find.byKey(tile), findsOneWidget);
   });
 
   testWidgets('a tap copies the tester code', (tester) async {

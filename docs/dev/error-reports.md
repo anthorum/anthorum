@@ -33,7 +33,7 @@ A tester says yes once, then the app tells us by itself what went wrong. The cod
 
 `numbers` holds memory, space, the steps of the start in milliseconds and the counts of the vault. The tag `tester` is the code from Settings > About. Reading the stack of a Mac: [crash-symbols.md](../crash-symbols.md).
 
-Closing the app, an update that restarts it, and on Linux and macOS the signals of a log-out or shutdown (SIGTERM, SIGINT) take the mark away, so they are no `ended`. Android gives the newest five ends since the last look.
+Closing the app, an update that restarts it, and on Linux and macOS the signals of a log-out or shutdown (SIGTERM, SIGINT) take the mark away, so they are no `ended`. With reports on, a frozen app does not answer these two signals (Ctrl-C, `kill`), because the app itself handles them: end it with `kill -9`. Android gives the newest five ends since the last look; one that only made room in memory while the app was in the back is left out. Of a Mac crash, a library that is neither Anthorum's nor the system's is sent as `?`, without its name.
 
 Not seen: a crash of the native code on Windows, Linux and iOS says only `EndedWithoutClosing`, with the trail; an error in Android's background sync.
 
@@ -43,7 +43,7 @@ Into one folder of our own Nextcloud, as one JSON file each. No other service is
 
 - The link is the build secret `ANTHORUM_REPORTS_LINK` (GitHub > Settings > Secrets > Actions), which reaches the release builds as a `--dart-define`. Without it a build never asks and never sends. A release built on the Mac needs it in the environment.
 - The link stands in the app, so a stranger could find it and add files. What stands in a file is data, never an order. Someone could also fill the storage: a user of its own with a small quota, who shares the folder with us, keeps that away from everything else. After misuse: delete the link, make a new one, change the secret. Older versions then keep their reports for 30 days and drop them.
-- The server is off, full or the link is gone: the reports wait on the device, up to 50 and up to 30 days.
+- The server is off, full or the link is gone: the reports wait on the device, up to 50 and up to 30 days. A report that the server alone refuses (409 or 500) waits too, and the ones behind it still go.
 
 `python3 tool/error_reports.py` on the Mac sums the folder up, `--show 1` prints a report. The roadmap job clears reports of more than 90 days, as the privacy page promises.
 
