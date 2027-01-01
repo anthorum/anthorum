@@ -403,7 +403,7 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
           return Padding(
             padding: const EdgeInsets.only(bottom: kSpace8),
             child: Text(
-              'Tap a row to take the other side there.',
+              'Tap a row to switch which version is kept there.',
               style: Theme.of(context).textTheme.bodyMedium,
             ),
           );

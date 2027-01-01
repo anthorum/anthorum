@@ -647,6 +647,9 @@ void main() {
       ) {
         await io();
       }
+      await tester.tap(find.byTooltip('Sync with GitHub'));
+      await tester.pump();
+      expect(find.textContaining('Tap the gear to choose one'), findsOneWidget);
       await tester.tap(find.byTooltip('GitHub repository'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));

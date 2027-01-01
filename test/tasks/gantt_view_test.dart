@@ -80,6 +80,27 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
+  testWidgets('a milestone says its name and day to a screen reader', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: GanttView(
+            tasks: [task('m', due: '2026-12-03')],
+            columns: const ['todo'],
+            onOpen: (_) {},
+            onSetDates: (_) async {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Task m, 2026-12-03'), findsOneWidget);
+    handle.dispose();
+  });
+
   group('ganttSpan', () {
     test('start to due, due only is a milestone, no dates is null', () {
       final bar = ganttSpan(

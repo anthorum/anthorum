@@ -84,7 +84,13 @@ class _BoardsTabState extends State<BoardsTab> {
 
   void _newWhiteboard() {
     final id = 'wb-${DateTime.now().microsecondsSinceEpoch}';
-    open(Board(id: id, title: 'Whiteboard', layout: 'free'), create: true);
+    // Two rows with one name cannot be told apart in a menu or a question.
+    final taken = {for (final board in _rows) boardRowTitle(board)};
+    var title = 'Whiteboard';
+    for (var n = 2; taken.contains(title); n++) {
+      title = 'Whiteboard $n';
+    }
+    open(Board(id: id, title: title, layout: 'free'), create: true);
   }
 
   /// The board files read last, null before the first time; [_broken] could

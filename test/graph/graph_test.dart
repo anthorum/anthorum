@@ -516,6 +516,36 @@ void main() {
     expect(local.nodes.map((n) => n.path), contains('articles/panel.typ'));
   });
 
+  testWidgets('a page with one problem is read as one problem', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: GraphView(
+            graph: const NoteGraph(
+              nodes: [
+                GraphNode(path: 'a', title: 'A', problemCount: 1),
+                GraphNode(path: 'b', title: 'B', problemCount: 2),
+              ],
+              edges: [GraphEdge(from: 'a', to: 'b')],
+            ),
+            currentPath: null,
+            onOpenPath: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final painter = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((paint) => paint.painter)
+        .whereType<GraphPainter>()
+        .single;
+    expect(
+      painter.semanticsBuilder(Size.zero).map((node) => node.properties.label),
+      containsAll(['A (1 problem)', 'B (2 problems)']),
+    );
+  });
+
   test('buildNoteGraph flags nodes with problems', () {
     final index = VaultIndex(
       notesByPath: {

@@ -453,7 +453,7 @@ void main() {
               code: 'unverified-note-metadata',
               severity: PkmsSeverity.info,
               subject: 'notes/fallback.typ',
-              message: 'Typst metadata was read by the safe fallback scanner.',
+              message: 'The details of this page could not be checked.',
             ),
           ],
           onFixProblems: (list) async {

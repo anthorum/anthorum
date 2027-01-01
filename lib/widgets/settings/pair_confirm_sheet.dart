@@ -80,7 +80,10 @@ class PairConfirmSheet extends StatelessWidget {
             Flexible(
               child: FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: Text('Join $myVault', overflow: TextOverflow.ellipsis),
+                child: Text(
+                  'Join $theirVault',
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
           ],

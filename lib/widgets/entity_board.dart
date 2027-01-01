@@ -991,7 +991,12 @@ class _EntityBoardState extends State<EntityBoard> {
           if (_repo(issue) case final repo?) (issue, repo),
     ];
     if (linked.isEmpty && repo == null) {
-      if (asked) showSnack(context, 'Choose a GitHub repository first.');
+      if (asked) {
+        showSnack(
+          context,
+          'Not synced: no GitHub repository chosen. Tap the gear to choose one.',
+        );
+      }
       return;
     }
     setState(() => busy = true);

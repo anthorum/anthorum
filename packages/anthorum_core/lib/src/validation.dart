@@ -108,8 +108,9 @@ Future<PkmsValidationReport> validatePkmsStorage(
           code: 'unverified-note-metadata',
           severity: PkmsSeverity.info,
           subject: note.path,
-          message: 'Typst metadata was read by the safe fallback scanner.',
-          fix: 'Fix Typst compilation errors to restore query verification.',
+          message: 'The details of this page could not be checked.',
+          fix:
+              'Open the page and correct its errors, then it is checked again.',
         ),
       );
     }

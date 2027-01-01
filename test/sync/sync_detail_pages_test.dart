@@ -179,8 +179,8 @@ void main() {
     expect(log, ['activity $_nodeId null', 'sync $_nodeId']);
 
     await _tap(tester, '2 changes waiting');
-    expect(find.text('notes/soil.typ'), findsOneWidget);
-    expect(find.text('files/seeds.pdf'), findsOneWidget);
+    expect(find.text('soil'), findsOneWidget);
+    expect(find.text('seeds.pdf'), findsOneWidget);
     expect(find.text('Waiting for Studio PC · Shed'), findsNWidgets(2));
   });
 

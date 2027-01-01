@@ -50,7 +50,7 @@ Run it when the owner asks and before each release (24 December 2026: not every 
 
 Measured on 24 December 2026: 43 minutes for the walk and 3 for the review; 1,056 of 1,157 buttons, 96 of 97 pages, 269 pictures, 162 of them from memory. Two walks of the same code press the same buttons. Checked by hand: 28 of 34 findings of the model and 27 of 33 measured ones were real.
 
-- **A finding is wrong or known:** write its id with a verdict into `test/personas/known.json`. A false one is not listed again. Take a line out when its fault is fixed.
+- **A finding is wrong or known:** write its id with a verdict into `test/personas/known.json`. `false` (not so) and `kept` (so by design) are not listed again; `real` is. Take a line out when its fault is fixed.
 - **A question is worded differently:** run the trial again (`dart run button_walk trial <out-dir>`), because its trust belongs to the wording.
 - **The reviewer:** the owner's personal Claude (`claude:sonnet`) passes 29 of 38 questions of the trial, an agent's own helpers (`agents:sonnet`) 33, Gemma 4 12B on the Mac only 4. A question that a reviewer fails is not asked. Changing the reviewer reviews every page once again. Only made-up data: a folder marked `PRIVATE` is refused.
 - **Not covered by one picture:** Back, Undo, offline, two devices, speed: see `tool/persona_audit/README.md`.

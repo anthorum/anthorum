@@ -703,7 +703,7 @@ void main() {
         await settle(tester);
         await tester.tap(find.byKey(const Key('family-up')));
         await settle(tester);
-        await tester.tap(find.text('1').last);
+        await tester.tap(find.text('1 generation up'));
         await settle(tester);
         final ids = shown(
           tester,

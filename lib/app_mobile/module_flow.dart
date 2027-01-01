@@ -454,7 +454,8 @@ class ModuleFlow extends HomeFlow<ModuleHost> {
           onChanged: (text) => repo = text,
           decoration: const InputDecoration(
             border: kFieldBorder,
-            labelText: 'GitHub address, for example name/project',
+            labelText: 'GitHub address',
+            helperText: 'For example name/project',
           ),
         ),
         actions: [

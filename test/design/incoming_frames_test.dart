@@ -43,9 +43,10 @@ import 'support/screen_compare.dart';
 final _renderDir = Platform.environment['RENDER_DIR'];
 final _shot = GlobalKey();
 
-/// Days of this December, so the rows never need a year.
-String _at(int day) =>
-    DateTime(DateTime.now().year, 12, day, 12).toUtc().toIso8601String();
+/// The last December that is over: this year's would lie ahead until it comes.
+final _year = DateTime.now().year - 1;
+
+String _at(int day) => DateTime(_year, 12, day, 12).toUtc().toIso8601String();
 
 NoteRef _page(String id, String title, String kind, {String? path}) => NoteRef(
   id: id,
@@ -99,7 +100,7 @@ Future<WorkspaceController> _vault({
   kind: "fact",
   properties: (
     statement: "The garden plan is kept in metres",
-    valid_from: "${DateTime.now().year}-12-10",
+    valid_from: "$_year-12-10",
     cites: ("note:plan",),
   ),
 )
@@ -322,9 +323,13 @@ void main() {
   });
 
   void expectFrame(WidgetTester tester, String frame, Brightness brightness) {
+    // The frame is drawn in its own December, so it shows no year.
+    final spec = jsonEncode(
+      frameSpec(frame, brightness),
+    ).replaceAll(RegExp(r'(?<=\d Dec)\b'), ' $_year');
     final result = compareScreen(
       tester,
-      frameDigest(frameSpec(frame, brightness)),
+      frameDigest((jsonDecode(spec) as Map).cast<String, Object?>()),
       brightness: brightness,
     );
     expect(result.ok, isTrue, reason: result.toString());

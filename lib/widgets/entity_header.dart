@@ -537,7 +537,8 @@ class _GithubFieldState extends State<_GithubField> {
     child: TextField(
       controller: _text,
       decoration: InputDecoration(
-        labelText: 'GitHub address, for example name/project',
+        labelText: 'GitHub address',
+        helperText: 'For example name/project',
         errorText: _problem,
         suffixIcon: widget.value.isEmpty
             ? null

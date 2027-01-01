@@ -35,6 +35,10 @@ void main() {
 
     await tap(find.text('open'));
     await tap(find.text('Show the difference'));
+    expect(
+      find.text('Tap a row to switch which version is kept there.'),
+      findsOneWidget,
+    );
     await tap(find.text('Edit the text myself'));
     // Nothing typed yet: closes at once.
     await tap(find.byTooltip('Close'));
