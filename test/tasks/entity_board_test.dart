@@ -653,6 +653,8 @@ void main() {
       await tester.tap(find.byTooltip('GitHub repository'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('GitHub address'), findsOneWidget);
+      expect(find.text('For example name/project'), findsOneWidget);
       await tester.enterText(find.byType(TextFormField), 'owner/repo');
       await tester.tap(find.text('Save'));
       await tester.pump();

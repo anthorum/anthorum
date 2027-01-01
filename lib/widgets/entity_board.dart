@@ -855,7 +855,8 @@ class _EntityBoardState extends State<EntityBoard> {
           onChanged: (value) => input = value,
           decoration: const InputDecoration(
             border: kFieldBorder,
-            labelText: 'owner/name',
+            labelText: 'GitHub address',
+            helperText: 'For example name/project',
           ),
         ),
         actions: [
@@ -873,7 +874,7 @@ class _EntityBoardState extends State<EntityBoard> {
     if (value == null || !mounted) return;
     if (value.isNotEmpty &&
         !RegExp(r'^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$').hasMatch(value)) {
-      showSnack(context, 'Enter a repository as owner/name');
+      showSnack(context, 'Write the GitHub address as name/project');
       return;
     }
     try {

@@ -23,8 +23,11 @@ their history is in the commit log and the GitHub release notes.
 - Two phones that share a vault no longer look connected while nothing syncs. "Connected" appears only after a first sync, both pages say "not synced yet" until then, and Sync now says why it failed: the other device can't be reached, it does not let this one in, or syncing is paused. Connecting a device you had paused ends the pause, and leaving the Share page early no longer saves the connection on one device only.
 - Files that wait on Sync, and pages with a problem in Knowledge, are named by their title or day instead of a file path. A suggestion in Incoming says the page and the day in words.
 - When connecting devices does not start, the message says what to do, in plain words.
+- Files that wait on Sync have their title in the table too, not only as cards.
+- Where two versions of a page differ, each row says which one is kept: "From this device · kept".
+- When a job you set up by hand already reads the screenshots of this Mac, the message says what to move and from where.
 - Joining another vault says on the button which vault you join.
-- A board without a GitHub repository says where to choose one. The fields for a GitHub address keep their example in view.
+- A board without a GitHub repository says where to choose one. The fields for a GitHub address keep their example in view. The field a board asks with says "GitHub address" and shows an example too.
 - A second whiteboard is called "Whiteboard 2", so the two can be told apart when you delete one.
 - A screen reader says the name and the day of a milestone on the timeline, "1 problem" in the graph, and "2 generations up" in the family tree.
 - When a part of the app did not start, or a page could only be read in a simpler way, the message says so in plain words. The AI settings name the program that has to run on the computer.
