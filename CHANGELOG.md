@@ -20,6 +20,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Two phones that share a vault no longer look connected while nothing syncs. "Connected" appears only after a first sync, both pages say "not synced yet" until then, and Sync now says why it failed: the other device can't be reached, it does not let this one in, or syncing is paused. Connecting a device you had paused ends the pause, and leaving the Share page early no longer saves the connection on one device only.
 - Files that wait on Sync, and pages with a problem in Knowledge, are named by their title or day instead of a file path. A suggestion in Incoming says the page and the day in words.
 - Joining another vault says on the button which vault you join.
 - A board without a GitHub repository says where to choose one. The fields for a GitHub address keep their example in view.

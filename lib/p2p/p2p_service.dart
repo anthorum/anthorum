@@ -66,6 +66,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     this.onUnpaired,
     this.onBigFile,
     this.isPaused,
+    this.onConnected,
     this.reviewCount,
     P2pNode? node,
     Future<native.PairedPeer> Function(String code)? pairNative,
@@ -125,8 +126,15 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   /// A paused device: not let through the tunnel and not synced with.
   final bool Function(String peerId)? isPaused;
 
+  /// A person connected [peerId] with a code: an old pause of it ends, which
+  /// would stop the sync without a word.
+  final Future<void> Function(String peerId)? onConnected;
+
   /// How many changes of a sync with [peerId] wait here for a person's yes.
   final int Function(String peerId)? reviewCount;
+
+  /// Whether the person paused [peerId] on this device.
+  bool paused(String peerId) => _paused(peerId);
 
   bool _paused(String peerId) => isPaused?.call(peerId) ?? false;
 
@@ -576,10 +584,26 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   /// Stops [code] from [pairingCode]: the page that showed it closed.
   void retireCode(String code) => node.retireCode(code);
 
+  /// An answer that comes after [pairWait].
+  Future<void>? _lateAnswer;
+
+  /// Ends with the last [pair], a late answer included. The other device lists
+  /// this one as soon as it took the code, so closing before that leaves a
+  /// connection that only the other one knows.
+  Future<void> get pairingEnds => _pairing;
+  Future<void> _pairing = Future.value();
+
   /// Pairs with the device that showed [code] (a node code, or one that
   /// also names the vault: [PairingCode]). Throws when that device does not
   /// let this one in, and leaves things as they were.
-  Future<PeerEntry> pair(String code) async {
+  Future<PeerEntry> pair(String code) {
+    final pairing = _pair(code);
+    _pairing = pairing.then<void>((_) {}, onError: (_) => _lateAnswer);
+    return pairing;
+  }
+
+  Future<PeerEntry> _pair(String code) async {
+    _lateAnswer = null;
     final node = PairingCode.parse(code).node;
     final answer = _pairNative(node);
     final native.PairedPeer peer;
@@ -589,7 +613,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
       // A slow line can still get there, and then the other device lists this
       // one: it is connected here too, as if it had answered in time.
       unawaited(
-        answer
+        _lateAnswer = answer
             .then<void>((late) async {
               if (running) await _letInPeer(late, node);
             })
@@ -667,7 +691,15 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
         message: staleCode,
       );
     }
+    await _connected(peer.nodeId);
     return entry;
+  }
+
+  Future<void> _connected(String peerId) async {
+    if (!_paused(peerId)) return;
+    await onConnected?.call(peerId);
+    if (running) node.refreshAllowed();
+    notifyListeners();
   }
 
   /// Asks [peerId] up to [helloTries] times whether it lets this device in;
@@ -701,6 +733,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
       await _addRecipient(peer.nodeId, peer.name, share, _secretFor(code));
     } else {
       await _addPeer(peer.nodeId, peer.name, _secretFor(code));
+      await _connected(peer.nodeId);
     }
   }
 
@@ -1191,6 +1224,22 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
       unawaited(_tellConflicts(peerId, config));
     }
     return ok;
+  }
+
+  /// Why [syncWith] did not reach [peer], for the person who asked for it.
+  Future<String> whyNot(PeerEntry peer) async {
+    if (_paused(peer.nodeId)) return 'Syncing with ${peer.name} is paused';
+    return switch (await node.peerRoute(peer.nodeId)) {
+      'refused' =>
+        '${peer.name} does not let this device in. If syncing is paused '
+            'there, resume it. If not, connect the two again with a new code.',
+      'offline' =>
+        '${peer.name} can’t be reached. Open Anthorum on both devices, on '
+            'one Wi-Fi or with internet.',
+      _ =>
+        '${peer.name} is connected, but the sync did not finish. Try again '
+            'in a moment.',
+    };
   }
 
   /// Gives the vault its id before it first goes to another device. Who only

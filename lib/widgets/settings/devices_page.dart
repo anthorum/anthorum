@@ -15,6 +15,7 @@ import '../../group_spaces.dart' show GroupFile;
 import '../send_group_file.dart';
 import 'package:anthorum_ui/date_format.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/app_tile.dart';
 import 'package:anthorum_ui/ds/constants.dart';
@@ -352,6 +353,10 @@ class _DevicesPageState extends State<DevicesPage> {
     final what = theirs == null || _group != null || _sameVault(theirs)
         ? 'Shares only "$mine"'
         : 'Shares "$mine" as one with "$theirs"';
+    if (service.paused(peer.nodeId)) return '$what · syncing is paused';
+    if (peer.lastSyncAt == null) {
+      return '$what · not synced yet. Keep Anthorum open on both devices.';
+    }
     final at = peer.sameSince;
     return '$what · '
         '${at == null ? 'not up to date yet' : 'up to date ${syncAgo(at)}'}';
@@ -359,11 +364,20 @@ class _DevicesPageState extends State<DevicesPage> {
 
   Widget _device(ThemeData theme, PeerEntry peer) {
     final error = widget.peerErrors[peer.nodeId];
+    // Paired is not yet connected: only a sync shows that the two reach each
+    // other.
+    final connected = peer.lastSyncAt != null && !service.paused(peer.nodeId);
     return Semantics(
       liveRegion: true,
       child: AppTile(
-        icon: error == null ? Icons.check_circle_outline : Icons.error_outline,
-        title: error == null ? 'Connected: ${peer.name}' : peer.name,
+        icon: error != null
+            ? Icons.error_outline
+            : connected
+            ? Icons.check_circle_outline
+            : AppIcons.syncManaged,
+        title: error == null && connected
+            ? 'Connected: ${peer.name}'
+            : peer.name,
         subtitle: error == null ? _line(peer) : null,
         meta: error == null
             ? null
