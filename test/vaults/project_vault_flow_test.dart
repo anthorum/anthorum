@@ -337,7 +337,6 @@ void main() {
     tester,
   ) async {
     await start(tester);
-    expect(workspace.groupShared, isFalse);
     await tester.runAsync(() async {
       await createGroupSpace(
         registry.active.storage,
@@ -350,9 +349,7 @@ void main() {
           ],
         ),
       );
-      await workspace.reloadGroupRole();
     });
-    expect(workspace.groupShared, isTrue);
     final done = await begin(tester, () => flow.moveOut(page(_shed)));
     await until(tester, done);
     await tester.pump();

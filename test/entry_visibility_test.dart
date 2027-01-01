@@ -90,11 +90,6 @@ void main() {
     );
   });
 
-  test('Older versions shows once there is one', () {
-    expect(showsOlderVersions(0), isFalse);
-    expect(showsOlderVersions(1), isTrue);
-  });
-
   test('Clean up imported pages shows after an import', () {
     expect(hasImportedPages([_note('a')]), isFalse);
     expect(

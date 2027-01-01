@@ -1146,6 +1146,14 @@ Future<GroupSpace?> settleGroupRoles(
 bool _sameJson(GroupSpace a, GroupSpace b) =>
     jsonEncode(a.toJson()) == jsonEncode(b.toJson());
 
+/// Whether both lists say the same, in whatever order.
+bool _saySame(GroupSpace a, GroupSpace b) =>
+    a.ownerId == b.ownerId &&
+    a.members.length == b.members.length &&
+    a.members.every((m) => b.member(m.id)?._says == m._says) &&
+    jsonEncode({...a.toJson(), 'members': null}) ==
+        jsonEncode({...b.toJson(), 'members': null});
+
 /// Two people who joined from the same invite each send a list with only
 /// themselves added: the list here gets everyone of both. The bytes [theirs]
 /// are the agreed state afterwards, so what they lack goes out with the next
@@ -1178,7 +1186,7 @@ Future<bool> _mergeMembers(
     }
     merged = joined;
   }
-  if (_sameJson(merged, other)) {
+  if (_saySame(merged, other)) {
     await storage.writeBytes(groupSpacePath, theirs);
   } else {
     await _writeJson(storage, groupSpacePath, merged.toJson());

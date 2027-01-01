@@ -30,6 +30,3 @@ bool showsLinkedPages(VaultIndex? index, String? path, {int dayItems = 0}) {
       (note?.outgoingLinks.isNotEmpty ?? false) ||
       (note?.fileRefs.isNotEmpty ?? false);
 }
-
-/// Older versions: once the page has one.
-bool showsOlderVersions(int versions) => versions > 0;

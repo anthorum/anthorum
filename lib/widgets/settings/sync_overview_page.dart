@@ -617,7 +617,8 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
                   device.paused ||
                   !device.links.any((link) => link.kind == DeviceLinkKind.sync)
               ? null
-              : widget.onAdd != null
+              // The Add page offers only devices of one's own.
+              : widget.onAdd != null && device.owner == null
               ? () => unawaited(_pickBox(data, device))
               : () => unawaited(
                   _give(

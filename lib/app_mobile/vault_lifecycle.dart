@@ -509,6 +509,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
     unawaited(home.askKeepSyncingOnce());
     final opened = vault;
     groupVault = opened != null && await _isGroup(opened);
+    groupPacks = groupVault ? await _packsOf(opened!) : const [];
     final project = opened == null ? null : await _projectPage(opened);
     if (vault != opened) return;
     // A shared vault's journal is empty for who joined it, and so is the one
@@ -534,6 +535,20 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
 
   /// Several people edit the open vault, so one of them chooses where it opens.
   bool groupVault = false;
+
+  /// The packs installed into it: a mark on one of their pages does not count.
+  var groupPacks = const <String>[];
+
+  Future<List<String>> _packsOf(Vault opened) async {
+    try {
+      return [
+        for (final pack in await listInstalledModules(opened.storage)) pack.id,
+      ];
+    } catch (error, stack) {
+      unawaited(AppLog.instance?.record('list the extensions', error, stack));
+      return const [];
+    }
+  }
 
   Future<bool> _isGroup(Vault opened) async {
     try {
@@ -607,7 +622,10 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
 
   /// "Open this vault here" for [page]; null where nobody chooses.
   ListAction? firstPageItem(NoteRef? page) =>
-      page == null || !groupVault || workspace.noteIsExtension
+      page == null ||
+          !groupVault ||
+          workspace.noteIsExtension ||
+          ofPack(page, groupPacks)
       ? null
       : firstPageAction(page, () => unawaited(_markFirstPage(page)));
 
@@ -1055,14 +1073,18 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
     return null;
   }
 
-  Future<void> forgetVault(VaultEntry entry) async {
-    final confirmed = await showConfirmDialog(
-      context,
-      title: 'Take this box off the list?',
-      message:
-          'The files of ${entry.name} stay as they are on this device, and you can add the box again later. Only its search index is deleted.',
-      confirmLabel: 'Take off',
-    );
+  /// Takes [entry] off the list; its files stay. [asked]: a question before
+  /// this one said so and got a yes.
+  Future<void> forgetVault(VaultEntry entry, {bool asked = false}) async {
+    final confirmed =
+        asked ||
+        await showConfirmDialog(
+          context,
+          title: 'Take this box off the list?',
+          message:
+              'The files of ${entry.name} stay as they are on this device, and you can add the box again later. Only its search index is deleted.',
+          confirmLabel: 'Take off',
+        );
     if (!confirmed || !mounted) return;
     final registry = vaultRegistry!;
     if (entry.id == registry.activeId &&

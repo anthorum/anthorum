@@ -971,7 +971,8 @@ class _HomeHost
       _s._p2p.showDevicesFor(vaultId);
 
   @override
-  Future<void> forgetVault(VaultEntry entry) => _s._vaults.forgetVault(entry);
+  Future<void> forgetVault(VaultEntry entry, {bool asked = false}) =>
+      _s._vaults.forgetVault(entry, asked: asked);
 
   @override
   Future<void> deleteVault(VaultEntry entry) => _s._vaults.deleteVault(entry);

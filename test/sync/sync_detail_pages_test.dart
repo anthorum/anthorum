@@ -227,6 +227,60 @@ void main() {
     expect(given, isEmpty);
   });
 
+  testWidgets('a device of someone else is offered the box at once', (
+    tester,
+  ) async {
+    final device = OverviewDevice(
+      nodeId: _nodeId,
+      name: 'Studio PC',
+      tags: const [],
+      links: _overview().devices.single.links,
+      missing: const ['Allotment'],
+      owner: 'Marco',
+    );
+    final data = SyncOverview(
+      vaults: _overview().vaults,
+      devices: [device],
+      offers: const [],
+    );
+    final given = <String>[];
+    final actions = SyncActions(
+      setTags: (_, _) async {},
+      giveVault: (id, _) async {
+        given.add(id);
+        return 1;
+      },
+    );
+    Future<void> give(Widget page, String button) async {
+      await _pump(tester, page);
+      await _tap(tester, button);
+      await tester.tap(find.widgetWithText(AppTile, 'Allotment').last);
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox());
+    }
+
+    await give(
+      SyncDevicePage(
+        device: device,
+        data: data,
+        actions: actions,
+        knownTags: const [],
+        onAdd: (_) async => fail('the Add page does not offer this device'),
+      ),
+      'Give a box',
+    );
+    expect(given, ['v1']);
+    await give(
+      SyncOverviewPage(
+        load: () async => data,
+        actions: actions,
+        onAdd: (_) async => fail('the Add page does not offer this device'),
+      ),
+      'Give it a box',
+    );
+    expect(given, ['v1', 'v1']);
+  });
+
   testWidgets('the ID copies', (tester) async {
     String? copied;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(

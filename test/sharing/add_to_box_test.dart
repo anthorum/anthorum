@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:anthorum/app_mobile/add_to_box_flow.dart';
@@ -13,6 +14,7 @@ import 'package:anthorum_core/anthorum_core.dart'
     show
         GroupMember,
         groupDeviceId,
+        groupSpacePath,
         joinMembers,
         readGroupMe,
         readGroupSpace,
@@ -48,6 +50,11 @@ class _Host implements AddToBoxHost {
       return nodes.length;
     },
   );
+
+  /// What the person types when asked.
+  String? answer;
+  @override
+  Future<String?> askText(String title, {String? initialValue}) async => answer;
 
   Future<SyncOverview> load() async => SyncOverview.build(
     vaultRegistry.entries,
@@ -236,6 +243,148 @@ void main() {
     expect(registry.activeId, 'journal');
     expect(workspace.entry, same(journal));
     expect(workspace.vault, same(open));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 1));
+  });
+
+  test('two people with one name are two, one person in two boxes is one', () {
+    GroupMember marco(List<String> devices) => GroupMember(
+      id: 'marco',
+      name: 'Marco',
+      devices: {for (final id in devices) id: 'Phone $id'},
+    );
+    List<List<String>> people(List<List<String>> found) => [
+      for (final p in onePerPerson(found.map(marco))) p.devices.keys.toList(),
+    ];
+    expect(
+      people([
+        ['a'],
+        ['b'],
+      ]),
+      [
+        ['a'],
+        ['b'],
+      ],
+    );
+    expect(
+      people([
+        ['a'],
+        ['a', 'c'],
+      ]),
+      [
+        ['a', 'c'],
+      ],
+    );
+    expect(
+      people([
+        [],
+        ['a'],
+        [],
+      ]),
+      [
+        ['a'],
+      ],
+    );
+    expect(
+      people([
+        ['a'],
+        ['b'],
+        [],
+      ]),
+      [
+        ['a'],
+        ['b'],
+      ],
+    );
+    expect(
+      people([
+        ['a'],
+        ['b'],
+        ['a', 'b'],
+      ]),
+      [
+        ['a', 'b'],
+      ],
+    );
+  });
+
+  testWidgets('Someone new with a name that is taken changes nobody, and '
+      'roles are offered only where they count', (tester) async {
+    tester.view.physicalSize = const Size(360, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    late Directory dir;
+    late VaultEntry family;
+    await tester.runAsync(() async {
+      dir = await Directory.systemTemp.createTemp('add-to-box-');
+      family = VaultEntry(id: 'family', name: 'Family tree', path: dir.path);
+      await shareOwnVault(family.storage, name: family.name, you: 'Ana');
+      final me = (await readGroupMe(family.storage))!;
+      await joinMembers(
+        family.storage,
+        const GroupMember(id: 'marco', name: 'Marco'),
+      );
+      await writeGroupMe(family.storage, me);
+    });
+    addTearDown(() => tester.runAsync(() => deleteTempDir(dir)));
+    final host = _Host(
+      StillWorkspace(MemoryVault()),
+      VaultRegistry(File('${dir.path}/vaults.json'), [family], 'other'),
+    )..answer = 'Marco';
+    final flow = AddToBoxFlow(host);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) {
+              host.context = context;
+              return const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
+    Future<void> shows(Finder finder) => settleUntil(
+      tester,
+      () => finder.evaluate().isNotEmpty,
+      pump: const Duration(milliseconds: 100),
+    );
+
+    unawaited(flow.show(family));
+    await shows(find.text('Reads only'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('Reads only'));
+    await tester.pump();
+    await tester.tap(find.text('Someone new'));
+    await shows(find.textContaining('Marco is in this box already'));
+    await tester.runAsync(() async {
+      final space = (await readGroupSpace(family.storage))!;
+      expect(space.members, hasLength(2));
+      expect(space.readsOnly('marco'), isFalse);
+      // His app is from before there were roles.
+      final file = File('${dir.path}/$groupSpacePath');
+      final text = await file.readAsString();
+      final at = text.lastIndexOf('"knowsRoles"');
+      await file.writeAsString(
+        text.replaceFirst('"knowsRoles"', '"knewRoles"', at),
+      );
+    });
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) {
+              host.context = context;
+              return const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
+    unawaited(flow.show(family));
+    await shows(find.text('Someone new'));
+    expect(find.text('Reads only'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 1));
   });

@@ -966,6 +966,10 @@ void main() {
     expect(await othersInVault(main), isTrue);
     await endGroupSpace(main, now: now);
     expect(await othersInVault(main), isFalse, reason: 'sharing has ended');
+    final ended = await main.readText(groupSpacePath);
+    await main.writeText(groupSpacePath, '{"schema": 1, "id"');
+    expect(await othersInVault(main), isTrue, reason: 'the list is damaged');
+    await main.writeText(groupSpacePath, ended);
     await move();
     expect(await main.exists('notes/plan.typ'), isFalse);
 
