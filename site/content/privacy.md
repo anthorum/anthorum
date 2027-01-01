@@ -39,7 +39,7 @@ A test version asks once whether it may send error reports. It sends none before
 - **Notifications:** reminders you set, and sync.
 - **Nearby devices (Bluetooth):** finding your own paired phones and syncing with them without internet, only if you turn that on. While it is on and the app is open, the phone sends out a mark that changes every 15 minutes and that only your paired devices can recognise.
 - **Location:** only on Android 10 and 11, only for Bluetooth sync, and never in the version from Google Play. These versions of Android ask for it before an app may look for Bluetooth devices. The app does not work out or keep where you are.
-- **Photos:** the version from our website or GitHub can send new screenshots to a shared space, only if you turn that on. The version from Google Play has no such function and no access to your photo library; you pick single pictures yourself.
+- **Photos:** the version from our website or GitHub can send new screenshots to a shared box, only if you turn that on. The version from Google Play has no such function and no access to your photo library; you pick single pictures yourself.
 
 ## Deleting your data
 

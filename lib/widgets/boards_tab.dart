@@ -311,7 +311,7 @@ class _BoardsTabState extends State<BoardsTab> {
       message:
           'Deletes the ${_word(board)} layout of "$title"'
           '${own.isEmpty ? '' : ', with $own'}. '
-          'Pages and tasks stay, and Older versions keeps a copy.',
+          'Pages and tasks stay, and Kept copies has a copy.',
       confirmLabel: 'Delete ${_word(board)}',
       destructive: true,
     );
@@ -465,7 +465,7 @@ class _BoardsTabState extends State<BoardsTab> {
       title: Text(_byId[id]?.title ?? id),
       subtitle: const Text(
         'This board file is damaged and could not be read. '
-        'Older versions may have a good copy.',
+        'Kept copies may have a good copy.',
       ),
     );
   }

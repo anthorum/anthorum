@@ -104,7 +104,7 @@ class SyncFlow extends HomeFlow<SyncHost> {
       showSnack(
         context,
         '${settled.length} pages had two versions that nobody typed twice. '
-        'The other copies are in Older versions.',
+        'The other copies are in Kept copies.',
       );
       return;
     }
@@ -558,7 +558,7 @@ class SyncFlow extends HomeFlow<SyncHost> {
     return decision != null;
   }
 
-  /// One whole side of a page was kept: the other one stays in Older versions,
+  /// One whole side of a page was kept: the other one stays in Kept copies,
   /// and Undo puts it back as an edit of this device.
   Future<void> _afterConflict(
     Vault v,

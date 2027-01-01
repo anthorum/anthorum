@@ -22,7 +22,7 @@ Only an answer counts. A suggestion you leave alone teaches nothing, and neither
 
 Incoming > **Remembers** is one list in three groups: **Names**, **Said no** and **Decisions** (what you accepted for agents; one that they do not get now says why). A tap on a line opens its page. **Forget** makes the next suggestion as if you had never answered; links already in your pages stay. Nothing is deleted, a line in the log cancels the earlier answers, and you can take that back.
 
-Links, tags and calendar events are accepted without asking only in text from your own devices. Text from a share, an extension pack, a feed or an agent always waits for you. The names are found by a worker on the Mac with an AI model (`tool/enrich_worker.py`); remembering your answers needs no AI.
+Links, tags and calendar events are accepted without asking only in text from your own devices. Text from a share, a pack, a feed or an agent always waits for you. The names are found by a worker on the Mac with an AI model (`tool/enrich_worker.py`); remembering your answers needs no AI.
 
 ## 2. What it repairs by itself
 

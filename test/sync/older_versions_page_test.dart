@@ -37,8 +37,8 @@ void main() {
       MaterialApp(home: SyncVersionsPage(vault: Vault.withStorage(storage))),
     );
     await tester.pumpAndSettle();
-    expect(find.text('No older versions'), findsNothing);
-    expect(find.text('Could not read the older versions'), findsOneWidget);
+    expect(find.text('No kept copies'), findsNothing);
+    expect(find.text('Could not read the kept copies'), findsOneWidget);
 
     storage.broken = false;
     await tester.runAsync(() async {
@@ -46,7 +46,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 200));
     });
     await tester.pumpAndSettle();
-    expect(find.text('No older versions'), findsOneWidget);
+    expect(find.text('No kept copies'), findsOneWidget);
   });
 
   testWidgets('an Undo that comes too late says so', (tester) async {

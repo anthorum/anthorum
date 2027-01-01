@@ -228,11 +228,11 @@ enum PutBack {
   done('The other copy is back'),
   changed(
     'The page changed since, so it was left as it is. '
-    'The other copy is in Older versions.',
+    'The other copy is in Kept copies.',
   ),
   notSaved(
     'Could not save the page, so it was left as it is. '
-    'The other copy is in Older versions.',
+    'The other copy is in Kept copies.',
   );
 
   const PutBack(this.said);

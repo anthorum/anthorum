@@ -38,7 +38,7 @@ void main() {
     expect(summary(applied: []), contains('1 not taken'));
   });
 
-  test('"Take theirs" keeps the replaced file in Older versions', () async {
+  test('"Take theirs" keeps the replaced file in Kept copies', () async {
     final storage = LocalVaultStorage(await temp('group-copy-'));
     await storage.writeText('notes/plan.typ', 'mine');
     await storage.writeText('notes/plan (Ana).typ', 'theirs');

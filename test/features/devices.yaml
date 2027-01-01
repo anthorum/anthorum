@@ -83,7 +83,7 @@ flows:
   - id: DEV-RESTORE
     verb: undo
     why: sync replaced a file and I want the old text back
-    expect: Older versions
+    expect: Kept copies
     on: [sync_vault_page, sync_versions_page]
   - id: DEV-SETTLED
     verb: view

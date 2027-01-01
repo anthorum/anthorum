@@ -201,7 +201,7 @@ class _SyncVersionsPageState extends State<SyncVersionsPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Older versions')),
+      appBar: AppBar(title: const Text('Kept copies')),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -224,7 +224,7 @@ class _SyncVersionsPageState extends State<SyncVersionsPage> {
             child: _error == null
                 ? _list()
                 : AppEmptyState.error(
-                    title: 'Could not read the older versions',
+                    title: 'Could not read the kept copies',
                     hint: 'They may still be there. Try again.',
                     details: '$_error',
                     primaryAction: FilledButton(
@@ -240,7 +240,7 @@ class _SyncVersionsPageState extends State<SyncVersionsPage> {
 
   Widget _list() => ContentList<SyncVersion>(
     name: 'sync-versions',
-    title: 'Older versions',
+    title: 'Kept copies',
     icon: Icons.history,
     items: _versions,
     fields: [
@@ -295,7 +295,7 @@ class _SyncVersionsPageState extends State<SyncVersionsPage> {
           '${_saved(version)} · ${sizeInWords(version.size)}${_why(version)}',
       onTap: () => unawaited(_show(version)),
     ),
-    emptyTitle: 'No older versions',
+    emptyTitle: 'No kept copies',
     emptyHint: 'A copy is kept here when sync replaces a file.',
     loading: _loading,
   );

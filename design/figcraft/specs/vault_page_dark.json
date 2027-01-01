@@ -90,7 +90,7 @@
      "t": "tile",
      "lead": "autorenew",
      "title": "Files and sync",
-     "sub": "Sync now, pause, older versions",
+     "sub": "Sync now, pause, kept copies",
      "trail": "chevron_right"
     },
     {

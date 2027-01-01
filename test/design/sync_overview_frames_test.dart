@@ -556,7 +556,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Activity'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Older versions'));
+      await tester.tap(find.text('Kept copies'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Pause syncing'));
       await tester.pumpAndSettle();

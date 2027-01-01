@@ -5,10 +5,10 @@ The Play build is the release code with one switch on, `ANTHORUM_PLAY` (`lib/pla
 | Left out | Why | Where |
 |---|---|---|
 | Our own updater, `REQUEST_INSTALL_PACKAGES` | Play forbids apps that update themselves; Play updates this one | `androidSelfUpdatable()` |
-| "Send new screenshots" in a shared space, photo access | Play allows broad photo access only when the system picker is not enough for a core function. Picking pictures by hand still works | `ScreenshotsSource.available` |
+| "Send new screenshots" in a shared box, photo access | Play allows broad photo access only when the system picker is not enough for a core function. Picking pictures by hand still works | `ScreenshotsSource.available` |
 | The sync service and its notification, `FOREGROUND_SERVICE*` | Play wants a declaration with a video first, also for internal testing. Sync runs with the app open; a long first sync needs the app to stay on screen | `SyncForeground` |
 | Location, and with it Bluetooth sync on Android 10 and 11 | From 27 January 2027 Play wants a declaration from every app that asks for precise location. Android 12 and later find Bluetooth phones without it, so there sync over Bluetooth works in the Play app too | `BluetoothBridge.supported` |
-| The extensions OpenLabTwin and Book highlights, also in a vault that has them on | OpenLabTwin has a staff sign-in with a one-time code, and Google's reviewers must reach every function. Book highlights waits until the first testers are done | `extensionOffered()` |
+| The extensions OpenLabTwin and Book highlights, also in a box that has them on | OpenLabTwin has a staff sign-in with a one-time code, and Google's reviewers must reach every function. Book highlights waits until the first testers are done | `extensionOffered()` |
 
 `android/app/src/play/AndroidManifest.xml` removes the permissions, also when a library asks for them.
 
@@ -33,7 +33,7 @@ A release build can send error reports once the person agreed (`lib/diagnostics/
 |---|---|---|
 | App info and performance | Crash logs | crashes and errors |
 | App info and performance | Diagnostics | freezes, failed syncs, start times, memory, free space |
-| App info and performance | Other app performance data | the size of the vault, as numbers |
+| App info and performance | Other app performance data | the size of the box, as numbers |
 | App activity | App interactions | names of the last screens and buttons |
 | Device or other IDs | Device or other IDs | the random tester code |
 

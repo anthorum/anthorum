@@ -61,7 +61,9 @@ void main() {
       etag: 'new-etag',
       modified: DateTime.now().toUtc().add(const Duration(days: 1)),
     );
-    final result = await NextcloudSync(nextcloudConfig(server)).sync(Vault(root));
+    final result = await NextcloudSync(
+      nextcloudConfig(server),
+    ).sync(Vault(root));
     expect(result.conflicts, 0);
     expect(utf8.decode(remote[path]!.bytes), contains('local version 33'));
   });
@@ -119,7 +121,9 @@ void main() {
         );
         chunks.clear();
         final putsBefore = metrics.puts;
-        final unchanged = await NextcloudSync(nextcloudConfig(server)).sync(vault);
+        final unchanged = await NextcloudSync(
+          nextcloudConfig(server),
+        ).sync(vault);
         expect(unchanged.uploaded, 0);
         expect(unchanged.downloaded, 0);
         expect(chunks, isEmpty);
@@ -129,7 +133,9 @@ void main() {
         await storage.writeBytes(path, payload);
         vault.restoreWriteMarkers(path, stale: true, pendingSync: true);
         final oldEtag = remote[path]!.etag;
-        await NextcloudSync(nextcloudConfig(server)).sync(vault, pushOnly: true);
+        await NextcloudSync(
+          nextcloudConfig(server),
+        ).sync(vault, pushOnly: true);
         expect(chunks.last['ifMatch'], oldEtag);
         expect(remote[path]!.bytes, orderedEquals(payload));
       },
@@ -351,7 +357,9 @@ void main() {
       for (var attempt = 0; attempt < 2; attempt++) {
         try {
           await runZoned(
-            () => NextcloudSync(nextcloudConfig(server)).sync(vault, trigger: 'poll'),
+            () => NextcloudSync(
+              nextcloudConfig(server),
+            ).sync(vault, trigger: 'poll'),
             zoneSpecification: ZoneSpecification(
               createTimer: (self, parent, zone, duration, callback) =>
                   parent.createTimer(
@@ -392,7 +400,9 @@ void main() {
       }
       if (failure != 'rollback after PUT') expect(intercepted, greaterThan(0));
       outage = false;
-      await NextcloudSync(nextcloudConfig(server)).sync(vault, trigger: 'resume');
+      await NextcloudSync(
+        nextcloudConfig(server),
+      ).sync(vault, trigger: 'resume');
       for (final entry in bytes.entries) {
         expect(await vault.storage.readBytes(entry.key), entry.value);
         expect(remote[entry.key]?.bytes, entry.value);
@@ -468,7 +478,7 @@ void main() {
             await vault.storage.readBytes(entry.path),
       ];
       expect(snapshots, contains(orderedEquals(unsynced)));
-      // The delete keeps a copy too, for Older versions, and only one: the
+      // The delete keeps a copy too, for Kept copies, and only one: the
       // deferred run above took none.
       expect(snapshots.where((b) => listEquals(b, other)), hasLength(1));
     },
@@ -541,9 +551,7 @@ void main() {
   test(
     'a download never overwrites a local file changed outside the app',
     () async {
-      final remote = <String, RemoteFile>{
-        'notes/a.typ': remoteText('note a'),
-      };
+      final remote = <String, RemoteFile>{'notes/a.typ': remoteText('note a')};
       final metrics = WebDavMetrics();
       final server = await webDavServer(remote, metrics: metrics);
       final dir = await Directory.systemTemp.createTemp(
@@ -647,10 +655,7 @@ void main() {
       '_system/tylog.typ': remoteText('helper'),
       'notes/locked.typ': remoteText('locked note'),
     };
-    final server = await webDavServer(
-      remote,
-      lockGetOnce: 'notes/locked.typ',
-    );
+    final server = await webDavServer(remote, lockGetOnce: 'notes/locked.typ');
     final dir = await Directory.systemTemp.createTemp('anthorum_locked_');
     final vault = Vault(dir);
     addTearDown(() async {
@@ -1132,7 +1137,9 @@ void main() {
         expect(events.where((event) => event['event'] == 'failed'), isEmpty);
         expect(await loadSyncConflicts(vault), isEmpty);
 
-        final result = await NextcloudSync(nextcloudConfig(server)).sync(Vault(dir));
+        final result = await NextcloudSync(
+          nextcloudConfig(server),
+        ).sync(Vault(dir));
         expect(result.uploaded, 20 - uploadedBeforeRetry);
         expect(result.conflicts, 0);
         expect(remote.length, 20);

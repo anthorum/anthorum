@@ -437,12 +437,12 @@ damaged or older than that common text means: ask.
 
 - One copy is only a program's: the typed copy is kept, whichever is newer.
 - Both are: the one with the later `at` is kept.
-- The other copy goes to Older versions first. When that fails, sync asks.
+- The other copy goes to Kept copies first. When that fails, sync asks.
 
 A job that writes pages with nobody there adds its row just before it writes the
 page; a row about a text that was never written does no harm. A tool that acts
 for a person, such as an assistant that writes down what it was told, adds none.
-Older versions of the app ignore these files and go on asking.
+Earlier versions of the app ignore these files and go on asking.
 
 ## `.anthorum/vault.lock`
 
