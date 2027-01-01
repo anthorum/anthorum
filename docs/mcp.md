@@ -92,6 +92,31 @@ No option changes the address. `--public-url` is the https address that a
 tunnel of your own brings to that port; the server does not make the tunnel.
 In the chat, add a connector with the address `https://name.example.org/mcp`.
 
+**The tunnel of Tailscale.** With [Tailscale](https://tailscale.com) on this
+computer, `--funnel` in place of `--public-url` makes the tunnel too:
+
+```sh
+anthorum mcp /path/to/vault --http --funnel
+```
+
+It takes the name that Tailscale gives this computer, opens the door on any
+free port (or the one of `--port`) and then starts Tailscale Funnel on port 443.
+The tunnel is open only while this program runs: both end when its standard
+input closes, when you stop it, and when Tailscale ends the tunnel. Started
+with no open input, it ends at once. Standard output is for a program, one JSON
+object a line:
+
+| Line | Meaning |
+| --- | --- |
+| `{"state":"starting"}` | It looks for Tailscale and opens the door. |
+| `{"state":"allow","url":"https://login.tailscale.com/…"}` | Funnel is not allowed yet. Open the link and allow it; the program waits and goes on by itself. |
+| `{"state":"open","url":"https://<name>/mcp"}` | The door is open at this address. |
+| `{"state":"error","code":"…","message":"…"}` | Nothing is open; the program ends with code 1. |
+
+The codes: `no-tailscale` (not installed), `tailscale-off` (not connected),
+`no-key` (make one with `--new-key`), `busy` (Tailscale already uses port 443
+of this computer for something else), `failed` (anything else).
+
 **The key.** `--new-key` shows the door key once. Only its SHA-256 is kept, in
 `mcp-door` in the folder of this computer ([App folders](app-folders.md)),
 never in the vault. Without a key `--http` does not start. Who has the key
