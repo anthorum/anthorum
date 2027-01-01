@@ -57,6 +57,9 @@ abstract interface class P2pHost implements HomeHost {
 
   Future<void> showAddPage(VaultEntry entry);
 
+  /// The sheet of one person of [entry], with their right.
+  Future<void> showPerson(VaultEntry entry, String personId);
+
   int get controllerRevision;
 
   set controllerRevision(int value);
@@ -523,6 +526,12 @@ class P2pFlow extends HomeFlow<P2pHost> {
                 .where((e) => e.id == vaultId)
                 .firstOrNull;
             if (entry != null) await home.showAddPage(entry);
+          },
+          onPerson: (vaultId, personId) async {
+            final entry = registry.entries
+                .where((e) => e.id == vaultId)
+                .firstOrNull;
+            if (entry != null) await home.showPerson(entry, personId);
           },
         ),
       ),

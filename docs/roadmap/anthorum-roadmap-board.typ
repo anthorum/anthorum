@@ -747,6 +747,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "ID.103",
+  text: "Nothing removes another person from a box (found 2027-01-01)",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
 == Goals
 
 #tylog.task(
@@ -2884,7 +2892,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "BD.4",
   text: "A tap on a person in a box card or on the box's page opens one small sheet with their right (can edit, reads",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "now"),
 )

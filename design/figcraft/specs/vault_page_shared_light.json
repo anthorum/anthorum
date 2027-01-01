@@ -46,21 +46,22 @@
      "t": "tile",
      "lead": "person_outline",
      "title": "Teo (you)",
-     "sub": "Owner"
+     "sub": "Owner",
+     "trail": "chevron_right"
     },
     {
-     "t": "switchrow",
+     "t": "tile",
      "lead": "person_outline",
      "title": "Ana",
      "sub": "Can only read \u00b7 seen 2 h ago",
-     "on": false
+     "trail": "chevron_right"
     },
     {
-     "t": "switchrow",
+     "t": "tile",
      "lead": "person_outline",
      "title": "Rui",
      "sub": "Can edit \u00b7 2 devices \u00b7 seen 5 min ago",
-     "on": true
+     "trail": "chevron_right"
     },
     {
      "t": "tile",

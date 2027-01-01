@@ -138,6 +138,7 @@ class BoxCard extends StatelessWidget {
     required this.online,
     required this.onOpen,
     this.onAdd,
+    this.onPerson,
     this.activity,
   });
 
@@ -153,6 +154,9 @@ class BoxCard extends StatelessWidget {
 
   /// Opens the box's Add page; without one the add row opens its page.
   final VoidCallback? onAdd;
+
+  /// Opens the sheet of one person, by their place on the box's list.
+  final ValueChanged<String>? onPerson;
 
   String _onDevice(OverviewDevice device, DeviceLink link) => [
     deviceSeen(device, online[device.nodeId]),
@@ -222,6 +226,8 @@ class BoxCard extends StatelessWidget {
             subtitle: [
               if (person.name == keeper)
                 'keeps it'
+              else if (person.owner)
+                'owner'
               else if (person.reads)
                 'reads'
               else
@@ -231,6 +237,7 @@ class BoxCard extends StatelessWidget {
               else
                 'not seen yet',
             ].join(' · '),
+            onTap: onPerson == null ? null : () => onPerson!(person.id),
           ),
         if (vault.people.isEmpty && keeper == null)
           const AppTile(

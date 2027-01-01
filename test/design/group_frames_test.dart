@@ -6,12 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/app_tile.dart';
 import 'package:anthorum/group_spaces.dart' show GroupFile;
 import 'package:anthorum/p2p/peer_entry.dart';
 import 'package:anthorum/vault_facts.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/group_sheet.dart';
 import 'package:anthorum/widgets/join_sheet.dart';
+import 'package:anthorum/widgets/person_sheet.dart';
 import 'package:anthorum/widgets/share_with_sheet.dart';
 import 'package:anthorum/widgets/vault_page.dart';
 import 'package:anthorum_core/anthorum_core.dart'
@@ -130,7 +132,7 @@ void main() {
     testWidgets('vault_page_shared ${brightness.name} frame', (tester) async {
       final sent = <GroupFile>[];
       GroupCopy? opened;
-      final roles = <(String, GroupRole)>[];
+      final tapped = <String>[];
       await frame(
         tester,
         'vault_page_shared',
@@ -158,7 +160,7 @@ void main() {
             remove: nop,
             sendFile: sent.add,
             settleCopy: (c) => opened = c,
-            setRole: (person, role) => roles.add((person.id, role)),
+            openPerson: (person) => tapped.add(person.id),
           ),
         ),
       );
@@ -167,11 +169,97 @@ void main() {
       await tester.tap(find.text('02-research.typ'));
       expect(sent, [GroupFile.changes, GroupFile.lastChanges]);
       expect(opened?.of, 'notes/02-research.typ');
-      await tester.tap(find.byType(Switch).first);
-      await tester.tap(find.byType(Switch).last);
-      expect(roles, [('ana', GroupRole.edit), ('rui', GroupRole.read)]);
+      await tester.tap(find.text('Ana'));
+      await tester.tap(find.text('Rui'));
+      expect(tapped, ['ana', 'rui']);
     });
   }
+
+  for (final brightness in Brightness.values) {
+    testWidgets('person_sheet ${brightness.name} frame', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      late BuildContext page;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: anthorumTheme(brightness),
+          home: Builder(
+            builder: (context) {
+              page = context;
+              return const Scaffold();
+            },
+          ),
+        ),
+      );
+      final answer = showAppSheet<GroupRole>(
+        page,
+        builder: (_) => const PersonSheet(
+          name: 'Marco',
+          role: GroupRole.edit,
+          mine: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final spec =
+          (jsonDecode(
+                    File(
+                      'design/figcraft/specs/person_sheet_${brightness.name}.json',
+                    ).readAsStringSync(),
+                  )
+                  as Map)
+              .cast<String, Object?>();
+      final result = compareScreen(
+        tester,
+        frameDigest(spec),
+        brightness: brightness,
+      );
+      expect(result.ok, isTrue, reason: result.toString());
+      await tester.tap(find.text('Reads'));
+      await tester.pumpAndSettle();
+      expect(await answer, GroupRole.read);
+    });
+  }
+
+  testWidgets('the owner’s own row says Owner and changes nothing', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: PersonSheet(name: 'Ana', role: GroupRole.owner, mine: true),
+        ),
+      ),
+    );
+    expect(find.text('Owner'), findsOneWidget);
+    expect(find.text('Can edit'), findsNothing);
+    expect(find.text('Reads'), findsNothing);
+  });
+
+  testWidgets('an app too old leaves the rights off and says why', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: PersonSheet(
+            name: 'Marco',
+            role: GroupRole.edit,
+            mine: true,
+            rolesOn: false,
+          ),
+        ),
+      ),
+    );
+    expect(
+      find.text('Rights do not count yet: someone’s app is too old'),
+      findsOneWidget,
+    );
+    for (final right in ['Can edit', 'Reads']) {
+      final tile = tester.widget<AppTile>(find.widgetWithText(AppTile, right));
+      expect(tile.enabled, isFalse);
+    }
+  });
 
   for (final brightness in Brightness.values) {
     testWidgets('share_with_sheet ${brightness.name} frame', (tester) async {

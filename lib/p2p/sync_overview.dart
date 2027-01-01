@@ -76,9 +76,20 @@ class DeviceLink {
 
 /// Another person in a box, as the dashboard shows them.
 class BoxPerson {
-  const BoxPerson({required this.name, required this.reads, this.lastSeen});
+  const BoxPerson({
+    required this.id,
+    required this.name,
+    required this.reads,
+    this.owner = false,
+    this.lastSeen,
+  });
 
+  /// Their place on the box's list.
+  final String id;
   final String name;
+
+  /// The box is theirs.
+  final bool owner;
 
   /// They only read; otherwise they can edit.
   final bool reads;
@@ -333,7 +344,9 @@ class SyncOverview {
             ?peer.lastSyncAt,
       ]..sort();
       return BoxPerson(
+        id: member.id,
         name: member.name,
+        owner: member.id == box.group!.ownerId,
         reads: box.group!.readsOnly(member.id),
         lastSeen: times.lastOrNull,
       );

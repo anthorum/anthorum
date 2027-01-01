@@ -1141,6 +1141,10 @@
       "status": "covered",
       "test": "test/design/pair_confirm_frames_test.dart"
     },
+    "person_sheet": {
+      "status": "covered",
+      "test": "test/design/group_frames_test.dart"
+    },
     "pick_link_target_sheet": {
       "status": "covered",
       "test": "test/design/pick_link_target_frames_test.dart"
@@ -1713,7 +1717,7 @@
     }
   },
   "baseline": {
-    "covered": 253,
+    "covered": 254,
     "manual": 11,
     "drift": 259,
     "hashes": {
@@ -1844,6 +1848,7 @@
       "page_versions": "abb54cd601ab16f165e80cdeb8186ea74a624e16e3947a4d58c86af49637c3ba",
       "page_versions_desktop": "c49a1ad5afd50b09cac6bee251843739370f5f8b60cbce0564daa820d592843c",
       "pair_confirm_sheet": "5e400a322e53ff2e7a989cc1217e72b3ad3eea6e8a5876535645fd178f3ab197",
+      "person_sheet": "8706b53e317100dc2391f3e6300e491252ab8331dfa00b08eec809bfa8655547",
       "pick_link_target_sheet": "830360d14fb2582c868d895c556556e1a3d0b9a08b6b86152a0ec14ae18b4455",
       "project_put_back_dialog": "71f68849eecf851fc2effa4dcc8c845c00b09848739a09ac209f49bc7d20af00",
       "project_vault_sheet": "cdcdd873859634c7aa9df1740e500e5c23c6724a88552470854301bdbe75e31f",
@@ -1936,7 +1941,7 @@
       "update_available_dialog": "7800cbcbbf78fe8e606d1224a708cbdf27eeb7f23fdcbac87e0b9ebbb2b47f1c",
       "vault_not_opened_dialog": "f0a097a8333df9ccf13bca62459900a5f5849f30b0d51d875f1d11221088938d",
       "vault_page": "d293e82b3c9cc108de920bc9c9e14f84bf999155ec12e75537e1cf087cf10920",
-      "vault_page_shared": "738b9fae3079010ac5b0712fc98158acff3cfcab9345a8fc512973f927cd72e8",
+      "vault_page_shared": "5f64d678c9810e8ff9fbc3cae9369075aa99cc8f4dccaa91d1c698a6215eb01b",
       "vaults_sheet": "563e78520df035ddd9b748b2457b3f8ce55973561be7cf1e2fcb3d94fe5abdad",
       "view_name_dialog": "b08fe073b79c28b57f671c2638efa158b0f766e0ccf0f52ffbf540a46b0bb3ca",
       "w64_db_diagram_sheet": "9dece0e30d78b1cd7e8ede563dbd33616913b41c038e960176611472d7df9135",

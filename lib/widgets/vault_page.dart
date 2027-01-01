@@ -1,7 +1,7 @@
 // Feature: vaults
 // Surface: moreVaults
 import 'package:anthorum_core/anthorum_core.dart'
-    show GroupCopy, GroupMember, GroupRole, groupDeviceId;
+    show GroupCopy, GroupMember, groupDeviceId;
 import 'package:anthorum_ui/date_format.dart' show syncAgo;
 import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_ui/ds/app_section.dart';
@@ -26,7 +26,7 @@ class VaultPageActions {
     this.moveToAppStorage,
     this.disconnect,
     this.remove,
-    this.setRole,
+    this.openPerson,
     this.sendFile,
     this.settleCopy,
     this.sendPages,
@@ -41,7 +41,7 @@ class VaultPageActions {
   /// Leaves a shared vault, deletes it for everyone or deletes the own one.
   final VoidCallback? remove;
   final ValueChanged<PeerEntry>? openDevice;
-  final void Function(GroupMember person, GroupRole role)? setRole;
+  final ValueChanged<GroupMember>? openPerson;
   final ValueChanged<GroupFile>? sendFile;
   final ValueChanged<GroupCopy>? settleCopy;
 }
@@ -120,28 +120,16 @@ class VaultPage extends StatelessWidget {
     return line;
   }
 
-  Widget _person(GroupMember person) => AppTile(
-    icon: Icons.person_outline,
-    title: person.id == facts.me ? '${person.name} (you)' : person.name,
-    subtitle: _about(person),
-    trailing:
-        actions.setRole != null &&
-            _mine &&
-            facts.group!.rolesOn &&
-            !person.left &&
-            person.id != facts.me
-        ? Semantics(
-            label: '${person.name} can edit',
-            child: Switch(
-              value: !facts.group!.readsOnly(person.id),
-              onChanged: (edits) => actions.setRole!(
-                person,
-                edits ? GroupRole.edit : GroupRole.read,
-              ),
-            ),
-          )
-        : null,
-  );
+  Widget _person(GroupMember person) {
+    final open = person.left ? null : actions.openPerson;
+    return AppTile(
+      icon: Icons.person_outline,
+      title: person.id == facts.me ? '${person.name} (you)' : person.name,
+      subtitle: _about(person),
+      chevron: open != null,
+      onTap: open == null ? null : () => open(person),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
