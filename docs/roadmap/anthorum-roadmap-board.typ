@@ -760,7 +760,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "A person who can comment has their comments carried only by a change file, not by a direct sync between...",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "later"),
+  properties: (column: "next"),
 )
 
 == Goals
