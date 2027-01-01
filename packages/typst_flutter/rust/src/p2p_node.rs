@@ -563,17 +563,7 @@ impl Node {
         {
             return Ok(conn.clone());
         }
-        let addr = self.shared.addrs.lock().unwrap().get(&id).cloned();
-        let mut addr = addr.unwrap_or_else(|| EndpointAddr::new(id));
-        if let Some(port) = self.shared.bridge(&id) {
-            addr = addr.with_ip_addr((std::net::Ipv4Addr::LOCALHOST, port).into());
-        }
-        let dial = self.endpoint.connect(addr, DAV_ALPN);
-        let dialled = match tokio::time::timeout(self.config.connect_timeout, dial).await {
-            Ok(answer) => answer.map_err(|e| fail(PeerErrorKind::Unreachable, e)),
-            Err(_) => Err(fail(PeerErrorKind::Timeout, "Peer did not answer")),
-        };
-        match dialled {
+        match self.dial(|| self.address(id), DAV_ALPN).await {
             Ok(conn) => {
                 observe_route(self.shared.clone(), conn.clone());
                 *guard = Pooled {
@@ -587,6 +577,35 @@ impl Node {
                 Err(error)
             }
         }
+    }
+
+    /// Where `id` was last, which can change while it is called.
+    fn address(&self, id: EndpointId) -> EndpointAddr {
+        let addr = self.shared.addrs.lock().unwrap().get(&id).cloned();
+        let addr = addr.unwrap_or_else(|| EndpointAddr::new(id));
+        match self.shared.bridge(&id) {
+            Some(port) => addr.with_ip_addr((std::net::Ipv4Addr::LOCALHOST, port).into()),
+            None => addr,
+        }
+    }
+
+    /// Connects to `addr`, in three tries of 1/6, 2/6 and 3/6 of the time. A
+    /// call that began while the other device was not there yet, or had another
+    /// address, hangs until its end also when the device comes meanwhile; a
+    /// new one gets through at once.
+    async fn dial(
+        &self,
+        addr: impl Fn() -> EndpointAddr,
+        alpn: &[u8],
+    ) -> Result<Connection, PeerError> {
+        for part in 1..=3 {
+            let limit = self.config.connect_timeout * part / 6;
+            let call = self.endpoint.connect(addr(), alpn);
+            if let Ok(answer) = tokio::time::timeout(limit, call).await {
+                return answer.map_err(|e| fail(PeerErrorKind::Unreachable, e));
+            }
+        }
+        Err(fail(PeerErrorKind::Timeout, "Device did not answer"))
     }
 
     /// Opens a tunnel stream to `id`, redialling once if the pooled
@@ -769,13 +788,7 @@ impl Node {
                 "This is this device's own code",
             ));
         }
-        let conn = tokio::time::timeout(
-            CONNECT_TIMEOUT,
-            self.endpoint.connect(addr.clone(), PAIR_ALPN),
-        )
-        .await
-        .map_err(|_| fail(PeerErrorKind::Timeout, "Device did not answer"))?
-        .map_err(|e| fail(PeerErrorKind::Unreachable, e))?;
+        let conn = self.dial(|| addr.clone(), PAIR_ALPN).await?;
         let my_name = self.shared.name.lock().unwrap().clone();
         let result = async {
             let (mut send, mut recv) = conn.open_bi().await.map_err(|e| e.to_string())?;
@@ -1009,6 +1022,14 @@ pub(crate) fn live_route(peer: &str) -> &'static str {
 pub(crate) fn set_bridge(peer: &str, port: Option<u16>) -> Option<u16> {
     let _runtime = runtime().enter();
     current().ok()?.set_bridge(peer, port).ok()
+}
+
+/// Tells the node to look at the network again. Returns at once.
+#[cfg(target_os = "android")]
+pub(crate) fn network_changed() {
+    if let Ok(node) = current() {
+        runtime().spawn(async move { node.endpoint.network_change().await });
+    }
 }
 
 pub async fn pairing_code() -> Result<String, PeerError> {

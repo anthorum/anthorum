@@ -90,7 +90,7 @@ class _FakeP2p extends P2pService {
   }
 
   @override
-  Future<void> syncAll() async {}
+  Future<void> syncAll({bool patient = false}) async {}
 }
 
 Future<void> _phone(WidgetTester tester) async {

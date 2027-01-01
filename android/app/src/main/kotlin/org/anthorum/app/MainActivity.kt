@@ -65,6 +65,37 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private external fun networkChanged()
+
+    private var networkWatch: android.net.ConnectivityManager.NetworkCallback? = null
+
+    /// Android hides network changes from native code, so the P2P node hears
+    /// of them here: another Wi-Fi, mobile data, or new addresses on the same.
+    private fun followNetwork() {
+        if (networkWatch != null) return
+        val networks = getSystemService(CONNECTIVITY_SERVICE)
+            as? android.net.ConnectivityManager ?: return
+        val watch = object : android.net.ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: android.net.Network) = tell()
+            override fun onLost(network: android.net.Network) = tell()
+            override fun onLinkPropertiesChanged(
+                network: android.net.Network,
+                properties: android.net.LinkProperties,
+            ) = tell()
+
+            private fun tell() {
+                // A library from before this call has no such function.
+                try { networkChanged() } catch (e: UnsatisfiedLinkError) {}
+            }
+        }
+        try {
+            networks.registerDefaultNetworkCallback(watch)
+            networkWatch = watch
+        } catch (e: RuntimeException) {
+            android.util.Log.w("Anthorum", "No word of network changes", e)
+        }
+    }
+
     private lateinit var safBridge: SafBridge
     private lateinit var shareChannel: MethodChannel
     private lateinit var screenshotsBridge: ScreenshotsBridge
@@ -281,7 +312,10 @@ class MainActivity : FlutterActivity() {
                 result.success(null)
             }
             else if (call.method == "initP2p") {
-                if (p2pReady) holdMulticast()
+                if (p2pReady) {
+                    holdMulticast()
+                    followNetwork()
+                }
                 result.success(p2pReady)
             }
             else if (call.method == "deviceName") {
@@ -343,6 +377,11 @@ class MainActivity : FlutterActivity() {
         if (::safBridge.isInitialized) safBridge.dispose()
         if (::appUpdater.isInitialized) appUpdater.dispose()
         if (::screenshotsBridge.isInitialized) screenshotsBridge.dispose()
+        networkWatch?.let {
+            getSystemService(android.net.ConnectivityManager::class.java)
+                ?.unregisterNetworkCallback(it)
+        }
+        networkWatch = null
         multicastLock?.takeIf { it.isHeld }?.release()
         multicastLock = null
         if (::powerBridge.isInitialized) powerBridge.dispose()

@@ -26,6 +26,9 @@ their history is in the commit log and the GitHub release notes.
 
 - A search in Citations that finds nothing says "No matches", not that there are no entries. Search in an empty box says "Nothing to search yet" instead of "No matches".
 - On a wide window Help, Repairs, Recently deleted, the missing pages and the problems in Search are as wide as a list, so a switch or button stays near its text.
+- Two connected phones find each other sooner after Anthorum starts. A first call that began before the other phone was there hung for up to half a minute, and sync gave up before that; now it calls again after 5 seconds, and Sync now and closed boxes wait for it.
+- On Android, sync between devices picks up sooner when the phone changes to another Wi-Fi or to mobile data while Anthorum is open.
+- When device sync could not start, such as while the phone's password store was locked, it tries again by itself. Before, it stayed off until Anthorum was closed.
 - Two phones that share a box no longer look connected while nothing syncs. "Connected" appears only after a first sync, both pages say "not synced yet" until then, and Sync now says why it failed: the other device can't be reached, it does not let this one in, or syncing is paused. Connecting a device you had paused ends the pause, and leaving the Share page early no longer saves the connection on one device only.
 - Files that wait on Sync, and pages with a problem in Knowledge, are named by their title or day instead of a file path. A suggestion in Incoming says the page and the day in words.
 - When connecting devices does not start, the message says what to do, in plain words.

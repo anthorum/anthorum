@@ -349,6 +349,31 @@ fn calls_to_a_device_that_is_away_do_not_pile_up() {
     });
 }
 
+/// Two phones whose apps start one after the other: the first calls before the
+/// second is there.
+#[test]
+fn a_device_that_comes_during_the_call_is_reached() {
+    run(async {
+        let patience = Duration::from_secs(12);
+        let a = peer_that_waits("Ay", patience).await;
+        let b = peer("Bee").await;
+        b.node.set_paired_peers(vec![a.node.id()]).unwrap();
+        let silent = tokio::net::UdpSocket::bind(("127.0.0.1", 0)).await.unwrap();
+        let id = b.node.endpoint.id();
+        let old = EndpointAddr::new(id).with_ip_addr(silent.local_addr().unwrap());
+        a.node.shared.addrs.lock().unwrap().insert(id, old);
+        let port = a.node.open_peer_port(&id.to_string()).await.unwrap();
+
+        let started = Instant::now();
+        let call = tokio::spawn(round_trip(port, b"OPTIONS"));
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        introduce(&a, &b).await;
+        assert_eq!(call.await.unwrap(), b"OPTIONS");
+        let took = started.elapsed();
+        assert!(took < patience / 2, "reached only after {took:?}");
+    });
+}
+
 /// The peer is connected, but its app never answers the call.
 #[test]
 fn a_caller_that_hung_up_frees_its_socket() {

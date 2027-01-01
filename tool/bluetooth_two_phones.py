@@ -73,6 +73,12 @@ class Phone:
         word = "enable" if on else "disable"
         self.shell(f"svc wifi {word}; svc data {word}")
 
+    def direct_way(self, on):
+        """Off, as on a Wi-Fi that keeps its devices apart: no UDP leaves the
+        phone but DNS, so only a relay (TCP) joins the two."""
+        for table in ("iptables", "ip6tables"):
+            self.shell(f"su 0 {table} -w {'-D' if on else '-I'} OUTPUT -p udp ! --dport 53 -j DROP")
+
     def tap(self, *labels, seconds=60):
         end = time.time() + seconds
         while time.time() < end:
@@ -108,9 +114,43 @@ def trial(apk, one, two):
     for phone in both:
         phone.install(apk)
     until("both tunnels run", 120, lambda a, b: a["self"] and b["self"], *both)
+    print("no direct way between the two", flush=True)
+    for phone in both:
+        phone.direct_way(False)
     two.order("pair", one.order("code"), seconds=120)
     one.order("write", "notes/trial-net.typ", "Written with a network")
     until("paired, and synced over the network", 120, both_have("notes/trial-net.typ", "Written with a network"), *both)
+
+    # A code carries addresses; after a restart the two must find each other
+    # without one: twice over the relay, then twice with a direct way.
+    print("both apps close and open again", flush=True)
+    for round in range(4):
+        for phone in both:
+            if round == 2:
+                phone.direct_way(True)
+            phone.shell(f"am force-stop {APP}")
+            phone.inside("rm -f state", check=False)
+        for phone in both:
+            phone.open()
+        states = until("they found each other again", 120, lambda a, b: a["metAfter"] and b["metAfter"], *both)
+        print("ms to connect", [state["metAfter"] for state in states], [state["route"] for state in states], flush=True)
+        if round < 2:
+            assert {state["route"] for state in states} == {"relay"}, "the direct way was open"
+        text = f"After restart {round}"
+        two.order("write", "notes/trial-again.typ", text)
+        until("synced after the restart", 120, both_have("notes/trial-again.typ", text), *both)
+
+    # Android tells only the app, not the native node, that the network is
+    # another one (MainActivity.kt, followNetwork).
+    for name, moves in (("Wi-Fi to mobile data", ("svc wifi disable",)), ("back to Wi-Fi", ("svc wifi enable", "svc data disable"))):
+        for phone in both:
+            for move in moves:
+                phone.shell(move)
+        time.sleep(5)
+        two.order("write", "notes/trial-moved.typ", name)
+        until(f"synced after {name}", 90, both_have("notes/trial-moved.typ", name), *both)
+    for phone in both:
+        phone.network(True)
 
     for phone in both:
         phone.network(False)
