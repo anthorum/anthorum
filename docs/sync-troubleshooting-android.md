@@ -46,12 +46,12 @@ Safety rules that look like "nothing happens" but are on purpose:
 - **A page a program wrote does not ask.** A background job and Anthorum's own repairs
   note each page they write (`_system/program-writes/`). When nobody typed one of the
   two copies, the typed one stays, and of two such copies the later one. The other copy
-  goes to Older versions, and the message has Undo; later, More > Incoming > Did by
+  goes to Kept copies, and the message has Undo; later, More > Incoming > Did by
   itself lists these pages with the same Undo. When it is not certain who wrote a
   text, it asks. Both devices need the version after 0.52.0.
 - **An older server copy does not win.** When two paired devices both use Nextcloud and one
   of them still holds a text the other has since replaced or deleted there, the pair does not
-  send it back: the newer text is taken (the other goes to Older versions), or the page waits
+  send it back: the newer text is taken (the other goes to Kept copies), or the page waits
   for the next server pass to remove it. A text you typed or put back yourself travels as
   usual. Both devices need version 0.54.0 or later.
 - **A page deleted before the server knew does not come back.** When a paired device still
@@ -124,7 +124,7 @@ Safety rules that look like "nothing happens" but are on purpose:
 
 1. **Open the app and tap Sync now** on the Sync screen. Most "late" notes arrive here.
 2. **Resolve conflicts first.** Sync screen → Resolve. For a page, one tap keeps
-   the newer copy and the other one stays under Older versions, with Undo; "Show the
+   the newer copy and the other one stays under Kept copies, with Undo; "Show the
    differences" lets you choose place by place. For other files choose which side to keep. "Delete the page" is right when you meant to delete. The file syncs again
    afterwards.
 3. **Check Problems.** More → Incoming has a card with the number of problems when there
@@ -144,5 +144,5 @@ Safety rules that look like "nothing happens" but are on purpose:
    Select the page to keep and tap **Merge 2 pages** to check the files before
    confirming. Choose **Not duplicates** to hide a match in this box.
 10. **A note is gone after a sync.** Another device deleted it. Open **Settings →
-    Sync**, then the box, then **Older versions**, and restore it.
+    Sync**, then the box, then **Kept copies**, and restore it.
     Copies of files up to 10 MB stay 30 days on this device.

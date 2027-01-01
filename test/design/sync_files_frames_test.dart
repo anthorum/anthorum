@@ -18,7 +18,7 @@ import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
 
 /// The file lists behind the Devices dashboard against their FigCraft frames:
-/// Activity, Waiting, Skipped files, Older versions with its sheet and the list
+/// Activity, Waiting, Skipped files, Kept copies with its sheet and the list
 /// a big sync asks about.
 void _check(WidgetTester tester, String frame, Brightness brightness) {
   final spec =

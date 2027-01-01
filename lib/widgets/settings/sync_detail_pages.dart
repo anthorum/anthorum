@@ -709,7 +709,7 @@ class _SyncVaultPageState extends State<SyncVaultPage> {
       if (actions.openVersions != null)
         AppTile(
           icon: Icons.restore,
-          title: 'Older versions',
+          title: 'Kept copies',
           subtitle: 'Copies kept before sync replaced a file',
           chevron: true,
           onTap: () => unawaited(actions.openVersions!(vault.id)),

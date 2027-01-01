@@ -39,5 +39,5 @@ stay, they live in the app's own storage). Sideloadly's automatic refresh can
 do this over Wi-Fi while its app is running on the computer.
 
 Because the bundle id differs, the new app never replaces an older TyLog on
-the iPad and starts with its own empty vault. Do not pair it with a vault
+the iPad and starts with its own empty box. Do not pair it with a box
 you don't want merged.

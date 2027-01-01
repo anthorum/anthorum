@@ -3,7 +3,7 @@
 id: conflicts
 title: "Sync conflicts"
 thing: "a sync conflict"
-why: "two devices edited the same file separately; one tap answers, and the copy that is not kept stays in Older versions"
+why: "two devices edited the same file separately; one tap answers, and the copy that is not kept stays in Kept copies"
 flows:
   - id: CONF-SCOPE
     verb: scope
@@ -32,7 +32,7 @@ flows:
     on: [sync_conflict_resolve_peer]
   - id: CONF-KEEP-BOTH
     verb: act
-    why: "one tap on the main button keeps the newer copy; the other stays in Older versions"
+    why: "one tap on the main button keeps the newer copy; the other stays in Kept copies"
     expect: "Keep the one from"
     on: [sync_conflict_resolve, sync_conflict_resolve_peer]
   - id: CONF-KEEP-BOTH-TABLE

@@ -48,7 +48,17 @@ settings_extensions_dark.json	stale
 settings_extensions_light.json	stale
 shares_sheet_space_dark.json	stale
 shares_sheet_space_light.json	stale
+sync_conflict_resolve_dark.json	stale
+sync_conflict_resolve_light.json	stale
+sync_conflict_resolve_peer_dark.json	stale
+sync_conflict_resolve_peer_light.json	stale
 sync_resolve_all_sheet_dark.json	stale
 sync_resolve_all_sheet_light.json	stale
+sync_vault_page_dark.json	stale
+sync_vault_page_light.json	stale
+sync_versions_page_dark.json	stale
+sync_versions_page_light.json	stale
+vault_page_dark.json	stale
+vault_page_light.json	stale
 vault_page_shared_dark.json	stale
 vault_page_shared_light.json	stale

@@ -116,7 +116,7 @@
      "t": "tile",
      "name": "Action",
      "lead": "restore",
-     "title": "Older versions",
+     "title": "Kept copies",
      "sub": "Copies kept before sync replaced a file",
      "trail": "chevron_right"
     },

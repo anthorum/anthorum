@@ -4923,6 +4923,7 @@ Owner, 2027-01-01: there is no agreed list of names for all parts and tools of t
 
 - [x] `G8` FN.1 The word check also reads the handbook, the website and the tutorial, and a button the tutorial names is a text of the app; the tutorial, three website pages and six app texts follow the words already agreed (Pages, Box, Person or place, Details, Send this page as PDF); done-when: `tool/glossary.py --check` fails on "vault" in a lesson and on a lesson that names a button the app does not show (files: tool/glossary.py, tool/glossary.json, tool/test_glossary.py, assets/sample_vault/notes, USER_MANUAL.md, site/content/extensions)
 - [x] `G8` FN.2 The features that have two names today get one (links to a page, Review, scans, recordings, search by meaning, parts of a page, packs), after the owner's choice; done-when: each old name is in `tool/glossary.json` with no meaning left, and app, handbook, website and tutorial pass the check (files: tool/glossary.json, packages/anthorum_ui/lib/surfaces.dart, USER_MANUAL.md, site/content, assets/sample_vault)
+- [x] `G8` FN.3 Older versions names one feature: the copies sync keeps are Kept copies; the guides for users in docs/ use the agreed words and the word check reads them (guides for builders keep the words of commands and formats); done-when: `tool/glossary.py --check` fails on "vault" in a user guide in docs/ and passes on a command in a code block (files: lib/widgets/settings/sync_versions_page.dart, tool/glossary.py, tool/glossary.json, USER_MANUAL.md, docs)
 
 ## SIM. Simpler Anthorum (2026-12-28)
 

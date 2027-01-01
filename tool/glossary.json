@@ -194,5 +194,13 @@
       "site/content/blog/*"
     ],
     "meanings": {}
+  },
+  "shared space": {
+    "match": "(?:group|shared) spaces?",
+    "guides": true,
+    "ignore": [
+      "site/content/blog/*"
+    ],
+    "meanings": {}
   }
 }

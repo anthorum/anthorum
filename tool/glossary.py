@@ -32,7 +32,12 @@ NOT_READ = re.compile(
     r"(?:<\w+>)?|\.record)\(\s*$|^\s*(?:import|export|part)\b[^;]*$")
 
 
-GUIDES = ("USER_MANUAL.md", "site/content/**/*.md", "assets/sample_vault/**/*.typ")
+GUIDES = ("USER_MANUAL.md", "site/content/**/*.md", "assets/sample_vault/**/*.typ", "docs/*.md")
+# Guides in docs/ for people who build on the app: they use the words of the
+# commands, the file format and the code, or a tool writes them.
+FOR_BUILDERS = {f"docs/{name}.md" for name in (
+    "README", "ROADMAP", "app-folders", "audio-transcription", "commands", "design-system", "editors", "extension-packs",
+    "graph-format", "mcp", "parts", "sample-vault", "sharing", "tylog-ecosystem", "vault-format")}
 # Not prose: code, the address of a link, a quoted id in a Typst call.
 NOT_PROSE = re.compile(r"`[^`]*`|\]\([^)]*\)|https?://\S+|\"[^\"]*\"")
 NAMED = re.compile(r"(?<![\w*])\*([^*\n]{2,60})\*(?!\w)")
@@ -43,8 +48,14 @@ def prose(root):
     for pattern in GUIDES:
         for file in sorted(root.glob(pattern)):
             path = file.relative_to(root).as_posix()
+            if path in FOR_BUILDERS:
+                continue
+            fenced = False
             for number, line in enumerate(file.read_text(encoding="utf-8").splitlines(), 1):
-                text = " ".join(NOT_PROSE.sub(" ", line).split())
+                if line.lstrip().startswith("```"):
+                    fenced = not fenced
+                    continue
+                text = "" if fenced else " ".join(NOT_PROSE.sub(" ", line).split())
                 if text:
                     yield path, number, text
 

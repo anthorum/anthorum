@@ -295,7 +295,7 @@ class VaultPage extends StatelessWidget {
                 AppTile(
                   icon: AppIcons.sync,
                   title: 'Files and sync',
-                  subtitle: 'Sync now, pause, older versions',
+                  subtitle: 'Sync now, pause, kept copies',
                   chevron: true,
                   onTap: actions.syncDetails,
                 ),

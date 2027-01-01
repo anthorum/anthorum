@@ -216,7 +216,7 @@ Not drawn, because they carry every folder of a box: Command line (9 folders), I
 | Share into Anthorum and open files (`share_in`) | OS share sheet, double click |  |
 | Nextcloud and WebDAV sync (`nextcloud`) | Settings > Sync | bibliography, group, heal, index, jobs, reading, removed, revisions, settings, tylog, workers |
 | Conflict handling (`sync_conflicts`) | conflict dialog; auto-merge | clusters, databases, enrich, favorites, graph, heal, health, news-desk, reading, revisions, saved-searches, screenshots, settings, tag-synonyms, theme, workers |
-| Older versions (`sync_versions`) | Devices page | program-writes |
+| Kept copies (`sync_versions`) | Devices page | program-writes |
 | Older versions of a page (`page_versions`) | Page menu | revisions |
 | Background sync and sync notices (`sync_bg`) | Android worker, iOS task, notification |  |
 | Device-to-device sync and pairing (`p2p`) | Settings > Sync | group, index, settings, tag-synonyms |

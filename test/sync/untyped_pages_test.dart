@@ -22,7 +22,7 @@ const _mac = 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6';
 
 String _plan(String open) => '= Plan\nopen: $open\n';
 
-/// A full disk for the copies in Older versions.
+/// A full disk for the copies in Kept copies.
 class _NoCopies extends LocalVaultStorage {
   _NoCopies(super.root);
 
@@ -298,30 +298,34 @@ void main() {
     expect(await page(d.phone), _plan('0'));
   });
 
-  test('a write a program made before it made the text is not followed', () async {
-    final d = await devices();
-    final now = DateTime.now();
-    Future<void> wrote(String from, String to, int minute) => markProgramWrite(
-      d.phone.storage,
-      _path,
-      before: _plan(from),
-      after: _plan(to),
-      by: 'roadmap-sync',
-      now: now.add(Duration(minutes: minute)),
-    );
-    // A person typed 2 and a program made 3 of it; later a program made 2.
-    await wrote('2', '3', 1);
-    await wrote('1', '2', 2);
-    String sha(String n) => sha256.convert(utf8.encode(_plan(n))).toString();
-    final texts = await loadProgramTexts(
-      d.phone.storage,
-      _path,
-      base: sha('1'),
-      since: now,
-    );
-    expect(texts.writtenAt(sha('2')), isNotNull);
-    expect(texts.writtenAt(sha('3')), isNull);
-  });
+  test(
+    'a write a program made before it made the text is not followed',
+    () async {
+      final d = await devices();
+      final now = DateTime.now();
+      Future<void> wrote(String from, String to, int minute) =>
+          markProgramWrite(
+            d.phone.storage,
+            _path,
+            before: _plan(from),
+            after: _plan(to),
+            by: 'roadmap-sync',
+            now: now.add(Duration(minutes: minute)),
+          );
+      // A person typed 2 and a program made 3 of it; later a program made 2.
+      await wrote('2', '3', 1);
+      await wrote('1', '2', 2);
+      String sha(String n) => sha256.convert(utf8.encode(_plan(n))).toString();
+      final texts = await loadProgramTexts(
+        d.phone.storage,
+        _path,
+        base: sha('1'),
+        since: now,
+      );
+      expect(texts.writtenAt(sha('2')), isNotNull);
+      expect(texts.writtenAt(sha('3')), isNull);
+    },
+  );
 
   test('a side that was deleted always asks', () async {
     final d = await devices();

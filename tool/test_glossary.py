@@ -73,3 +73,15 @@ def test_the_tutorial_names_only_what_the_app_shows(tmp_path):
     assert glossary.tutorial_names(tmp_path) == [
         'assets/sample_vault/notes/tour.typ:3: the tutorial names "Share as PDF", which the app does not show']
     assert glossary.tutorial_names(glossary.ROOT) == []
+
+
+def test_builders_guides_and_code_blocks_are_not_prose(tmp_path):
+    (tmp_path / "lib").mkdir()
+    (tmp_path / "packages").mkdir()
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "commands.md").write_text("The board command.\n")
+    (docs / "guide.md").write_text("```\nanthorum board\n```\nOpen the board.\n")
+    words = {"board": {"match": "boards?", "guides": True, "meanings": {}}}
+    assert glossary.unknown(glossary.uses(tmp_path, words))[0].startswith("docs/guide.md:4:")
+    assert len(glossary.unknown(glossary.uses(tmp_path, words))) == 1

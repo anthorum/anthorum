@@ -703,7 +703,7 @@ void main() {
       expect(find.byType(Checkbox), findsNothing);
       expect(find.text('Nextcloud'), findsOneWidget);
       expect(find.text('This device'), findsOneWidget);
-      expect(find.textContaining('Older versions'), findsOneWidget);
+      expect(find.textContaining('Kept copies'), findsOneWidget);
       await tap(tester, 'Keep the one from Nextcloud');
       expect(result(), (
         resolution: SyncConflictResolution.keepRemote,

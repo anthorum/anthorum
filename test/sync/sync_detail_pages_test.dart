@@ -317,7 +317,7 @@ void main() {
     expect(find.text('4,870 files · 1.2 GB'), findsOneWidget);
     expect(find.text('For Studio PC'), findsOneWidget);
     await _tap(tester, 'Activity');
-    await _tap(tester, 'Older versions');
+    await _tap(tester, 'Kept copies');
     await _tap(tester, 'Open folder');
     await _tap(tester, 'Sync now');
     expect(log, [

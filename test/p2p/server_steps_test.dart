@@ -235,7 +235,7 @@ void main() {
       });
     }
 
-    test('the replaced text stays in Older versions, $asks asks', () async {
+    test('the replaced text stays in Kept copies, $asks asks', () async {
       final world = await _World.open(asks: asks);
       await world.agree('text P\n');
       await world.write(world.b, 'text Q\n');

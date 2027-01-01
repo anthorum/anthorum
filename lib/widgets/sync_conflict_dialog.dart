@@ -335,7 +335,7 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
         Padding(
           padding: const EdgeInsets.only(bottom: kSpace8),
           child: Text(
-            'Nothing is lost: the other copy stays in Older versions.',
+            'Nothing is lost: the other copy stays in Kept copies.',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall,
           ),
