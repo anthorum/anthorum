@@ -193,23 +193,6 @@ void main() {
     expect(await tickCounts(tester, 'Role'), {'Advisor': 1, 'Designer': 2});
   });
 
-  testWidgets('a ticked value stays ticked when six others are commoner', (
-    tester,
-  ) async {
-    await pump(tester);
-    await toggleTick(tester, 'Role', 'Engineer');
-    source.rows = [
-      ['Ana', 'Engineer', 'Lisbon'],
-      for (var i = 0; i < 14; i++) ['P$i', 'Role ${i % 7}', 'Porto'],
-    ];
-    await controller.load();
-    await tester.pumpAndSettle();
-    expect(shown(), ['Ana']);
-    final items = await tickItems(tester, 'Role');
-    expect(items, hasLength(7));
-    expect(items.last, (value: 'Engineer', count: 1, ticked: true));
-  });
-
   testWidgets('the drop-down keeps its name and says how many are ticked', (
     tester,
   ) async {

@@ -1249,7 +1249,7 @@ Future<int> _sessionLog(List<String> args) async {
     final own = {
       for (final line in const LineSplitter().convert('${made.stdout}'))
         if (RegExp(
-          '\x1f(commit|cherry-pick|rebase|revert'
+          '\x1f(commit|cherry-pick|rebase(?!.*\(start\))|revert'
           '|pull.* \\((pick|reword|squash|fixup)\\))',
         ).hasMatch(line))
           line.split('\x1f').first,

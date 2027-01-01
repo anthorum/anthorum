@@ -144,6 +144,9 @@ void main() {
         tester.getSize(find.byKey(const ValueKey('error-reports-true'))),
         tester.getSize(find.byKey(const ValueKey('error-reports-false'))),
       );
+      await tester.ensureVisible(
+        find.byKey(ValueKey('error-reports-$agreed')),
+      );
       await tester.tap(find.byKey(ValueKey('error-reports-$agreed')));
       await tester.pumpAndSettle();
       expect(await answer, agreed);

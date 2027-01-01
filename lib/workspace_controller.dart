@@ -648,7 +648,7 @@ class WorkspaceController extends ChangeNotifier {
 
   /// What someone who only reads a shared vault is told on its pages.
   static const readsOnlyLine =
-      'You can read this box. What you change stays on this device.';
+      'You can read this box. You can’t change its pages.';
 
   String source = '';
   String status = 'Opening box...';
