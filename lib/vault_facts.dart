@@ -41,6 +41,9 @@ class VaultFacts {
       if (person.id != me) person,
   ];
 
+  /// Nobody else in it, never or no longer: the box is only mine.
+  bool get alone => others.isEmpty;
+
   /// The line under the vault's name: my devices, then the people.
   /// [device] is what this one is called: phone or computer.
   String line(String device) {

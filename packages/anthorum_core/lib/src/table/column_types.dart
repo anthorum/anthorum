@@ -108,22 +108,28 @@ String formatTableDate(DateTime date, List<String> columnValues) {
   return '${date.day} ${monthNames[date.month - 1]} $year';
 }
 
+/// Stands for a line break inside one value in the text of several.
+const _lineBreakInValue = '\u2028';
+
 /// The values of a text from [joinMultiSelect].
-List<String> splitMultiSelect(String value) => value.isEmpty
-    ? []
-    : value.contains('\n')
-    ? [
-        for (final v in value.split('\n'))
-          if (v.trim().isNotEmpty) v.trim(),
-      ]
-    : value.split(', ').map((v) => v.trim()).toList();
+List<String> splitMultiSelect(String value) => [
+  if (value.isNotEmpty)
+    for (final v
+        in value.contains('\n')
+            ? value.split('\n').where((v) => v.trim().isNotEmpty)
+            : value.split(', '))
+      v.trim().replaceAll(_lineBreakInValue, '\n'),
+];
 
 /// [values] as one text: with commas between them, or one a line when a value
-/// holds a comma itself (a line break also after a single such value).
-String joinMultiSelect(List<String> values) =>
-    values.any((v) => v.contains(', '))
-    ? '${values.join('\n')}${values.length == 1 ? '\n' : ''}'
-    : values.join(', ');
+/// holds a comma itself (a line break also after a single such value). A line
+/// break inside a value does not part it.
+String joinMultiSelect(List<String> values) {
+  final items = [for (final v in values) v.replaceAll('\n', _lineBreakInValue)];
+  return items.any((v) => v.contains(', '))
+      ? '${items.join('\n')}${items.length == 1 ? '\n' : ''}'
+      : items.join(', ');
+}
 
 ({String name, String? link}) parseRelation(String value) {
   final match = _relation.firstMatch(value);

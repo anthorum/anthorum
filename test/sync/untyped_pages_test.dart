@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/p2p/vault_dav_server.dart';
@@ -10,7 +11,7 @@ import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/anthorum_core.dart'
-    show markProgramWrite, programWritesDir;
+    show loadProgramTexts, markProgramWrite, programWritesDir;
 import 'package:anthorum_ui/vault_storage.dart';
 
 import '../support/scan_inspector.dart';
@@ -295,6 +296,31 @@ void main() {
     await d.syncPhone();
     expect(await loadSyncConflicts(d.phone), hasLength(1));
     expect(await page(d.phone), _plan('0'));
+  });
+
+  test('a write a program made before it made the text is not followed', () async {
+    final d = await devices();
+    final now = DateTime.now();
+    Future<void> wrote(String from, String to, int minute) => markProgramWrite(
+      d.phone.storage,
+      _path,
+      before: _plan(from),
+      after: _plan(to),
+      by: 'roadmap-sync',
+      now: now.add(Duration(minutes: minute)),
+    );
+    // A person typed 2 and a program made 3 of it; later a program made 2.
+    await wrote('2', '3', 1);
+    await wrote('1', '2', 2);
+    String sha(String n) => sha256.convert(utf8.encode(_plan(n))).toString();
+    final texts = await loadProgramTexts(
+      d.phone.storage,
+      _path,
+      base: sha('1'),
+      since: now,
+    );
+    expect(texts.writtenAt(sha('2')), isNotNull);
+    expect(texts.writtenAt(sha('3')), isNull);
   });
 
   test('a side that was deleted always asks', () async {

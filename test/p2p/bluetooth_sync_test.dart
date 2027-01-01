@@ -137,6 +137,22 @@ void main() {
     expect(find.text('Use faster Bluetooth'), findsNothing);
   });
 
+  test('a switch that fails says so to the person who turned it', () async {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      BluetoothSync.channel,
+      (_) async => throw PlatformException(code: 'gone'),
+    );
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(BluetoothSync.channel, null),
+    );
+    await expectLater(
+      BluetoothSync(android: true).choose(true),
+      throwsA(isA<PlatformException>()),
+    );
+  });
+
   test('a fault of the phone is no crash', () async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(

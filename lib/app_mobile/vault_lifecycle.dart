@@ -32,7 +32,7 @@ import '../p2p/p2p_node.dart';
 import '../sample_vault.dart';
 import '../scanner.dart';
 import '../task_scheduler.dart';
-import '../thing_delete.dart' show settleThings;
+import '../thing_delete.dart' show deletionHalfDone, settleThings;
 import '../vault.dart';
 import '../vault_bin.dart';
 import '../vault_registry.dart';
@@ -503,11 +503,16 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
           .catchError(_recordStart)
           .then((_) => home.syncClosedP2p())
           .catchError(_recordStart)
-          .then(
-            (_) => entry.shareSource != null
+          .then((_) async {
+            // Half a deletion is still here ([settleThings]).
+            if (vault case final here?
+                when NextcloudSync.isStopped(here.storage)) {
+              return;
+            }
+            await (entry.shareSource != null
                 ? home.checkLiveShare(quiet: true)
-                : home.startP2p(),
-          ),
+                : home.startP2p());
+          }),
     );
     unawaited(home.askKeepSyncingOnce());
     final opened = vault;
@@ -641,7 +646,15 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
     if (vault != opened) return;
     try {
       final back = await settleThings(opened);
-      if (back.isEmpty || vault != opened) return;
+      if (vault != opened) return;
+      if (context.mounted && NextcloudSync.isStopped(opened.storage)) {
+        showSnack(
+          context,
+          'Not everything that was being deleted could be written back. Sync '
+          'waits until it is. Make room, then open Anthorum again.',
+        );
+      }
+      if (back.isEmpty) return;
       await workspace.refreshIndex(updateStatus: false, always: true);
       workspace.queueCloudSync();
       if (!context.mounted) return;
@@ -1185,7 +1198,10 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
         if (wasActive) workspace.startCloudPolling();
       }
     } finally {
-      NextcloudSync.allowAgain(storage);
+      // A box that stays with half a deletion in it stays stopped.
+      if (removed || !deletionHalfDone(storage)) {
+        NextcloudSync.allowAgain(storage);
+      }
     }
     return removed;
   }

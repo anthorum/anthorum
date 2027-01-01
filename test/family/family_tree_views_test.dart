@@ -335,6 +335,26 @@ void main() {
     expect(saved.cards.first.x, tree.cards.first.x);
   });
 
+  testWidgets('an Undo while a view is open goes to the tree', (tester) async {
+    await open(tester, Brightness.light);
+    await wholeTree(tester);
+    final state = tester.state(find.byType(Whiteboard)) as dynamic;
+    await layout(tester, 'family-layout-right');
+    final view = shown(tester);
+    // What an Undo button of the tree asks for, tapped here.
+    state.changeLater((Board now) {
+      return Board.fromJson({...now.toJson(), 'title': 'Put back'});
+    });
+    await settleUntil(
+      tester,
+      () => File(
+        '${dir.path}/${boardPath('family-ann')}',
+      ).readAsStringSync().contains('Put back'),
+    );
+    expect(shown(tester), same(view));
+    expect(find.textContaining('Undone'), findsOneWidget);
+  });
+
   testWidgets('a sync of the tree while a view is open is not undone', (
     tester,
   ) async {

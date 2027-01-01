@@ -94,6 +94,10 @@ class _GanttViewState extends State<GanttView> {
   GanttZoom? _zoom;
   bool _lateOnly = false;
   bool _trayOpen = false;
+
+  /// How many chips of the tray are built; more as it is scrolled.
+  static const _trayStep = 100;
+  int _trayBuilt = _trayStep;
   final _head = ScrollController();
   final _body = ScrollController();
   final _down = ScrollController();
@@ -626,25 +630,36 @@ class _GanttViewState extends State<GanttView> {
         if (_trayOpen)
           ConstrainedBox(
             constraints: const BoxConstraints(maxHeight: 160),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                kSpace16,
-                0,
-                kSpace16,
-                kSpace8,
-              ),
-              child: Wrap(
-                spacing: kSpace8,
-                children: [
-                  for (final t in undated)
-                    _draggableChip(
-                      t,
-                      ActionChip(
-                        label: Text(t.text),
-                        onPressed: () => widget.onOpen(t),
+            // The chips are built as they are scrolled to: a thousand at
+            // once hold the screen.
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (scroll) {
+                if (scroll.metrics.extentAfter < 160 &&
+                    _trayBuilt < undated.length) {
+                  setState(() => _trayBuilt += _trayStep);
+                }
+                return false;
+              },
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(
+                  kSpace16,
+                  0,
+                  kSpace16,
+                  kSpace8,
+                ),
+                child: Wrap(
+                  spacing: kSpace8,
+                  children: [
+                    for (final t in undated.take(_trayBuilt))
+                      _draggableChip(
+                        t,
+                        ActionChip(
+                          label: Text(t.text),
+                          onPressed: () => widget.onOpen(t),
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

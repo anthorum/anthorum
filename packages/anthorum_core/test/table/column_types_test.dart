@@ -78,6 +78,16 @@ void main() {
     expect(joinMultiSelect(['a', 'b']), 'a, b');
   });
 
+  test('a value with a line break stays one value', () {
+    for (final values in [
+      ['one\ntwo', 'c'],
+      ['one\ntwo'],
+      ['x, y\nz', 'c'],
+    ]) {
+      expect(splitMultiSelect(joinMultiSelect(values)), values);
+    }
+  });
+
   test('very long integer IDs stay text and do not throw', () {
     expect(
       detectColumnType([

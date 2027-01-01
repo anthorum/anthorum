@@ -11,6 +11,7 @@ import 'package:anthorum_core/models.dart';
 import 'package:anthorum_core/project_vault.dart' show ownVaultOf;
 import 'package:anthorum_core/unnamed_files.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/vault_storage.dart' show VaultStorage;
 
 import 'nextcloud_sync.dart' show NextcloudSync;
 import 'nextcloud_sync/conflict_merge.dart';
@@ -210,6 +211,7 @@ class RemovedThing {
     } catch (error, stack) {
       AppLog.instance?.record('forget a removed file', error, stack);
     }
+    if (failed.isEmpty && only == null) _release(this);
     return failed;
   }
 }
@@ -259,7 +261,33 @@ Future<RemovedThing> deleteThingFiles(
   return removed;
 }
 
+/// The half done deletions with files still gone, by vault.
+final _held = <Object, Set<String>>{};
+
+/// No sync runs in the vault while a deletion is half done: it would send the
+/// missing files to the other devices as deleted there.
+void _hold(RemovedThing removed) {
+  final storage = removed.vault.storage;
+  (_held[storage.syncIdentity] ??= {}).add(removed.kept.folder);
+  NextcloudSync.stopFor(storage);
+}
+
+/// Whether a deletion here is half done, so no other device may be told yet.
+bool deletionHalfDone(VaultStorage storage) =>
+    _held.containsKey(storage.syncIdentity);
+
+void _release(RemovedThing removed) {
+  final storage = removed.vault.storage;
+  final held = _held[storage.syncIdentity];
+  if (held == null || !held.remove(removed.kept.folder) || held.isNotEmpty) {
+    return;
+  }
+  _held.remove(storage.syncIdentity);
+  NextcloudSync.allowAgain(storage);
+}
+
 Future<void> _ended(RemovedThing removed, {bool done = true}) async {
+  if (!done) _hold(removed);
   try {
     await thingDeleted(removed.vault.storage, removed.kept, done: done);
   } catch (error, stack) {
@@ -276,6 +304,8 @@ Future<List<String>> settleThings(Vault vault) async {
   for (final kept in await keptThings(vault.storage)) {
     if (!kept.half) continue;
     final removed = RemovedThing(vault, kept);
+    // Held before a file is looked at: a failure on the way leaves it held.
+    _hold(removed);
     // One that could not be written is tried again at the next start.
     if ((await removed.restore(newerIsFine: true)).isEmpty) {
       back.add(kept.title);

@@ -580,10 +580,14 @@ void main() {
     );
     expect(await settleThings(again), isEmpty);
     expect(await again.storage.exists('notes/days.typ'), isTrue);
+    // No sync: it would send the page that is still gone as a deletion.
+    expect(NextcloudSync.isStopped(again.storage), isTrue);
+    expect(deletionHalfDone(again.storage), isTrue);
     await again.deleteNote('notes/days.typ');
 
     final later = Vault(Directory('${again.storage.syncIdentity}'));
     expect(await settleThings(later), ['trip']);
+    expect(NextcloudSync.isStopped(later.storage), isFalse);
     expect(await later.storage.exists('notes/trip.typ'), isTrue);
     expect(await later.storage.exists('notes/days.typ'), isFalse);
   });

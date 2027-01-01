@@ -432,7 +432,16 @@ class AiSettings {
     }
     for (final c in connections) {
       final old = was.connections.where((o) => o.id == c.id).firstOrNull;
-      if (!same(old?.toJson(), c.toJson())) out = out.upsertConnection(c);
+      if (same(old?.toJson(), c.toJson())) continue;
+      final theirs = now.connections.where((o) => o.id == c.id).firstOrNull;
+      // Field by field: a name given there stays beside an address given here.
+      out = out.upsertConnection(
+        old == null || theirs == null
+            ? c
+            : AiConnection.fromJson(
+                fields(old.toJson(), c.toJson(), theirs.toJson()),
+              ),
+      );
     }
     AiTask task(AiTask was, AiTask mine, AiTask now) =>
         AiTask.fromJson(fields(was.toJson(), mine.toJson(), now.toJson()));

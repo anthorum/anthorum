@@ -42,13 +42,23 @@ Future<void> showRecentlyDeleted(
     builder: (_) => RecentlyDeletedPage(
       registry: registry,
       open: workspace.vault,
-      onThingBack: () async {
-        await workspace.refreshIndex(updateStatus: false, always: true);
-        workspace.queueCloudSync();
-      },
+      onThingBack: (paths) => showThingBack(workspace, paths),
     ),
   ),
 );
+
+/// The [paths] of a deleted thing were written back.
+Future<void> showThingBack(
+  WorkspaceController workspace,
+  Iterable<String> paths,
+) async {
+  // The open page takes the text, or its next save would write the old one.
+  if (workspace.note case final open? when paths.contains(open)) {
+    await workspace.applyRestored(open);
+  }
+  await workspace.refreshIndex(updateStatus: false, always: true);
+  workspace.queueCloudSync();
+}
 
 typedef _Row = ({
   IconData icon,
@@ -74,7 +84,7 @@ class RecentlyDeletedPage extends StatefulWidget {
 
   /// The open vault, whose deleted trips, projects and books are listed.
   final Vault? open;
-  final Future<void> Function()? onThingBack;
+  final Future<void> Function(Iterable<String> paths)? onThingBack;
 
   /// Null for the bin of [registry].
   final VaultBin? bin;
@@ -113,7 +123,7 @@ class _RecentlyDeletedPageState extends State<RecentlyDeletedPage> {
 
   Future<void> _thingBack(KeptThing thing) async {
     final left = await RemovedThing(widget.open!, thing).restore();
-    await widget.onThingBack?.call();
+    await widget.onThingBack?.call(thing.files.keys);
     if (left.isEmpty) return;
     throw StateError(
       '${left.length} of its files could not be put back: there is a newer '

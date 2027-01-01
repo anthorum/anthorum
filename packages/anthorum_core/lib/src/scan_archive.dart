@@ -508,6 +508,9 @@ class ScanArchive {
   /// Scans whose record could not be read, as [scans] last saw them.
   final damaged = <String>{};
 
+  /// Notes the last save of their scan could not rewrite.
+  final outdated = <String>{};
+
   /// Summaries whose write has not ended yet, used in place of the file.
   final _unsaved = <String, Map<String, _Summarised>>{};
 
@@ -987,8 +990,10 @@ class ScanArchive {
     if (collection == null &&
         await storage.exists(scanCollectionRecordPath(record.collection)) &&
         await storage.exists(note)) {
+      outdated.add(note);
       return;
     }
+    outdated.remove(note);
     await _writeNote(
       note,
       renderScanNote(
