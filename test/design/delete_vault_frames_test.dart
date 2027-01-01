@@ -191,7 +191,7 @@ void main() {
       RecentlyDeletedPage(
         registry: VaultRegistry(File('${root.path}/vaults.json'), [], ''),
         open: vault,
-        onThingBack: () async => back++,
+        onThingBack: (_) async => back++,
       ),
     );
     await settleUntil(
