@@ -75,7 +75,7 @@ List<SyncAttention> syncAttention(
           title: 'A big sync waits in ${vault.name}',
           detail: vault.active
               ? 'Nothing has moved yet. Tap to see what would change.'
-              : 'Nothing has moved yet. Open the vault to see what would '
+              : 'Nothing has moved yet. Open the box to see what would '
                     'change.',
           vaultId: vault.id,
         ),
@@ -156,7 +156,7 @@ List<SyncAttention> syncAttention(
         SyncAttention(
           kind: SyncAttentionKind.failed,
           title: '${vault.name} did not sync',
-          detail: '${_sentence(error)} Tap to see the vault.',
+          detail: '${_sentence(error)} Tap to see the box.',
           vaultId: vault.id,
         ),
       );
@@ -180,7 +180,7 @@ List<SyncAttention> syncAttention(
       SyncAttention(
         kind: SyncAttentionKind.storage,
         title: 'Folder access unavailable',
-        detail: 'The open vault cannot be read or written. Tap to open Sync.',
+        detail: 'The open box cannot be read or written. Tap to open Sync.',
         vaultId: open,
       ),
     );

@@ -13,6 +13,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('A newer version of Anthorum'), findsOneWidget);
     expect(find.textContaining('Update Anthorum on this device'), findsOne);
-    expect(find.textContaining('Could not open this vault'), findsNothing);
+    expect(find.textContaining('Could not open this box'), findsNothing);
   });
 }

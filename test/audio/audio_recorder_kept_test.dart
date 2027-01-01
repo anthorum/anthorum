@@ -217,7 +217,7 @@ void main() {
     // Killed here: the sheet never ends.
     await tester.runAsync(() async {
       final next = TakeSpool(root);
-      expect(await next.left('another vault'), isEmpty);
+      expect(await next.left('another box'), isEmpty);
       final left = (await next.left('v')).single;
       expect(audioDurationMs(await left.file.readAsBytes()), 128);
       expect(finishTake(await left.file.readAsBytes()).extension, 'm4a');

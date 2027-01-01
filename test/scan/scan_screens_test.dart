@@ -139,7 +139,7 @@ void main() {
     });
     await open();
     expect(find.text('left corner torn'), findsOneWidget);
-    await tester.tap(find.byTooltip('Mark reviewed'));
+    await tester.tap(find.text('Mark reviewed'));
     await tester.pump();
     await settleUntil(tester, () => scan.status == ScanStatus.reviewed);
     final saved = (await archive.scan('own', scan.id))!.fields;
@@ -207,7 +207,7 @@ void main() {
     final writing = saveBeforeExit();
     await tester.pump();
     expect(storage.draftWrites, 1);
-    await tester.tap(find.byTooltip('Mark reviewed'));
+    await tester.tap(find.text('Mark reviewed'));
     await tester.pump();
     storage.gate!.complete();
     await writing;
@@ -317,7 +317,7 @@ void main() {
     );
     await tester.pump();
     expect(find.text('Corrected'), findsOneWidget);
-    await tester.tap(find.byTooltip('Mark reviewed'));
+    await tester.tap(find.text('Mark reviewed'));
     await settleUntilAsync(
       tester,
       () async =>
@@ -517,7 +517,7 @@ void main() {
     );
     expect(find.byKey(const ValueKey('scan-black-and-white')), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Mark reviewed'));
+    await tester.tap(find.text('Mark reviewed'));
     await settleUntil(
       tester,
       () => find.widgetWithText(AppBar, 'second.jpg').evaluate().isNotEmpty,
@@ -537,7 +537,7 @@ void main() {
       reason: 'still B&W',
     );
 
-    await tester.tap(find.byTooltip('Mark reviewed'));
+    await tester.tap(find.text('Mark reviewed'));
     await settleUntil(
       tester,
       () =>
@@ -879,7 +879,7 @@ void main() {
     await tester.tap(find.byTooltip('Import photos'));
     await tester.pump();
     final save = find.byWidgetPredicate(
-      (w) => w is IconButton && w.tooltip == 'Save page' && w.onPressed != null,
+      (w) => w is FilledButton && w.onPressed != null,
     );
     await settleUntil(tester, () => save.evaluate().isNotEmpty);
     await tester.pump(const Duration(milliseconds: 500));
@@ -958,7 +958,7 @@ void main() {
     await tester.tap(find.byTooltip('Import photos'));
     await tester.pump();
     final save = find.byWidgetPredicate(
-      (w) => w is IconButton && w.tooltip == 'Save page' && w.onPressed != null,
+      (w) => w is FilledButton && w.onPressed != null,
     );
     await settleUntil(tester, () => save.evaluate().isNotEmpty);
     await tester.pump(const Duration(milliseconds: 500));
@@ -1146,7 +1146,7 @@ void main() {
     await shown('Ana Example');
 
     // Marked reviewed: the draft has done its work.
-    await tester.tap(find.byTooltip('Mark reviewed'));
+    await tester.tap(find.text('Mark reviewed'));
     await settleUntilAsync(
       tester,
       () async =>

@@ -1,5 +1,6 @@
 // Pages behind a table's or the Library's own menu.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:anthorum_ui/table/add_field_dialog.dart';
@@ -16,11 +17,30 @@ import 'package:material_ui/material_ui.dart';
 import 'every_page.dart';
 import '../load_only_source.dart';
 
+/// A picture of one dot.
+const _dot =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ'
+    'AAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
 final Map<String, OpenPage> tablePages = {
   'BoardShapeSheet': (context) => openSheet(context, const BoardShapeSheet()),
   'PictureCropSheet': (context) => openSheet(
     context,
-    const PictureCropSheet(shown: Rect.fromLTRB(0.1, 0, 0.9, 1)),
+    PictureCropSheet(
+      picture: const BoardCard(
+        id: '1',
+        type: 'asset',
+        ref: 'assets/harbour.png',
+        x: 0,
+        y: 0,
+        w: 240,
+        h: 120,
+        extra: {
+          'crop': [0.1, 0, 0.9, 1],
+        },
+      ),
+      bytes: Future.value(base64Decode(_dot)),
+    ),
   ),
   'BoardsTab': (context) => openPage(
     context,

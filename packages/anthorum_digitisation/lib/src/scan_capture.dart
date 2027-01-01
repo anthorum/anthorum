@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_scan/anthorum_scan.dart';
 
 import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_empty_state.dart';
 import 'package:anthorum_ui/ds/loading.dart';
@@ -734,12 +735,21 @@ class _PageCheckScreenState extends State<PageCheckScreen> {
           icon: const Icon(AppIcons.viewFilter),
           onPressed: _quad == null ? null : _togglePreview,
         ),
-        IconButton(
-          tooltip: 'Save page',
-          icon: const Icon(AppIcons.accept),
-          onPressed: _quad == null || _saving ? null : _save,
-        ),
       ],
+    ),
+    bottomNavigationBar: SafeArea(
+      child: Center(
+        heightFactor: 1,
+        child: Container(
+          width: kSheetMaxWidth,
+          padding: const EdgeInsets.all(kSpace16),
+          child: FilledButton.icon(
+            icon: const Icon(AppIcons.accept),
+            label: const Text('Save page'),
+            onPressed: _quad == null || _saving ? null : _save,
+          ),
+        ),
+      ),
     ),
     body: SafeArea(
       child: _error != null

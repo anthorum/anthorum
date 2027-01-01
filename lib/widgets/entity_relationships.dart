@@ -269,7 +269,7 @@ class _EntityRelationshipsState extends State<EntityRelationships> {
           ),
         ActionChip(
           label: Text(
-            'Contains · ${children.length}',
+            '${children.length} inside',
             style: theme.textTheme.labelLarge?.copyWith(color: muted),
           ),
           visualDensity: VisualDensity.compact,

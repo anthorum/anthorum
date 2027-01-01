@@ -403,8 +403,8 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                 : AppEmptyState.error(
                     title: 'Could not load sync status',
                     hint:
-                        'Anthorum could not read the sync state of this vault. '
-                        'Check the connection and the vault folder, then '
+                        'Anthorum could not read the sync state of this box. '
+                        'Check the connection and the box folder, then '
                         'retry.',
                     details: '$loadError',
                     primaryAction: FilledButton(
@@ -426,7 +426,7 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                         leading: Icon(Icons.error_outline),
                         title: Text('This page is not up to date'),
                         subtitle: Text(
-                          'Anthorum cannot read the sync state of this vault '
+                          'Anthorum cannot read the sync state of this box '
                           'now. It tries again by itself.',
                         ),
                       ),
@@ -515,8 +515,8 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                         title: const Text('Paired devices'),
                         subtitle: Text(switch (value.pairedDevices) {
                           0 => 'Sync directly with another device of yours',
-                          1 => '1 device syncs this vault directly',
-                          final n => '$n devices sync this vault directly',
+                          1 => '1 device syncs this box directly',
+                          final n => '$n devices sync this box directly',
                         }),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => unawaited(widget.onDevices!()),
@@ -1122,11 +1122,11 @@ class _SyncStatusCard extends StatelessWidget {
     final title = syncStatusTitle(kind, conflicts: conflicts, waiting: waiting);
     final subtitle = switch (kind) {
       SyncStatusKind.vaultClosed =>
-        error ?? 'Choose a vault folder before syncing.',
+        error ?? 'Choose a box folder before syncing.',
       SyncStatusKind.storageUnavailable =>
-        error ?? 'Reselect the vault folder before syncing.',
+        error ?? 'Reselect the box folder before syncing.',
       SyncStatusKind.desktopManaged => 'This folder syncs through the system.',
-      SyncStatusKind.notConfigured => 'Connect Nextcloud to sync this vault.',
+      SyncStatusKind.notConfigured => 'Connect Nextcloud to sync this box.',
       SyncStatusKind.devicesOnly =>
         'Edits travel directly between your paired devices. '
             '${cloudElsewhere == null ? 'Nextcloud is not connected.' : 'Nextcloud is set up on $cloudElsewhere, not here.'}',

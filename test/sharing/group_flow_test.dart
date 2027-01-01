@@ -141,16 +141,30 @@ void main() {
     );
     await createGroupSpace(storage, space);
     await writeGroupMe(storage, 'ines');
-    await tester.pumpWidget(MaterialApp(home: HomeScreen(startup: () async {})));
+    await tester.pumpWidget(
+      MaterialApp(home: HomeScreen(startup: () async {})),
+    );
     await tester.pumpAndSettle();
     final dynamic home = tester.state(find.byType(HomeScreen));
     final base = Directory.systemTemp.createTempSync('group_end');
     addTearDown(() => deleteTempDir(base));
-    final entry = VaultEntry(id: 'reading', name: 'Reading group', path: base.path);
-    final registry = VaultRegistry(File('${base.path}/vaults.json'), [entry], entry.id);
+    final entry = VaultEntry(
+      id: 'reading',
+      name: 'Reading group',
+      path: base.path,
+    );
+    final registry = VaultRegistry(File('${base.path}/vaults.json'), [
+      entry,
+    ], entry.id);
     home.workspace.entry = entry;
     home.workspace.vault = Vault.withStorage(storage);
-    final flow = GroupFlow(_GroupHost(tester.element(find.byType(HomeScreen)), home.workspace, registry));
+    final flow = GroupFlow(
+      _GroupHost(
+        tester.element(find.byType(HomeScreen)),
+        home.workspace,
+        registry,
+      ),
+    );
 
     storage.full = true;
     final ending = flow.end(space, 'ines');
@@ -198,7 +212,9 @@ void main() {
       await endGroupSpace(theirs, now: DateTime.now());
       return buildGroupBundle(theirs, memberId: 'oskar', now: DateTime.now());
     }))!;
-    await tester.pumpWidget(MaterialApp(home: HomeScreen(startup: () async {})));
+    await tester.pumpWidget(
+      MaterialApp(home: HomeScreen(startup: () async {})),
+    );
     await tester.pumpAndSettle();
     final dynamic home = tester.state(find.byType(HomeScreen));
     final entry = VaultEntry(
@@ -305,7 +321,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Reading group').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('About this vault'));
+    await tester.tap(find.text('About this box'));
     await until(find.byType(VaultPage));
 
     Future<void> takeTheirs() async {

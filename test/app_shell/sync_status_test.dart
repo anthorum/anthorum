@@ -393,7 +393,7 @@ void main() {
             'Syncing…',
             'Sync failed',
             'Needs attention',
-            'Vault not open',
+            'Box not open',
             'Folder access unavailable',
             'Ready to sync',
             'Up to date',
@@ -439,7 +439,7 @@ void main() {
       result: null,
     );
 
-    expect(syncStatusTitle(closed), 'Vault not open');
+    expect(syncStatusTitle(closed), 'Box not open');
     expect(syncStatusAction(closed), isNull);
     expect(syncStatusTitle(unhealthy), 'Folder access unavailable');
     expect(syncStatusAction(unhealthy), isNull);

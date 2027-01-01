@@ -236,7 +236,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.tap(find.text('20').last);
-      await tester.tap(find.text('OK'));
+      await tester.tap(find.text('Choose'));
       await tester.pumpAndSettle();
       Navigator.of(tester.element(find.byType(BottomSheet))).pop();
       await tester.pumpAndSettle();

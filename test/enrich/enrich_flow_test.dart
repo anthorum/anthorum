@@ -1524,13 +1524,13 @@ void main() {
     await tester.tap(find.widgetWithText(ListTile, 'katiazhuravlinova'));
     await _pump(
       tester,
-      () => find.textContaining('not saved in the vault').evaluate().isNotEmpty,
+      () => find.textContaining('not saved in the box').evaluate().isNotEmpty,
     );
     expect(
       home.workspace.source,
       contains('#tylog.ref-note("kz")[Катя] приехала'),
     );
-    expect(find.textContaining('not saved in the vault'), findsOneWidget);
+    expect(find.textContaining('not saved in the box'), findsOneWidget);
     expect(storage.text(ledger), isEmpty);
     final index = home.workspace.index as VaultIndex;
     final registry = home.vaultRegistry as VaultRegistry;
@@ -1629,7 +1629,7 @@ void main() {
     storage.readOnly = enrichFeedbackDir;
     await _openChooser(tester, 'Катя');
     await tester.tap(find.text('Not a person/ignore'));
-    final waits = find.textContaining('not saved in the vault');
+    final waits = find.textContaining('not saved in the box');
     await _pump(tester, () => waits.evaluate().isNotEmpty);
     expect(waits, findsOneWidget);
     expect(storage.text('$enrichFeedbackDir/dev1.jsonl'), isEmpty);

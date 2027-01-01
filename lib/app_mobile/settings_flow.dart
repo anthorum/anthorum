@@ -183,7 +183,7 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
     // The folder for programs; [vaultPath] is text for the person.
     String vaultFolder() =>
         home.localVaultDirectory?.path ??
-        (throw StateError('The vault is not open in a folder'));
+        (throw StateError('The box is not open in a folder'));
 
     Navigator.of(context)
         .push<void>(

@@ -72,7 +72,7 @@ class LibraryAddFlow extends HomeFlow<LibraryAddHost> {
       }
 
       if (!await workspace.addToNote(day, id, apply)) {
-        throw StateError('the vault changed');
+        throw StateError('the box changed');
       }
       unawaited(workspace.refreshIndex(updateStatus: false, always: true));
       if (context.mounted) showSnack(context, 'Task added to today\'s page');

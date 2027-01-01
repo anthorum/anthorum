@@ -66,7 +66,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Contains · 1'));
+    await tester.tap(find.text('1 inside'));
     await tester.pumpAndSettle();
     expect(find.text('screenshot · 2026-02-14'), findsOneWidget);
   });

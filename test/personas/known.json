@@ -29,7 +29,7 @@
     "why": "Appears only after tapping Sync with GitHub, for 4 seconds; covering the panel is test timing",
     "date": "2026-12-31"
   },
-  "B1-QUIT|_RichCellDialog|Edit as Typst": {
+  "B1-QUIT|_RichCellDialog|Edit as code": {
     "verdict": "kept",
     "why": "Opens only for formatted cells, and deliberately edits their Typst source so the formatting is not lost",
     "date": "2026-12-31"
@@ -72,21 +72,6 @@
   "B2-NOISE|_DisplayBody|Tap New task.": {
     "verdict": "false",
     "why": "Ordinary 4-second hint left over from Help; it covers the sheet only because of test timing",
-    "date": "2026-12-31"
-  },
-  "D2-THUMB|PageCheckScreen|Save page": {
-    "verdict": "real",
-    "why": "finishes the task, only in the top bar",
-    "date": "2026-12-24"
-  },
-  "D2-THUMB|ScanReviewScreen|Mark reviewed": {
-    "verdict": "real",
-    "why": "finishes the task, only in the top bar",
-    "date": "2026-12-24"
-  },
-  "D3-ERROR|AtlasBar|Notes on stairs ( problems)": {
-    "verdict": "real",
-    "why": "no words on the screen say what a red ring means; in the plan as PT.10",
     "date": "2026-12-31"
   },
   "D3-ERROR|HomeScreen|Alert": {
@@ -229,14 +214,9 @@
     "why": "The box with a cross is the checkbox character ☐, missing from the test font",
     "date": "2026-12-31"
   },
-  "D4-WHO|PictureCropSheet|The picture file stays whole.": {
-    "verdict": "real",
-    "why": "the picture is not shown above the sliders; a change of its look, in the plan as PT.10",
-    "date": "2026-12-31"
-  },
   "D4-WHO|SyncDevicePage|Not on Kitchen tablet Reading": {
     "verdict": "kept",
-    "why": "Deliberate summary row: its title states the status, and the line below lists all missing vaults",
+    "why": "Deliberate summary row: its title states the status, and the line below lists all missing boxes",
     "date": "2026-12-31"
   },
   "D4-WHO|Whiteboard|Could not print the whiteboard. Invalid argument(s): Failed to load dynamic library 'typst_flutter.framework/typst_flutter': dlopen(typst_flutter.framework/typst_flutter, x): tried: 'typst_flutter.framework/typst_flutter' (no such file), '/System/Volumes/Preboot/Cryptexes/OStypst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/./typst_flutter.framework/typst_flutter' (no such file), '/usr/local/lib/./typst_flutter.framework/typst_flutter' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/usr/local/lib/./typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/../../../typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/Frameworks/typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/./typst_flutter.framework/typst_flutter' (no such file), '/usr/local/lib/./typst_flutter.framework/typst_flutter' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/usr/local/lib/./typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/../../../typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/Frameworks/typst_flutter.framework/typst_flutter' (no such file), '/usr/lib/typst_flutter.framework/typst_flutter' (no such file, not in dyld cache), 'typst_flutter.framework/typst_flutter' (no such file)": {
@@ -274,7 +254,7 @@
     "why": "Every button is the name of the vault in the test",
     "date": "2026-12-24"
   },
-  "D4-WHY|VaultPage|This vault": {
+  "D4-WHY|VaultPage|This box": {
     "verdict": "false",
     "why": "The app always supplies actions such as Take off this list; only the test setup leaves the section empty",
     "date": "2026-12-31"
@@ -288,11 +268,6 @@
     "verdict": "real",
     "why": "an internal id as subtitle",
     "date": "2026-12-24"
-  },
-  "D4-WHY|_DisplayBody|Done": {
-    "verdict": "real",
-    "why": "the editor's Done stands beside a status that is called Done too; in the plan as PT.10",
-    "date": "2026-12-31"
   },
   "M-CLOSE|AiSetupShareSheet|sheet": {
     "verdict": "false",
@@ -332,11 +307,6 @@
   "M-CLOSE|ScreenshotStrip|dialog": {
     "verdict": "false",
     "why": "The dialog has a cancel button, labelled 'Keep it'",
-    "date": "2026-12-31"
-  },
-  "M-CLOSE|TaskEditSheet|sheet": {
-    "verdict": "real",
-    "why": "on a phone it has no handle and no close button; a change of its look, in the plan as PT.10",
     "date": "2026-12-31"
   },
   "M-CLOSE|_DiagramSheet|sheet": {
@@ -429,11 +399,6 @@
     "why": "a word that a beginner does not know",
     "date": "2026-12-24"
   },
-  "M-WORD||vault": {
-    "verdict": "real",
-    "why": "a word that a beginner does not know",
-    "date": "2026-12-24"
-  },
   "PR-AI|ExtensionDetailPage|Can Sends the text you choose to the AI service you set up": {
     "verdict": "false",
     "why": "the AI service is one the person set up; the page says that text is sent there",
@@ -479,19 +444,9 @@
     "why": "The test has no PDF engine. A real load shows pages, and a failed one shows an error message",
     "date": "2026-12-31"
   },
-  "Q1-LONG|EntityRelationships|Contains ·": {
-    "verdict": "real",
-    "why": "the chip is cut by the button beside it",
-    "date": "2026-12-24"
-  },
   "Q1-LONG|ListActionsSheet|Tap New task.": {
     "verdict": "false",
     "why": "A 4-second message with no action; covering the last row is only test timing",
-    "date": "2026-12-31"
-  },
-  "Q1-LONG|Whiteboard|Generations down:": {
-    "verdict": "real",
-    "why": "the second stepper is out of view on a narrow phone and nothing shows that the row moves; in the plan as PT.10",
     "date": "2026-12-31"
   },
   "Q2-CONFLICT|SyncConflictDialog|Text to keep": {

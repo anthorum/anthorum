@@ -502,9 +502,9 @@ void main() {
       );
       await tester.tap(find.text('12 Mar 2026'));
       await tester.pumpAndSettle();
-      expect(find.byType(DatePickerDialog), findsOneWidget);
+      expect(find.byType(DayPickerSheet), findsOneWidget);
       await tester.tap(find.text('20').last);
-      await tester.tap(find.text('OK'));
+      await tester.tap(find.text('Choose'));
       await tester.pumpAndSettle();
       final picked = parseTableDate(changes.single);
       expect(picked, DateTime(2026, 3, 20));
@@ -669,6 +669,31 @@ void main() {
   });
 
   group('AppTile', () {
+    for (final (scale, lines) in [(1.0, 2), (1.5, 5)]) {
+      testWidgets('text $scale shows $lines lines of its explanation (PT.10)', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+              child: const Scaffold(
+                body: AppTile(
+                  icon: AppIcons.folder,
+                  title: 'Sync',
+                  subtitle: 'What this row does',
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(
+          tester.widget<Text>(find.text('What this row does')).maxLines,
+          lines,
+        );
+      });
+    }
+
     testWidgets('tappable tile calls onTap and meets the 48dp target', (
       tester,
     ) async {

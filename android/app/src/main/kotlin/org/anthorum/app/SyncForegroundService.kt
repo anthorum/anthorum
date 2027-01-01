@@ -89,7 +89,7 @@ class SyncForegroundService : Service() {
                 "Anthorum sync",
                 NotificationManager.IMPORTANCE_LOW,
             ).apply {
-                description = "Shows while Anthorum syncs a vault with Nextcloud or your other devices"
+                description = "Shows while Anthorum syncs a box with Nextcloud or your other devices"
                 setShowBadge(false)
             },
         )

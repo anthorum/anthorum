@@ -191,7 +191,7 @@ class SyncFlow extends HomeFlow<SyncHost> {
         if (!context.mounted) return false;
         if (remote.kind == RemoteVaultKind.nonVault) {
           await _showNextcloudSetupError(
-            'This cloud folder contains files but is not an Anthorum vault. Choose another folder.',
+            'This cloud folder contains files but is not an Anthorum box. Choose another folder.',
             webDav: saved.isWebDav,
           );
           continue;
@@ -201,7 +201,7 @@ class SyncFlow extends HomeFlow<SyncHost> {
           if (identical(vault, opened) && registry.activeId == active) {
             return false;
           }
-          showSnack(context, 'Not connected: another vault was opened.');
+          showSnack(context, 'Not connected: another box was opened.');
           return true;
         }
 
@@ -252,21 +252,21 @@ class SyncFlow extends HomeFlow<SyncHost> {
     final (title, message, action) = switch ((localHasData, remoteHasData)) {
       (false, false) => (
         'Start new cloud sync?',
-        'Both vaults are empty. Anthorum will create the cloud folder and upload the starter vault.',
+        'Both boxes are empty. Anthorum will create the cloud folder and upload the starter box.',
         'Start sync',
       ),
       (true, false) => (
-        'Upload local vault?',
-        'The local vault has ${local.userFileCount} user files and the cloud folder is empty.',
-        'Upload local vault',
+        'Upload local box?',
+        'The local box has ${local.userFileCount} user files and the cloud folder is empty.',
+        'Upload local box',
       ),
       (false, true) => (
-        'Use cloud vault?',
-        'The cloud vault has ${remote.userFileCount} user files. Anthorum will download them and replace only untouched starter pages.',
-        'Use cloud vault',
+        'Use cloud box?',
+        'The cloud box has ${remote.userFileCount} user files. Anthorum will download them and replace only untouched starter pages.',
+        'Use cloud box',
       ),
       (true, true) => (
-        'Merge both vaults?',
+        'Merge both boxes?',
         'Unique files will copy both ways. Different files at the same path become conflicts; nothing is deleted.',
         'Safe merge',
       ),
@@ -328,9 +328,9 @@ class SyncFlow extends HomeFlow<SyncHost> {
       final active = home.activeRegistryEntry;
       final error =
           workspace.syncError ??
-          (workspace.status == 'Opening vault...' ? null : workspace.status);
+          (workspace.status == 'Opening box...' ? null : workspace.status);
       return SyncDashboardData(
-        storageName: active?.name ?? 'Vault not open',
+        storageName: active?.name ?? 'Box not open',
         storageLocation: vaultEntryLocation(active) ?? '',
         cloud: active?.cloud ?? workspace.cloud,
         syncing: workspace.syncing,
@@ -627,7 +627,7 @@ class SyncFlow extends HomeFlow<SyncHost> {
     const path = '.anthorum/sync_trace.jsonl';
     final local = v == null ? null : await deviceLocalStorage(v.storage);
     final trace = local == null
-        ? 'No vault is open.\n'
+        ? 'No box is open.\n'
         : await local.exists(path)
         ? await local.readText(path)
         : 'No sync trace is available.\n';

@@ -56,7 +56,7 @@ class GroupFlow extends HomeFlow<GroupHost> {
     final registry = vaultRegistry;
     if (registry == null) return;
     if (!await saveToLeave()) return;
-    final name = (await home.askText('Name of the shared vault'))?.trim();
+    final name = (await home.askText('Name of the shared box'))?.trim();
     if (name == null || name.isEmpty || !context.mounted) return;
     final you = (await home.askText(
       'Your name in $name, shown to the others',
@@ -67,7 +67,7 @@ class GroupFlow extends HomeFlow<GroupHost> {
       entry = await createGroupVault(registry, name: name, you: you);
     } catch (error) {
       if (context.mounted) {
-        showSnack(context, groupProblem('start the shared vault', error));
+        showSnack(context, groupProblem('start the shared box', error));
       }
       return;
     }
@@ -91,7 +91,7 @@ class GroupFlow extends HomeFlow<GroupHost> {
       return true;
     } catch (error) {
       if (context.mounted) {
-        showSnack(context, groupProblem('join the shared vault', error));
+        showSnack(context, groupProblem('join the shared box', error));
       }
       return false;
     }
@@ -232,7 +232,7 @@ class GroupFlow extends HomeFlow<GroupHost> {
         case null:
       }
     } catch (error, stack) {
-      if (context.mounted) home.failed('close the shared vault', error, stack);
+      if (context.mounted) home.failed('close the shared box', error, stack);
     }
   }
 

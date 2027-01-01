@@ -289,7 +289,7 @@ class _DevicesPageState extends State<DevicesPage> {
       mine = await readGroupSpace(service.vault.storage);
     } on Object catch (error) {
       if (mounted) {
-        showSnack(context, errorText(error, doing: 'read the vault'));
+        showSnack(context, errorText(error, doing: 'read the box'));
       }
       return;
     }

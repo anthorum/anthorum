@@ -214,7 +214,7 @@ void main() {
         home.workspace.notifyListeners();
         await settle(tester);
         expect(await other.readText(path), text);
-        expect(find.textContaining('the vault changed'), findsOneWidget);
+        expect(find.textContaining('the box changed'), findsOneWidget);
         await tester.pumpWidget(const SizedBox());
       },
     );
@@ -403,7 +403,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(home.workspace.source, contains('"Faro"'));
     expect(home.workspace.dirty, isTrue);
-    expect(find.textContaining('the vault changed'), findsNothing);
+    expect(find.textContaining('the box changed'), findsNothing);
     storage.writeGate = null;
     await settle(tester);
     await home.workspace.save(syncAfter: false);

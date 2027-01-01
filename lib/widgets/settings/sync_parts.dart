@@ -445,7 +445,7 @@ Future<void> giveVaultTo(
         device.nodeId,
   ];
   var offered = 0;
-  final done = await guarded(context, 'offer the vault', () async {
+  final done = await guarded(context, 'offer the box', () async {
     offered = await give(vaultId, reachable);
     return true;
   });
@@ -547,7 +547,7 @@ class VaultOfferSheet extends StatelessWidget {
       AppTile(
         icon: Icons.download_outlined,
         title: 'Accept',
-        subtitle: 'Adds it as a new vault in app storage and syncs it',
+        subtitle: 'Adds it as a new box in app storage and syncs it',
         onTap: () => Navigator.pop(context, true),
       ),
       AppTile(

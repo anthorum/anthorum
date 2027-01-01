@@ -252,7 +252,7 @@ class _RepoMapViewState extends State<RepoMapView> {
           child: Text(
             'Not mapped yet. Mapping downloads the current commit once, '
             'reads its folders, declarations and imports, and saves the map '
-            'in the vault, so other devices and agents can read it.',
+            'in the box, so other devices and agents can read it.',
             style: theme.textTheme.bodyMedium,
           ),
         ),

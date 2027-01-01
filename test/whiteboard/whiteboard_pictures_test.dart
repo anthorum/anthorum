@@ -308,6 +308,20 @@ void main() {
     );
     await tester.pump();
     expect(find.text('50% – 100%'), findsOneWidget);
+    // The picture itself is above the sliders, and its frame follows them.
+    await loaded(tester);
+    final picture = find.byKey(const Key('crop-picture'));
+    expect(
+      (tester.widget<CustomPaint>(picture).foregroundPainter!
+              as PictureCropPainter)
+          .part,
+      const Rect.fromLTRB(0.5, 0, 1, 1),
+    );
+    expect(tester.getSize(picture).aspectRatio, closeTo(2, 0.01));
+    expect(
+      tester.getBottomLeft(picture).dy,
+      lessThan(tester.getTopLeft(find.byKey(const Key('crop-across'))).dy),
+    );
     await tester.tap(find.byKey(const Key('crop-done')));
     await step(tester);
     expect(first().extra['crop'], [0.0, 0.0, 0.5, 1.0]);

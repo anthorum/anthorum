@@ -332,16 +332,16 @@ Future<void> initializeVaultStorage(
   final hasSettings = inspection.kind == VaultStorageKind.validVault;
   if (!hasSettings) {
     if (inspection.kind == VaultStorageKind.incompatibleVault) {
-      throw StateError('This vault marker is malformed or unsupported.');
+      throw StateError('This box marker is malformed or unsupported.');
     }
     if (inspection.kind == VaultStorageKind.nonVault) {
       throw StateError(
-        'This folder contains other files. Choose an empty folder or an Anthorum v5 vault.',
+        'This folder contains other files. Choose an empty folder or an Anthorum v5 box.',
       );
     }
     if (!createIfMissing) {
       throw StateError(
-        'Anthorum vault marker is missing. Reselect the existing vault folder.',
+        'Anthorum box marker is missing. Reselect the existing box folder.',
       );
     }
   }

@@ -686,7 +686,7 @@ class _VaultWorker {
 class VaultWorkerStopped implements Exception {
   const VaultWorkerStopped();
   @override
-  String toString() => 'The vault worker stopped';
+  String toString() => 'The box worker stopped';
 }
 
 class VaultWorkerClient {

@@ -18,10 +18,6 @@
     {
      "t": "iconbtn",
      "v": "block"
-    },
-    {
-     "t": "iconbtn",
-     "v": "check"
     }
    ]
   }
@@ -130,6 +126,23 @@
        "label": "Notes"
       }
      ]
+    }
+   ]
+  }
+ ],
+ "bottom": [
+  {
+   "t": "col",
+   "name": "Action",
+   "pad": "s16",
+   "cross": "center",
+   "c": [
+    {
+     "t": "button",
+     "v": "Mark reviewed",
+     "kind": "filled",
+     "icon": "check",
+     "w": 608
     }
    ]
   }

@@ -34,7 +34,7 @@ import 'board_table.dart';
 import 'package:anthorum_ui/table/add_field_dialog.dart';
 import 'package:anthorum_ui/table/database_controller.dart';
 
-// Frame: kanban_board
+// Frame: kanban_board, kanban_board_empty
 class EntityBoard extends StatefulWidget {
   const EntityBoard({
     super.key,
@@ -509,7 +509,7 @@ class _EntityBoardState extends State<EntityBoard> {
   }
 
   void _notWritten() =>
-      showSnack(context, 'Could not update that task: the vault changed.');
+      showSnack(context, 'Could not update that task: the box changed.');
 
   /// Task writes the index has not caught up with.
   var _unindexed = 0;
@@ -1357,6 +1357,9 @@ class _EntityBoardState extends State<EntityBoard> {
         ),
       ],
     ];
+    final empty = tasks.isEmpty && issues.isEmpty && remoteIssues.isEmpty;
+    // A level without a page has nowhere to write a task.
+    final openPageFirst = _kids > 0 && widget.entity.path.isEmpty;
     return Scaffold(
       // Embedded, the board screen has the title and the back arrow. The
       // filter chips share the one row with the GitHub buttons, and without
@@ -1402,48 +1405,80 @@ class _EntityBoardState extends State<EntityBoard> {
             ),
       body: loading
           ? const Center(child: LoadingIndicator())
-          : KanbanBoard(
-              columns: [
-                for (final column in columns)
-                  _column(
-                    column,
-                    tasksByStatus[column] ?? const [],
-                    [
-                      for (final issue
-                          in issuesByStatus[column] ?? const <IssueRef>[])
-                        if (shown.keepsIssue(
-                          issue.text,
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (empty && !openPageFirst) _emptyHint(),
+                Expanded(
+                  child: KanbanBoard(
+                    columns: [
+                      for (final column in columns)
+                        _column(
                           column,
-                          tags: [_noteTitle(issue.marker)],
-                        ))
-                          issue,
+                          tasksByStatus[column] ?? const [],
+                          [
+                            for (final issue
+                                in issuesByStatus[column] ?? const <IssueRef>[])
+                              if (shown.keepsIssue(
+                                issue.text,
+                                column,
+                                tags: [_noteTitle(issue.marker)],
+                              ))
+                                issue,
+                          ],
+                          [
+                            for (final remote
+                                in remoteByStatus[column] ??
+                                    const <Map<String, dynamic>>[])
+                              if (shown.keepsIssue(
+                                remote['title'] as String? ?? '',
+                                column,
+                                tags: githubIssueLabels(remote),
+                              ))
+                                remote,
+                          ],
+                          shown: shown,
+                          tree: tree,
+                          empty: empty,
+                        ),
                     ],
-                    [
-                      for (final remote
-                          in remoteByStatus[column] ??
-                              const <Map<String, dynamic>>[])
-                        if (shown.keepsIssue(
-                          remote['title'] as String? ?? '',
-                          column,
-                          tags: githubIssueLabels(remote),
-                        ))
-                          remote,
-                    ],
-                    shown: shown,
-                    tree: tree,
-                    empty:
-                        tasks.isEmpty && issues.isEmpty && remoteIssues.isEmpty,
+                    trailing: IconButton(
+                      key: const ValueKey('board-add-column'),
+                      tooltip: 'Add column',
+                      onPressed: busy ? null : _addColumn,
+                      icon: const Icon(Icons.add),
+                    ),
                   ),
+                ),
               ],
-              trailing: IconButton(
-                key: const ValueKey('board-add-column'),
-                tooltip: 'Add column',
-                onPressed: busy ? null : _addColumn,
-                icon: const Icon(Icons.add),
-              ),
             ),
     );
   }
+
+  /// Above a board without a task: what to do, and the button that does it.
+  Widget _emptyHint() => Padding(
+    padding: const EdgeInsets.all(kSpace16),
+    child: Wrap(
+      spacing: kSpace16,
+      runSpacing: kSpace8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          'No tasks yet. Add one here, or write a task on any page that is '
+          'part of ${widget.entity.title}.',
+        ),
+        FilledButton(
+          key: const Key('board-empty-add-task'),
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(0, kMinTapTarget),
+            visualDensity: VisualDensity.standard,
+          ),
+          onPressed: busy || widget.entity.path.isEmpty ? null : _addTask,
+          child: const Text('Add task'),
+        ),
+      ],
+    ),
+  );
 
   /// A column with its tasks in the board's order, then the issues of the
   /// notes, then the ones that are only on GitHub.
@@ -1480,14 +1515,9 @@ class _EntityBoardState extends State<EntityBoard> {
             icon: const Icon(Icons.add),
           ),
       ],
-      hint: isTodo && empty
+      hint: isTodo && empty && _kids > 0 && widget.entity.path.isEmpty
           ? Text(
-              _kids > 0 && widget.entity.path.isEmpty
-                  ? '$_kids child page${_kids == 1 ? '' : 's'}. Switch to Whiteboard to see them.'
-                  : 'No tasks yet. Tap + or write a task on '
-                        'any page that is part of '
-                        '${widget.entity.title}. Drag cards '
-                        'between columns to change status.',
+              '$_kids child page${_kids == 1 ? '' : 's'}. Switch to Whiteboard to see them.',
               style: Theme.of(context).textTheme.bodySmall,
             )
           : null,

@@ -1,4 +1,5 @@
 // Repairs of the Details rows of a page: several values, dates, plain text.
+import 'package:anthorum_ui/ds/day_picker.dart';
 import 'package:anthorum/table/typed_property.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/table.dart';
@@ -14,7 +15,7 @@ Future<void> _pump(WidgetTester tester, PropertyField field) =>
     tester.pumpWidget(MaterialApp(home: Scaffold(body: field)));
 
 DateTime _pickerDate(WidgetTester tester) =>
-    tester.widget<DatePickerDialog>(find.byType(DatePickerDialog)).initialDate!;
+    tester.widget<DayPickerSheet>(find.byType(DayPickerSheet)).initialDate;
 
 void main() {
   test('adding and taking away keeps values with a comma whole', () {
@@ -75,7 +76,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(_pickerDate(tester), DateTime(1991, 3, 4));
     await tester.tap(find.text('5'));
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text('Choose'));
     await tester.pumpAndSettle();
     expect(written, '1990-02-01, 1991-03-05');
     expect(find.text('1 Feb 1990'), findsOneWidget);
@@ -102,7 +103,7 @@ void main() {
     );
     await tester.tap(find.text('edit'));
     await tester.pumpAndSettle();
-    expect(find.byType(DatePickerDialog), findsNothing);
+    expect(find.byType(DayPickerSheet), findsNothing);
     expect(find.text('1990-02-01, 1991-03-04'), findsOneWidget);
   });
 

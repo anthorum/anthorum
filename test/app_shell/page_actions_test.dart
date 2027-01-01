@@ -259,7 +259,7 @@ void main() {
         'Share with someone',
         'Help',
         ...year,
-        'Vaults',
+        'Boxes',
         'Settings',
       ]);
       final divider = find.descendant(
@@ -271,7 +271,7 @@ void main() {
         tester.getTopLeft(divider.last).dy,
         inInclusiveRange(
           tester.getTopLeft(find.widgetWithText(AppTile, 'Help')).dy,
-          tester.getTopLeft(find.widgetWithText(AppTile, 'Vaults')).dy,
+          tester.getTopLeft(find.widgetWithText(AppTile, 'Boxes')).dy,
         ),
       );
       for (final label in [
@@ -286,7 +286,7 @@ void main() {
         'Audio',
         'Maintenance',
         'Rebuild index',
-        'Relink vault',
+        'Relink box',
         'Semantic search',
         'Insert formatting',
         'Split',
@@ -325,7 +325,7 @@ void main() {
         'Family tree',
         'Flashcards',
         ...year,
-        'Vaults',
+        'Boxes',
         'Settings',
       ]);
       Navigator.of(tester.element(find.byType(AppSheet))).pop();
@@ -470,7 +470,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester.widgetList<AppTile>(find.byType(AppTile)).map((t) => t.title),
-      ['Share with someone', 'Help', 'Vaults', 'Settings'],
+      ['Share with someone', 'Help', 'Boxes', 'Settings'],
     );
     await tester.pumpWidget(const SizedBox());
   });
@@ -616,7 +616,7 @@ void main() {
   ) async {
     final oldStorage = MemoryVault();
     final newStorage = MemoryVault();
-    await newStorage.writeText('notes/b.typ', 'New vault note');
+    await newStorage.writeText('notes/b.typ', 'New box note');
     final oldVault = Vault.withStorage(oldStorage);
     final newVault = Vault.withStorage(newStorage);
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
@@ -645,7 +645,7 @@ void main() {
     await tester.pump();
     expect(await oldStorage.exists('notes/Stale page.typ'), isFalse);
     expect(controller.note, 'notes/b.typ');
-    expect(controller.source, 'New vault note');
+    expect(controller.source, 'New box note');
   });
 
   testWidgets('new page creation error is visible and retryable', (
@@ -764,7 +764,7 @@ void main() {
     // W67.B-27 added a one-line "Mark public" hint (13 dp) under the header.
     expect(tester.getSize(editor).height, greaterThanOrEqualTo(300));
     final editorRect = tester.getRect(editor);
-    await tester.tap(find.text('Contains · 0'));
+    await tester.tap(find.text('0 inside'));
     await tester.pumpAndSettle();
     expect(tester.getRect(editor), editorRect);
     await tester.pumpWidget(const SizedBox());

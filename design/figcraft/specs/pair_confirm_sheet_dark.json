@@ -49,14 +49,14 @@
         "c": [
          {
           "t": "text",
-          "v": "This device's vault Thesis (840 pages) and Family tree will become one: every page goes both ways.",
+          "v": "This device's box Thesis (840 pages) and Family tree will become one: every page goes both ways.",
           "style": "bodyMedium",
           "color": "onSurface",
           "w": "fill"
          },
          {
           "t": "text",
-          "v": "Thesis already has pages and another name. To keep them apart, cancel, make a new empty vault here and scan again from it.",
+          "v": "Thesis already has pages and another name. To keep them apart, cancel, make a new empty box here and scan again from it.",
           "style": "bodyMedium",
           "color": "error",
           "w": "fill"

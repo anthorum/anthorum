@@ -372,7 +372,7 @@ void main() {
       _check(tester, 'sync_overview_tag', brightness);
 
       // Give a vault: Thesis goes to the one family device lacking it.
-      await tester.tap(find.text('Give a vault to family'));
+      await tester.tap(find.text('Give a box to family'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Thesis').last);
       await tester.pumpAndSettle();
@@ -411,7 +411,7 @@ void main() {
       addTearDown(activity.dispose);
       await tester.pumpWidget(_dashboard(brightness, activity: activity));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Vaults · 3'));
+      await tester.tap(find.text('Boxes · 3'));
       await tester.pumpAndSettle();
       _check(tester, 'sync_overview_vaults', brightness);
 
@@ -571,7 +571,7 @@ void main() {
               for (final device in data.devices)
                 if (device.tags.contains('family')) device,
             ],
-            title: 'Give a vault to family',
+            title: 'Give a box to family',
             everyone: 'Every family device has it',
           ),
         ),

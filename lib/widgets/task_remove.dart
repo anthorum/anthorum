@@ -32,7 +32,7 @@ Future<void> removeTaskWithUndo(
   }
   if (!context.mounted) return;
   if (!ok || before == null) {
-    showSnack(context, 'Could not remove that task: the vault changed.');
+    showSnack(context, 'Could not remove that task: the box changed.');
     return;
   }
   showUndoSnack(context, 'Removed ${task.text}', () {

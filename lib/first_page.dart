@@ -78,7 +78,7 @@ String _unmarked(String source) => removeNoteProperty(source, firstPageField);
 
 /// The page menu's line for [page].
 ListAction firstPageAction(NoteRef page, void Function() onTap) => ListAction(
-  isFirstPage(page) ? 'Stop opening this vault here' : 'Open this vault here',
+  isFirstPage(page) ? 'Stop opening this box here' : 'Open this box here',
   Icons.flag_outlined,
   onTap,
 );

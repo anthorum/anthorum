@@ -69,7 +69,7 @@ class _GitHubProjectBoardState extends State<GitHubProjectBoard> {
       if (mounted && !moved) setState(() => item.status = previous);
       showError(
         messenger,
-        moved ? 'note the move in this vault' : 'move the card',
+        moved ? 'note the move in this box' : 'move the card',
         error,
         stack: stack,
       );

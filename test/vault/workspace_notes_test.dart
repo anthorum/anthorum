@@ -304,7 +304,7 @@ void main() {
     );
     addTearDown(controller.dispose);
     await controller.openVault(
-      const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
+      const VaultEntry(id: 'local', name: 'Local box', path: '/not-used'),
       storage: storage,
     );
     await waitUntil(() => controller.index != null);
@@ -337,7 +337,7 @@ void main() {
     );
     addTearDown(controller.dispose);
     await controller.openVault(
-      const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
+      const VaultEntry(id: 'local', name: 'Local box', path: '/not-used'),
       storage: storage,
     );
     await waitUntil(() => controller.index != null);
@@ -360,7 +360,7 @@ void main() {
     )..saveRetry = const Duration(milliseconds: 50);
     addTearDown(controller.dispose);
     await controller.openVault(
-      const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
+      const VaultEntry(id: 'local', name: 'Local box', path: '/not-used'),
       storage: storage,
     );
     await waitUntil(() => controller.index != null);
@@ -1043,7 +1043,7 @@ void main() {
       );
       addTearDown(controller.dispose);
       await controller.openVault(
-        const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
+        const VaultEntry(id: 'local', name: 'Local box', path: '/not-used'),
         storage: storage,
       );
       await waitUntil(() => controller.index != null);
@@ -1073,7 +1073,7 @@ void main() {
       );
       addTearDown(controller.dispose);
       await controller.openVault(
-        const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
+        const VaultEntry(id: 'local', name: 'Local box', path: '/not-used'),
         storage: MemoryVault(),
       );
       await waitUntil(() => controller.index != null);

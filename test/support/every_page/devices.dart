@@ -132,7 +132,7 @@ final Map<String, OpenPage> devicePages = {
       GiveVaultSheet(
         data: data,
         targets: data.devices,
-        title: 'Give a vault to family',
+        title: 'Give a box to family',
         everyone: 'Every family device has it',
       ),
     );

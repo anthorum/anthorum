@@ -67,7 +67,7 @@ Row for settings pages, the More drawer and other padded containers.
 |---|---|---|---|
 | `icon` | `IconData` | required | Leading icon at `kIcon`. |
 | `title` | `String` | required | |
-| `subtitle` | `String?` | null | Up to two lines. |
+| `subtitle` | `String?` | null | Up to two lines, five when the text size of the device is above 1.2. |
 | `trailing` | `Widget?` | null | Switch, chevron, menu. |
 | `onTap` | `VoidCallback?` | null | Null makes it a read-only info row. |
 | `enabled` | `bool` | true | False dims the row and ignores taps. |
@@ -95,6 +95,7 @@ Every bottom sheet opens with `showAppSheet` and returns an `AppSheet`.
 | `trailing` | `Widget?` | Action on the title row, such as Skip. |
 | `children` | `List<Widget>` | Default constructor; scrolls when tall. |
 | `AppSheet.body(child:)` | `Widget` | A child that scrolls or flexes itself. |
+| `edgeToEdge` | `bool` | Only `AppSheet.body`: the child takes the whole width and keeps its own gutters. |
 
 As in Material 3, a sheet has no X on a phone: a swipe, a tap outside, Back or a
 tap on the drag handle (48 dp, read out as "Close") closes it. On a desktop the
@@ -118,6 +119,11 @@ horizontal padding.
 
 Do not call `showModalBottomSheet` directly, and do not open a sheet without a
 title.
+
+### `DayPickerSheet` and `pickDay`
+Choosing a day opens `pickDay`, never Flutter's `showDatePicker`: a month over
+the whole width of a phone, so a day is 48 dp wide, with Cancel and Choose
+(`confirmLabel`) at the bottom. It returns the day, or null.
 
 ### `AppEmptyState`
 For a tab, page or pane with nothing to show: `icon`, `title`, `hint`, optional
@@ -475,7 +481,7 @@ Four places, so each action has one home:
 
 | Action | Where | Frame |
 |---|---|---|
-| Belongs to the whole vault | More: Incoming with the number of questions that wait, Share with someone, Help, a divider, Graph, the entries of extensions, Your year, a divider, Vaults, Settings. At most 640 wide | `main_more_sheet` |
+| Belongs to the whole vault | More: Incoming with the number of questions that wait, Share with someone, Help, a divider, Graph, the entries of extensions, Your year, a divider, Boxes, Settings. At most 640 wide | `main_more_sheet` |
 | Belongs to the open page | The page's app bar: a star for favorites, then ⋮ (`AppIcons.overflowVertical`, "Page actions") with Linked pages, Send this page as PDF and the rest, Delete page… last | `note_page_menu` |
 | Asks the person something, or tells what the app did by itself or remembers | Incoming, in one of its three parts: Asks you, Did by itself, Remembers. Never a menu entry or a settings page of its own; the Journal's dock says first, in words, how many questions wait (`TodayDock.incomingFirst`); a question says in plain words what will change and shows no page code; what is done without asking adds its rows with `didByItself` | `incoming_asks`, `incoming_did`, `incoming_remembers` |
 | Makes something new | New in the Library: New page, New person or place, New document | `library_new_menu` |
@@ -502,13 +508,14 @@ The app uses one name for each thing, on every screen and in the handbook (owner
 | Line (between two cards of a whiteboard) | Arrow, Edge, Link |
 | Group (of pages on the graph) | Cluster, Community |
 | Board for columns of tasks, Whiteboard for a drawing | Board for both |
-| Vault | Folder |
+| Box | Vault, Folder |
 
 Only shown texts follow the list. File names, keys and formats keep theirs: the
 kind is still `note`, its files are in `notes/` and a whiteboard is a
 `.board.json` file. A real folder on the disk is still a folder, and a link
 between pages is still a link. A *draft note* in a chapter and the *Note* block
-keep their names: they are not pages.
+keep their names: they are not pages. Logseq and Obsidian call theirs a vault, so
+bringing one in is still *Import vault*.
 
 `python3 tool/glossary.py --check` (CI) fails on a text in `lib/` that uses one
 of the old words. `tool/glossary.json` holds the few places where the word means

@@ -1,0 +1,121 @@
+{
+ "name": "Kanban board, no tasks · Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/entity_board.dart",
+ "slot": 983,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Garden sensors Board",
+   "leading": "arrow_back",
+   "actions": [
+    "filter_list",
+    "view_kanban_outlined"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Hint",
+   "w": "fill",
+   "pad": "s16",
+   "gap": "s8",
+   "c": [
+    {
+     "t": "text",
+     "v": "No tasks yet. Add one here, or write a task on any page that is part of Garden sensors.",
+     "style": "bodyMedium",
+     "color": "onSurface",
+     "w": "fill",
+     "maxLines": 3
+    },
+    {
+     "t": "button",
+     "v": "Add task",
+     "kind": "filled"
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Columns",
+   "gap": "s8",
+   "clip": true,
+   "pad": [
+    0,
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "col",
+     "name": "Column/Backlog",
+     "w": 260,
+     "pad": "s8",
+     "gap": "s8",
+     "c": [
+      {
+       "t": "row",
+       "h": 48,
+       "cross": "center",
+       "c": [
+        {
+         "t": "text",
+         "v": "Backlog",
+         "style": "labelLarge",
+         "color": "onSurface",
+         "w": "fill"
+        },
+        {
+         "t": "badge",
+         "v": "0",
+         "bg": "secondaryContainer",
+         "color": "onSecondaryContainer"
+        }
+       ]
+      }
+     ],
+     "bg": "surfaceContainerHigh",
+     "radius": "large"
+    },
+    {
+     "t": "col",
+     "name": "Column/Todo",
+     "w": 260,
+     "pad": "s8",
+     "gap": "s8",
+     "c": [
+      {
+       "t": "row",
+       "h": 48,
+       "cross": "center",
+       "c": [
+        {
+         "t": "text",
+         "v": "Todo",
+         "style": "labelLarge",
+         "color": "onSurface",
+         "w": "fill"
+        },
+        {
+         "t": "badge",
+         "v": "0",
+         "bg": "secondaryContainer",
+         "color": "onSecondaryContainer"
+        },
+        {
+         "t": "icon",
+         "v": "add",
+         "color": "onSurfaceVariant"
+        }
+       ]
+      }
+     ],
+     "bg": "surfaceContainerHigh",
+     "radius": "large"
+    }
+   ]
+  }
+ ]
+}

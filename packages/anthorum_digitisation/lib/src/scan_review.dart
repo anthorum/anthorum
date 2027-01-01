@@ -12,6 +12,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_scan/anthorum_scan.dart';
 
 import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'package:anthorum_ui/widgets/picture_split.dart';
@@ -797,16 +798,26 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
                 PopupMenuItem(value: 'unreadable', child: Text('Unreadable')),
               ],
             ),
-          if (!_locked)
-            IconButton(
-              tooltip: 'Mark reviewed',
-              icon: const Icon(AppIcons.accept),
-              onPressed: _loading || _saving || _error != null
-                  ? null
-                  : _markReviewed,
-            ),
         ],
       ),
+      bottomNavigationBar: _locked
+          ? null
+          : SafeArea(
+              child: Center(
+                heightFactor: 1,
+                child: Container(
+                  width: kSheetMaxWidth,
+                  padding: const EdgeInsets.all(kSpace16),
+                  child: FilledButton.icon(
+                    icon: const Icon(AppIcons.accept),
+                    label: const Text('Mark reviewed'),
+                    onPressed: _loading || _saving || _error != null
+                        ? null
+                        : _markReviewed,
+                  ),
+                ),
+              ),
+            ),
       body: SafeArea(
         child: _loading
             ? const Center(child: LoadingIndicator())

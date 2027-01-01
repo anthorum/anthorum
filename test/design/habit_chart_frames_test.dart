@@ -201,7 +201,7 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('habit-year-read')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text('Choose'));
     await tester.pumpAndSettle();
     expect(habitsIn(e.saved.last).single.days, {habitDay(DateTime.now())});
   });

@@ -17,10 +17,6 @@
     {
      "t": "iconbtn",
      "v": "block"
-    },
-    {
-     "t": "iconbtn",
-     "v": "check"
     }
    ]
   }
@@ -94,6 +90,23 @@
     {
      "t": "text",
      "v": "Check: read with low confidence"
+    }
+   ]
+  }
+ ],
+ "bottom": [
+  {
+   "t": "col",
+   "name": "Action",
+   "pad": "s16",
+   "cross": "center",
+   "c": [
+    {
+     "t": "button",
+     "v": "Mark reviewed",
+     "kind": "filled",
+     "icon": "check",
+     "w": "fill"
     }
    ]
   }

@@ -112,7 +112,7 @@ void main() {
       _page(
         onOpen: (entry) async {
           opened.add(entry.change.path);
-          return 'Open the vault Shed to see seeds.pdf.';
+          return 'Open the box Shed to see seeds.pdf.';
         },
       ),
     );
@@ -121,7 +121,7 @@ void main() {
     await tester.tap(find.text('seeds.pdf'));
     await tester.pumpAndSettle();
     expect(opened, ['files/seeds.pdf']);
-    expect(find.text('Open the vault Shed to see seeds.pdf.'), findsOneWidget);
+    expect(find.text('Open the box Shed to see seeds.pdf.'), findsOneWidget);
   });
 
   testWidgets('a history that cannot be read says so and tries again', (

@@ -188,7 +188,7 @@
         "t": "input",
         "label": "ICS URL",
         "v": "https://calendar.example.org/family.ics"
-       }, {"t": "text", "v": "Whoever has this link can read the calendar. It is kept as plain text in your vault and syncs with it; \"This device only\" keeps it here.", "style": "bodySmall", "color": "onSurfaceVariant", "w": "fill", "name": "Link note"},
+       }, {"t": "text", "v": "Whoever has this link can read the calendar. It is kept as plain text in your box and syncs with it; \"This device only\" keeps it here.", "style": "bodySmall", "color": "onSurfaceVariant", "w": "fill", "name": "Link note"},
        {
         "t": "input",
         "label": "Refresh hours",

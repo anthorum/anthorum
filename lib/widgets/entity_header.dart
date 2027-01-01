@@ -244,14 +244,14 @@ class _EntityHeaderState extends State<EntityHeader> {
         PopupMenuItem(
           key: const Key('entity-move-out'),
           value: widget.onMoveOut!,
-          child: const Text('Move to its own vault'),
+          child: const Text('Move to its own box'),
         ),
       if (widget.onPutBack != null)
         // Surface: entityOwnVault
         PopupMenuItem(
           key: const Key('entity-put-back'),
           value: widget.onPutBack!,
-          child: const Text('Put back from its own vault'),
+          child: const Text('Put back from its own box'),
         ),
       if (calendarUrl != null)
         // Surface: entityGoogleCalendar

@@ -26,7 +26,7 @@ Open More > Settings > Extensions and switch on **AI helpers**.
 
 ## What it reads or sends
 
-The text, audio or pictures of a job go to the AI service you set up. **Fill info** uses only your vault for a private page. Mark the page public to let it search the web.
+The text, audio or pictures of a job go to the AI service you set up. **Fill info** uses only your box for a private page. Mark the page public to let it search the web.
 
 ## Good to know
 

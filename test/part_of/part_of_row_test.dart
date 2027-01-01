@@ -310,7 +310,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('Contains · 1'), findsOneWidget);
+    expect(find.text('1 inside'), findsOneWidget);
     expect(find.text('Part of'), findsOneWidget);
     expect(find.text('person · 1'), findsOneWidget);
     expect(find.byType(PropertyPill), findsNothing);

@@ -225,7 +225,7 @@ void main() {
     );
     await tester.tap(find.text('Designer').last);
     await tester.pumpAndSettle();
-    expect(find.text('Edit as Typst'), findsOneWidget);
+    expect(find.text('Edit as code'), findsOneWidget);
     expect(
       tester
           .widget<TextField>(find.byKey(const Key('rich-cell-field')))
@@ -239,7 +239,7 @@ void main() {
     );
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
-    expect(find.text('Edit as Typst'), findsNothing);
+    expect(find.text('Edit as code'), findsNothing);
     expect(source.saved.last.edited[2]?[1], '#strong[Desi]gners');
     // The sheet follows the reloaded table and stays open.
     expect(find.text('Delete row'), findsOneWidget);

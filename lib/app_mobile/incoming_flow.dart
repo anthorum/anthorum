@@ -24,6 +24,7 @@ import 'package:anthorum_ui/ds/snack.dart';
 import '../incoming_day.dart';
 import '../incoming_writes.dart';
 import 'package:anthorum_core/models.dart';
+import 'package:anthorum_ui/ds/day_picker.dart';
 import '../review_queue.dart';
 import '../screenshot_events.dart';
 import '../vault.dart';
@@ -417,8 +418,8 @@ class IncomingFlow extends HomeFlow<IncomingHost> {
     }
     var targetDay = isoDay(DateTime.now());
     if (action == 'scheduled') {
-      final selected = await showDatePicker(
-        context: context,
+      final selected = await pickDay(
+        context,
         firstDate: DateTime(1900),
         lastDate: DateTime(2200),
         initialDate: DateTime.now(),

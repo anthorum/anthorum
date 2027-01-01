@@ -201,7 +201,7 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
       context,
       data: data,
       targets: targets,
-      title: 'Give a vault to $tag',
+      title: 'Give a box to $tag',
       everyone: 'Every $tag device has it',
       give: _actions.giveVault!,
     );
@@ -338,7 +338,7 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
             const SyncCard(
               icon: AppIcons.syncManaged,
               title: 'No paired devices yet',
-              detail: 'Add one with + to sync a vault without a server',
+              detail: 'Add one with + to sync a box without a server',
             ),
           ]
         : [
@@ -450,7 +450,7 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
                     onPressed: () => unawaited(_give(data, _tag!)),
                     icon: const Icon(Icons.folder_shared_outlined),
                     label: Text(
-                      'Give a vault to $_tag',
+                      'Give a box to $_tag',
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -467,7 +467,7 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
                 Expanded(
                   child: _column('Devices', devices.length, deviceCards),
                 ),
-                Expanded(child: _column('Vaults', vaults.length, vaultCards)),
+                Expanded(child: _column('Boxes', vaults.length, vaultCards)),
               ],
             )
           else ...[
@@ -481,7 +481,7 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
                 ButtonSegment(
                   value: true,
                   icon: const Icon(AppIcons.folder),
-                  label: Text('Vaults · ${vaults.length}'),
+                  label: Text('Boxes · ${vaults.length}'),
                 ),
               ],
               selected: {_showVaults},

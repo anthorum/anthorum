@@ -70,6 +70,31 @@ void main() {
     });
 
     test(
+      'the first template is listed, compiles and replaces nothing',
+      () async {
+        await write('templates/simple-report/template.json', '{');
+        final made = await addStarterTemplate(storage);
+        expect(made.folder, 'templates/simple-report-2');
+        expect((await listDocumentTemplates(storage)).single.name, made.name);
+        expect(
+          await storage.readText('templates/simple-report/template.json'),
+          '{',
+        );
+        final document = await createDocumentFromTemplate(
+          storage,
+          made,
+          name: 'Tides',
+        );
+        final result = await Process.run('typst', [
+          'compile',
+          '${dir.path}/${document.root}/${document.main}',
+          '${dir.path}/out.pdf',
+        ]);
+        expect(result.exitCode, 0, reason: '${result.stderr}');
+      },
+    );
+
+    test(
       'a new document copies the template and adds a Document entry',
       () async {
         await write(

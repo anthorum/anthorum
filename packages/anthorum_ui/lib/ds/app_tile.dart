@@ -60,7 +60,12 @@ class AppTile extends StatelessWidget {
         : Text(
             subtitle!,
             softWrap: !singleLineSubtitle,
-            maxLines: singleLineSubtitle ? 1 : 2,
+            // Two lines of large text hold only a few words.
+            maxLines: singleLineSubtitle
+                ? 1
+                : MediaQuery.textScalerOf(context).scale(10) > 12
+                ? 5
+                : 2,
             overflow: TextOverflow.ellipsis,
           );
     return ListTile(

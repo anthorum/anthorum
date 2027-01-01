@@ -39,8 +39,12 @@ void main() {
     ),
   ];
 
-  for (final brightness in Brightness.values) {
-    testWidgets('new_document_sheet ${brightness.name} frame', (tester) async {
+  for (final (frame, brightness) in [
+    for (final frame in ['new_document_sheet', 'new_document_empty'])
+      for (final brightness in Brightness.values) (frame, brightness),
+  ]) {
+    testWidgets('$frame ${brightness.name} frame', (tester) async {
+      final empty = frame == 'new_document_empty';
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -60,14 +64,17 @@ void main() {
       unawaited(
         showAppSheet<DocumentTemplate>(
           page,
-          builder: (_) => const NewDocumentSheet(templates: templates),
+          builder: (_) => NewDocumentSheet(
+            templates: empty ? const [] : templates,
+            addTemplate: () async => templates[1],
+          ),
         ).then((value) => picked = value),
       );
       await tester.pumpAndSettle();
       final spec =
           (jsonDecode(
                     File(
-                      'design/figcraft/specs/new_document_sheet_${brightness.name}.json',
+                      'design/figcraft/specs/${frame}_${brightness.name}.json',
                     ).readAsStringSync(),
                   )
                   as Map)
@@ -78,18 +85,15 @@ void main() {
         brightness: brightness,
       );
       expect(result.ok, isTrue, reason: result.toString());
+      // The button adds a template, and the list shows it.
+      if (empty) {
+        await tester.tap(find.text('Add a template'));
+        await tester.pumpAndSettle();
+        expect(find.text('No templates yet'), findsNothing);
+      }
       await tester.tap(find.text('IADE dissertation'));
       await tester.pumpAndSettle();
       expect(picked?.folder, 'templates/iade');
     });
   }
-
-  testWidgets('with no templates the sheet says where they go', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(body: const NewDocumentSheet(templates: [])),
-      ),
-    );
-    expect(find.text('No templates yet'), findsOneWidget);
-  });
 }

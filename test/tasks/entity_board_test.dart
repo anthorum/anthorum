@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum/vault.dart';
+import 'package:anthorum_ui/ds/kanban.dart';
 import 'package:anthorum_ui/github_client.dart';
 import 'package:anthorum/widgets/entity_board.dart';
 import 'package:anthorum/widgets/unified_board.dart';
@@ -486,8 +487,12 @@ void main() {
       tester,
       () => find.byKey(const Key('board-add-task')).evaluate().isNotEmpty,
     );
-    expect(find.textContaining('No tasks yet'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('board-add-task')));
+    // The hint stands above the columns, with a button that adds the task.
+    expect(
+      tester.getBottomLeft(find.textContaining('No tasks yet')).dy,
+      lessThan(tester.getTopLeft(find.byType(KanbanBoard)).dy),
+    );
+    await tester.tap(find.byKey(const Key('board-empty-add-task')));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('board-new-task-text')),
@@ -500,6 +505,7 @@ void main() {
     // The card shows before the (slow) index refresh returns.
     await tester.pump();
     expect(find.widgetWithText(Card, 'Book the table'), findsOneWidget);
+    expect(find.textContaining('No tasks yet'), findsNothing);
     expect(source, contains('= Trip\n#tylog.task('));
     expect(source, contains('text: "Book the table"'));
     await tester.runAsync(() async {

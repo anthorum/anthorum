@@ -248,7 +248,7 @@ void main() {
     await job.tap('Copy text to my pages');
     await job.expectWords('6 pages in “$tripName”');
     await job.tap('Import');
-    await job.expectWords('Contains · 6');
+    await job.expectWords('6 inside');
     // The bar's Back leads to the Library the person came from.
     await job.tap('Back');
     // On the first screen, with no search and no scrolling.
@@ -359,15 +359,17 @@ void main() {
     }
   });
 
-  _job('put a page in the trip from its Contains list', taps: 10, (job) async {
+  _job('put a page in the trip from its list of pages inside', taps: 10, (
+    job,
+  ) async {
     await job.tap(tripPage, first: true);
-    await job.tap(RegExp('^Contains'));
+    await job.tap(RegExp(r'^\d+ inside$'));
     await job.tap('Add a page');
     await job.expectWords('Filter pages');
     await job.tester.enterText(find.byType(TextField).last, 'Budg');
     await job.tap('Budget');
     await job.expectWords('“Budget” is now in “$tripPage”');
-    await job.expectWords('Contains · 4');
+    await job.expectWords('4 inside');
   });
 
   _job(
@@ -421,7 +423,7 @@ void main() {
       await job.tester.runAsync(friend.sync);
       expect(await rosaLeft(), isFalse);
       await job.tap(tripName);
-      await job.tap('About this vault');
+      await job.tap('About this box');
       // The page opens before its people and devices are read.
       await job.expectWords('People');
       // Leaving is the last row of the vault's page: a swipe up.
@@ -501,7 +503,7 @@ void main() {
         await friend.sync();
       });
       await job.tap('Days', first: true);
-      await job.expectWords('You can read this vault');
+      await job.expectWords('You can read this box');
     } finally {
       await job.tester.runAsync(friend.close);
     }
@@ -510,7 +512,7 @@ void main() {
   _job('choose what the trip opens on', taps: 9, (job) async {
     await job.tap('Days', first: true);
     await job.tap('Page actions');
-    await job.tap('Open this vault here');
+    await job.tap('Open this box here');
     await job.expectWords('$tripName now opens on “Days”');
     await job.back();
     await job.tap(tripName);

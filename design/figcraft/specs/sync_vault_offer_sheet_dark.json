@@ -51,7 +51,7 @@
           "t": "tile",
           "lead": "download_outlined",
           "title": "Accept",
-          "sub": "Adds it as a new vault in app storage and syncs it"
+          "sub": "Adds it as a new box in app storage and syncs it"
          },
          {
           "t": "tile",

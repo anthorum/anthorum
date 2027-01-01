@@ -175,11 +175,8 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
         registry
             .setCloudSynced(id, at)
             .catchError(
-              (Object error, StackTrace stack) => AppLog.instance?.record(
-                'keep the sync time',
-                error,
-                stack,
-              ),
+              (Object error, StackTrace stack) =>
+                  AppLog.instance?.record('keep the sync time', error, stack),
             ),
       );
       workspace.deviceName = P2pNode.instance.deviceName;
@@ -197,7 +194,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
           }
         } else if (vaultNeedsAndroidTreeMigration(registry.active)) {
           if (!await _migrateAndroidVault(registry.active)) {
-            _closeVault('Choose a vault folder to continue');
+            _closeVault('Choose a box folder to continue');
             return;
           }
         }
@@ -247,7 +244,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
             (!access || !await storage.exists(Vault.settingsPath))) {
           throw PlatformException(
             code: 'saf_access_lost',
-            message: 'Vault folder access must be granted again',
+            message: 'Box folder access must be granted again',
           );
         }
         await registry.checkFolder(active);
@@ -263,7 +260,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
           requiredUri: active.treeUri,
         );
         if (selected == null) {
-          _closeVault('Folder access is required to open this vault');
+          _closeVault('Folder access is required to open this box');
           return;
         }
         active = await registry.rebindTree(active, selected.selection);
@@ -475,10 +472,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
   Future<void> openVault(VaultEntry entry, {String? trigger}) async {
     if (vaultNeedsAndroidTreeMigration(entry)) {
       if (!await _migrateAndroidVault(entry)) {
-        _closeVault(
-          'Choose a vault folder to continue',
-          nextCloud: entry.cloud,
-        );
+        _closeVault('Choose a box folder to continue', nextCloud: entry.cloud);
         return;
       }
       return openVault(vaultRegistry!.active, trigger: trigger);
@@ -624,7 +618,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
     if (!await markFirstPage(pages, page, home.mutateNoteHeader)) return;
     await workspace.refreshIndex(updateStatus: false, always: true);
     if (!context.mounted) return;
-    final name = workspace.entry?.name ?? 'This vault';
+    final name = workspace.entry?.name ?? 'This box';
     showSnack(
       context,
       on
@@ -661,10 +655,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
     if (!await saveToLeave()) return;
     if (vaultNeedsAndroidTreeMigration(entry)) {
       if (!await _migrateAndroidVault(entry)) {
-        _closeVault(
-          'Choose a vault folder to continue',
-          nextCloud: entry.cloud,
-        );
+        _closeVault('Choose a box folder to continue', nextCloud: entry.cloud);
         return;
       }
       return openVault(registry.active);
@@ -694,11 +685,11 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
       final appStorage = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => SimpleDialog(
-          title: const Text('Add or create vault'),
+          title: const Text('Add or create box'),
           children: [
             SimpleDialogOption(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('New vault in app storage (fast, recommended)'),
+              child: const Text('New box in app storage (fast, recommended)'),
             ),
             SimpleDialogOption(
               onPressed: () => Navigator.pop(dialogContext, false),
@@ -733,7 +724,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
       }
     }
     final path = await FilePicker.getDirectoryPath(
-      dialogTitle: 'Choose vault folder',
+      dialogTitle: 'Choose box folder',
     );
     if (path == null) return false;
     final bool isNew;
@@ -824,21 +815,21 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
     } catch (error) {
       // Half a vault is no use: take it away, so the next tap starts anew.
       if (made == null && entry != null) await registry.delete(entry);
-      _statusFailed('Could not make the vault $name', error);
+      _statusFailed('Could not make the box $name', error);
       return;
     }
     await switchVault(entry);
   }
 
   Future<bool> _createAppLocalVault() async {
-    final name = TextEditingController(text: 'My vault');
+    final name = TextEditingController(text: 'My box');
     final confirmed = await showConfirmDialog(
       context,
-      title: 'New vault in app storage',
+      title: 'New box in app storage',
       contentBuilder: (context) => TextField(
         controller: name,
         autofocus: true,
-        decoration: const InputDecoration(labelText: 'Vault name'),
+        decoration: const InputDecoration(labelText: 'Box name'),
       ),
       confirmChanges: name,
       canConfirm: () => name.text.trim().isNotEmpty,
@@ -854,7 +845,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
       await _settleNewVault();
       return true;
     } catch (error) {
-      _statusFailed('Could not create the vault', error);
+      _statusFailed('Could not create the box', error);
       return false;
     }
   }
@@ -864,10 +855,10 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
       context,
       title: 'Move to app storage?',
       message:
-          'The vault is copied into app storage and opened from there. '
+          'The box is copied into app storage and opened from there. '
           'The original folder is left untouched as a backup. '
           'Uninstalling Anthorum deletes app storage, so keep Nextcloud sync on.'
-          '${entry.cloud == null ? '\nWarning: this vault has no Nextcloud sync configured.' : ''}',
+          '${entry.cloud == null ? '\nWarning: this box has no Nextcloud sync configured.' : ''}',
       confirmLabel: 'Copy and open',
     );
     if (!confirmed || !context.mounted) return;
@@ -882,7 +873,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
       builder: (context) => PopScope(
         canPop: false,
         child: AlertDialog(
-          title: const Text('Moving vault'),
+          title: const Text('Moving box'),
           content: ValueListenableBuilder<(int, int)>(
             valueListenable: progress,
             builder: (context, value, _) => Text(
@@ -931,7 +922,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
       await showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('The vault was not moved'),
+          title: const Text('The box was not moved'),
           content: Text(line),
           actions: [
             TextButton(
@@ -973,7 +964,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
           await adoptSelectedVault();
         } else {
           throw StateError(
-            'The previous app vault is not a valid v5 vault; its files were kept.',
+            'The previous app box is not a valid v5 box; its files were kept.',
           );
         }
       }
@@ -1035,7 +1026,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
               context,
               title: 'Empty folder selected',
               message:
-                  'This folder looks empty — is this the right vault? '
+                  'This folder looks empty — is this the right box? '
                   'You can re-pick it or use this folder anyway.',
               confirmLabel: 'Use anyway',
               cancelLabel: 'Choose another folder',
@@ -1053,11 +1044,11 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
       final message = inspectionError != null
           ? failedLine('Anthorum could not read this folder', inspectionError)
           : requiredUri != null && selection.uri != requiredUri
-          ? 'This is a different folder. Select the original vault folder.'
+          ? 'This is a different folder. Select the original box folder.'
           : inspection!.kind == VaultStorageKind.incompatibleVault
-          ? 'This folder has a malformed or unsupported Anthorum vault marker.'
+          ? 'This folder has a malformed or unsupported Anthorum box marker.'
           : allowEmpty
-          ? 'This folder contains other files. Choose an empty folder or an existing Anthorum vault.'
+          ? 'This folder contains other files. Choose an empty folder or an existing Anthorum box.'
           : 'This folder holds no Anthorum pages. Choose the folder they are in.';
       if (!await chooseAgain(message)) return null;
     }
@@ -1067,9 +1058,9 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
   Future<void> forgetVault(VaultEntry entry) async {
     final confirmed = await showConfirmDialog(
       context,
-      title: 'Take this vault off the list?',
+      title: 'Take this box off the list?',
       message:
-          'The files of ${entry.name} stay as they are on this device, and you can add the vault again later. Only its search index is deleted.',
+          'The files of ${entry.name} stay as they are on this device, and you can add the box again later. Only its search index is deleted.',
       confirmLabel: 'Take off',
     );
     if (!confirmed || !mounted) return;
@@ -1088,7 +1079,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
       }
       await registry.forget(entry);
       if (registry.entries.isEmpty) {
-        _closeVault('Forgot ${entry.name}; add a vault to continue');
+        _closeVault('Forgot ${entry.name}; add a box to continue');
         await home.dropVaultDatabase(entry);
         return;
       }
@@ -1144,7 +1135,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
           wasActive && workspace.syncWrites) {
         if (wait.elapsed >= stopSyncWithin) {
           throw StateError(
-            'A sync of this vault is still running. Try again in a moment.',
+            'A sync of this box is still running. Try again in a moment.',
           );
         }
         await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -1160,7 +1151,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
         await registry.select(await registry.add(path));
       }
       if (registry.entries.isEmpty && Platform.isAndroid) {
-        _closeVault('Choose a vault folder to continue');
+        _closeVault('Choose a box folder to continue');
         await home.dropVaultDatabase(entry);
         await open();
         return removed;
@@ -1181,7 +1172,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
                   e is! TimeoutException &&
                   e is! StateError
               ? failedLine('Delete ${entry.name} in Android Files instead', e)
-              : failedLine('Delete failed; vault kept', e),
+              : failedLine('Delete failed; box kept', e),
         );
         unawaited(home.startP2p());
         unawaited(home.syncClosedP2p());

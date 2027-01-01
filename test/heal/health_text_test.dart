@@ -52,7 +52,7 @@ void main() {
     'invalid-metadata-required-field':
         'Page header fields are wrong or missing',
     'missing-attachment': 'A linked file or image is missing',
-    'unsafe-attachment-path': 'An attachment path points outside the vault',
+    'unsafe-attachment-path': 'An attachment path points outside the box',
     'unverified-note-metadata': 'Page details not verified',
     'sync-conflict': 'Sync conflict: two versions of this page',
     'ontology': 'Ontology file problem',

@@ -93,7 +93,7 @@ Future<void> openPlatformFile(
     return;
   }
   if (localRoot == null) {
-    throw StateError('A local vault path is required to open this file');
+    throw StateError('A local box path is required to open this file');
   }
   final uri = Uri.file('${localRoot.path}/$path');
   if (!await launchUrl(uri)) {

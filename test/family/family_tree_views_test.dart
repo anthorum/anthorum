@@ -698,9 +698,11 @@ void main() {
         );
         await tester.tap(find.byKey(const Key('family-home')));
         await settle(tester);
-        // the 48 dp steppers can sit under the Filters button until scrolled to
-        await tester.ensureVisible(find.byKey(const Key('family-up')));
-        await settle(tester);
+        // both are in view without a scroll of the row (PT.10)
+        expect(
+          find.byKey(const Key('family-down')).hitTestable(),
+          findsOneWidget,
+        );
         await tester.tap(find.byKey(const Key('family-up')));
         await settle(tester);
         await tester.tap(find.text('1 generation up'));

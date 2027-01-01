@@ -62,7 +62,13 @@ const _open = DatabaseView(
 final _view = jsonEncode(_open.toJson());
 
 void main() {
-  for (final frame in ['kanban_board', 'board_filter_sheet', 'filter_editor']) {
+  for (final frame in [
+    'kanban_board',
+    'kanban_board_empty',
+    'board_filter_sheet',
+    'filter_editor',
+  ]) {
+    final empty = frame == 'kanban_board_empty';
     for (final brightness in Brightness.values) {
       testWidgets('$frame ${brightness.name}', (tester) async {
         final spec =
@@ -90,7 +96,7 @@ void main() {
         final index = VaultIndex(
           notesByPath: const {'garden.typ': entity},
           backlinksByTarget: const {},
-          tasks: _tasks,
+          tasks: empty ? const [] : _tasks,
         );
         final vault = Vault(dir);
         // The editor frame has no saved views.
@@ -120,13 +126,14 @@ void main() {
               setStatus: (_, _) async {},
               mutateNote: (_, _) async => false,
               refreshIndex: () async => index,
-              savedView: _view,
+              savedView: empty ? null : _view,
             ),
           ),
         );
         for (
           var i = 0;
-          i < 300 && find.text('Wire the hub').evaluate().isEmpty;
+          i < 300 &&
+              find.text(empty ? 'Add task' : 'Wire the hub').evaluate().isEmpty;
           i++
         ) {
           await tester.runAsync(
@@ -136,7 +143,7 @@ void main() {
         }
         await tester.pumpAndSettle();
         expect(find.byType(EntityBoard), findsOneWidget);
-        if (frame != 'kanban_board') {
+        if (!frame.startsWith('kanban_board')) {
           await tester.tap(find.byTooltip('Filter and group'));
           await tester.pumpAndSettle();
         }

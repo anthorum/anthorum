@@ -354,7 +354,7 @@ class P2pFlow extends HomeFlow<P2pHost> {
       MaterialPageRoute(
         builder: (_) => DevicesPage(
           service: service,
-          vaultName: vaultRegistry?.active.name ?? 'this vault',
+          vaultName: vaultRegistry?.active.name ?? 'this box',
           noteCount: workspace.index?.notesByPath.length,
           peerErrors: workspace.peerSyncErrors,
           code: code,
@@ -704,8 +704,8 @@ class P2pFlow extends HomeFlow<P2pHost> {
                   .where((entry) => entry.id == item.vaultId)
                   .firstOrNull;
               return vault == null
-                  ? 'The vault of $name is no longer on this device.'
-                  : 'Open the vault ${vault.name} to see $name.';
+                  ? 'The box of $name is no longer on this device.'
+                  : 'Open the box ${vault.name} to see $name.';
             }
             if (!await opened.storage.exists(path)) {
               return '$name is no longer here.';
@@ -1020,7 +1020,7 @@ class P2pFlow extends HomeFlow<P2pHost> {
     if (context.mounted) {
       showSnack(
         context,
-        '${pending.fromName} offers the vault ${pending.vaultName}. '
+        '${pending.fromName} offers the box ${pending.vaultName}. '
         'Answer in Settings > Devices.',
       );
     }

@@ -107,6 +107,9 @@ class GraphView extends StatefulWidget {
 class _GraphViewState extends State<GraphView>
     with SingleTickerProviderStateMixin {
   final _transform = TransformationController();
+
+  /// Tenths of [_dotZoom]; a new step moves the places a screen reader taps.
+  int _zoomStep = 10;
   String? _selectedPath;
   Size? _lastViewport;
   Size? _lastCanvas;
@@ -236,9 +239,17 @@ class _GraphViewState extends State<GraphView>
       (_clusters?.length ?? 0) >= 2 &&
       _transform.value.getMaxScaleOnAxis() < kLodZoomThreshold;
 
+  double get _dotZoom =>
+      graphDotZoom(widget.graph, _layout, _transform.value.getMaxScaleOnAxis());
+
   void _onTransform() {
     final collapsed = _showsZones;
-    if (collapsed != _collapsed) setState(() => _collapsed = collapsed);
+    final zoomStep = (_dotZoom * 10).ceil();
+    if (collapsed == _collapsed && zoomStep == _zoomStep) return;
+    setState(() {
+      _collapsed = collapsed;
+      _zoomStep = zoomStep;
+    });
   }
 
   @override
@@ -553,11 +564,44 @@ class _GraphViewState extends State<GraphView>
                     clusters: _zoneCommunities == null ? null : _clusters,
                     viewport: viewport,
                     transform: _transform,
+                    zoomStep: _zoomStep,
                     nodeColors: widget.nodeColors,
                   ),
                 ),
               ),
             ),
+            // The rings are not drawn while the map shows zones.
+            if (!_collapsed &&
+                displayGraph.nodes.any((n) => n.problemCount > 0))
+              Positioned(
+                top: kSpace8,
+                left: kSpace16,
+                right: kSpace16 + kMinTapTarget,
+                child: IgnorePointer(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: kMinTapTarget),
+                    child: Row(
+                      spacing: kSpace8,
+                      children: [
+                        Container(
+                          width: kIconDense,
+                          height: kIconDense,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: scheme.error, width: 2),
+                          ),
+                        ),
+                        Flexible(
+                          child: Text(
+                            'Red ring: this page has a problem',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             Positioned(
               top: 8,
               right: 8,
@@ -679,7 +723,7 @@ class _GraphViewState extends State<GraphView>
         return;
       }
     }
-    final node = hitGraphNode(widget.graph, positions, point);
+    final node = hitGraphNode(widget.graph, positions, point, zoom: _dotZoom);
     if (node != null) _setSelectedPath(node);
   }
 
@@ -719,18 +763,21 @@ class _GraphViewState extends State<GraphView>
 
 /// The node under [point]: the nearest one whose own circle (plus an 8 px
 /// touch margin) contains it, so a small note next to a hub can be tapped.
+///
+/// [zoom] is [graphDotZoom]: what is drawn larger is also hit larger.
 String? hitGraphNode(
   NoteGraph graph,
   Map<String, Offset> positions,
-  Offset point,
-) {
+  Offset point, {
+  double zoom = 1,
+}) {
   String? best;
   var bestDistance = double.infinity;
   for (final node in graph.nodes) {
     final center = positions[node.path];
     if (center == null) continue;
     final distance = (center - point).distance;
-    if (distance <= GraphPainter._radiusFor(node) + 8 &&
+    if (distance <= GraphPainter._reachOf(node, zoom) &&
         distance < bestDistance) {
       best = node.path;
       bestDistance = distance;
@@ -738,6 +785,15 @@ String? hitGraphNode(
   }
   return best;
 }
+
+/// How far a map is zoomed out, for what keeps its size on the screen: 1 when
+/// it is not, and on a list (timeline, outline), whose rows have no room to
+/// spare.
+double graphDotZoom(NoteGraph graph, GraphLayout? layout, double scale) =>
+    switch (layout ?? sniffLayout(graph)) {
+      GraphLayout.timeline || GraphLayout.tree => 1,
+      _ => scale.clamp(0.01, 1.0),
+    };
 
 /// Below this zoom scale the graph collapses each community into a single
 /// "zone + core" glyph; at or above it, individual nodes render.
@@ -758,6 +814,7 @@ class GraphPainter extends CustomPainter {
     required this.onSelect,
     required this.transform,
     required this.viewport,
+    this.zoomStep = 10,
     this.visibleEdgeKinds = const {
       GraphEdgeKind.link,
       GraphEdgeKind.citation,
@@ -815,12 +872,19 @@ class GraphPainter extends CustomPainter {
   /// current zoom to pick the LOD and to keep zone labels a constant size.
   final TransformationController transform;
 
+  /// Tenths of the zoom at the last build: a screen reader's places follow it.
+  final int zoomStep;
+
   /// Viewport size, for culling off-screen nodes when zoomed in.
   final Size viewport;
 
   /// Concept/work hubs render larger than note dots so they read as hubs.
   static double _radiusFor(GraphNode node) =>
       node.kind == GraphNodeKind.note ? 12.0 : nodeRadius;
+
+  /// How far from its middle a dot can be tapped.
+  static double _reachOf(GraphNode node, double zoom) =>
+      (_radiusFor(node) + 8) / zoom;
 
   Color _colorForSlot(int slot, int total) =>
       colorForSlot(slot, total, colorScheme);
@@ -1012,6 +1076,7 @@ class GraphPainter extends CustomPainter {
       }
     }
 
+    final zoom = graphDotZoom(graph, layout, scale);
     final neighbors = <String>{};
     for (final edge in graph.edges) {
       if (!visibleEdgeKinds.contains(edge.kind)) continue;
@@ -1027,7 +1092,7 @@ class GraphPainter extends CustomPainter {
       final related = selected || neighbors.contains(node.path);
       final isEntity = node.kind != GraphNodeKind.note;
       final isProposed = node.noteKind == 'proposed';
-      final radius = _radiusFor(node);
+      final radius = _radiusFor(node) / zoom;
       final baseColor =
           nodeColors[node.path] ??
           lensColor(node, lens, colorScheme, communities: communities) ??
@@ -1053,7 +1118,7 @@ class GraphPainter extends CustomPainter {
               : (isEntity ? colorScheme.tertiary : colorScheme.outline),
         )
         ..style = PaintingStyle.stroke
-        ..strokeWidth = selected ? 3 : 1;
+        ..strokeWidth = (selected ? 3 : 1) / zoom;
       if (isProposed) {
         final circle = Path()
           ..addOval(Rect.fromCircle(center: center, radius: radius));
@@ -1072,11 +1137,11 @@ class GraphPainter extends CustomPainter {
       if (node.problemCount > 0) {
         canvas.drawCircle(
           center,
-          radius + 3,
+          radius + 3 / zoom,
           Paint()
             ..color = colorScheme.error
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 2,
+            ..strokeWidth = 2 / zoom,
         );
       }
 
@@ -1090,6 +1155,7 @@ class GraphPainter extends CustomPainter {
         text: TextSpan(
           text: title,
           style: labelStyle.copyWith(
+            fontSize: labelStyle.fontSize! / zoom,
             color: faded(
               isProposed ? colorScheme.onSurfaceVariant : colorScheme.onSurface,
             ),
@@ -1104,7 +1170,7 @@ class GraphPainter extends CustomPainter {
                   color: colorScheme.onSurface.withValues(
                     alpha: kGraphCountAlpha * dim,
                   ),
-                  fontSize: labelStyle.fontSize! * kGraphCountScale,
+                  fontSize: labelStyle.fontSize! * kGraphCountScale / zoom,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -1135,7 +1201,7 @@ class GraphPainter extends CustomPainter {
             text: days.join(' · '),
             style: labelStyle.copyWith(
               color: colorScheme.onSurface.withValues(alpha: 0.6 * dim),
-              fontSize: labelStyle.fontSize! * kGraphCountScale,
+              fontSize: labelStyle.fontSize! * kGraphCountScale / zoom,
             ),
           ),
           textDirection: TextDirection.ltr,
@@ -1162,8 +1228,8 @@ class GraphPainter extends CustomPainter {
         );
         continue;
       }
-      textPainter.layout(maxWidth: 96);
-      final offset = center + Offset(-textPainter.width / 2, radius + 4);
+      textPainter.layout(maxWidth: 96 / zoom);
+      final offset = center + Offset(-textPainter.width / 2, radius + 4 / zoom);
       final rect = offset & Size(textPainter.width, textPainter.height);
       if (!labelRects.any(rect.overlaps)) {
         labelRects.add(rect);
@@ -1180,7 +1246,7 @@ class GraphPainter extends CustomPainter {
             CustomPainterSemantics(
               rect: Rect.fromCircle(
                 center: center,
-                radius: _radiusFor(node) + 8,
+                radius: _reachOf(node, zoomStep / 10),
               ),
               properties: SemanticsProperties(
                 label: node.problemCount > 0
@@ -1216,7 +1282,8 @@ class GraphPainter extends CustomPainter {
   bool shouldRebuildSemantics(covariant GraphPainter oldDelegate) =>
       graph != oldDelegate.graph ||
       positions != oldDelegate.positions ||
-      selectedPath != oldDelegate.selectedPath;
+      selectedPath != oldDelegate.selectedPath ||
+      zoomStep != oldDelegate.zoomStep;
 }
 
 /// Edge stroke color for [kind] on [brightness]. Public (rather than the

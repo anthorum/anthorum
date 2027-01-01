@@ -272,7 +272,7 @@
          },
          {
           "t": "text",
-          "v": "Something to do, with a box to tick",
+          "v": "Something to do that you can tick off",
           "style": "bodySmall",
           "color": "onSurfaceVariant",
           "w": "fill"

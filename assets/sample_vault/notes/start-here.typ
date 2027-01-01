@@ -28,9 +28,9 @@ Anthorum keeps your days, notes and tasks in one place. Each lesson shows one pa
 - *Journal*: today's page on top, older days below.
 - *Library*: everything you keep, as lists: notes, screenshots, tasks, calendar, audio and boards.
 - *Search*: finds words in all of it.
-- *More*: the graph, your vaults and the settings.
+- *More*: the graph, your boxes and the settings.
 
-A vault is a folder with notes, and this tutorial is a vault of its own. To go back to your notes, open More, then Vaults, and tap yours.
+A box is a folder with notes, and this tutorial is a box of its own. To go back to your notes, open More, then Boxes, and tap yours.
 
 == Try it
 

@@ -50,7 +50,7 @@ void main() {
       await tester.tap(find.text(name));
       await tester.pumpAndSettle();
       expect(calls, [want], reason: name);
-      expect(find.text('Vaults'), findsNothing, reason: 'sheet closes');
+      expect(find.text('Boxes'), findsNothing, reason: 'sheet closes');
     }
   });
 

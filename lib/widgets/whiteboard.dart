@@ -1345,7 +1345,7 @@ class _WhiteboardState extends State<Whiteboard>
           context,
           card.type == 'asset'
               ? 'A picture has no page to open.'
-              : 'The page of this card is not in this vault.',
+              : 'The page of this card is not in this box.',
         );
       }
     }

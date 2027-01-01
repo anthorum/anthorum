@@ -24,7 +24,8 @@
       "graph_timeline_window",
       "graph_local_depth",
       "graph_scope",
-      "graph_views_menu"
+      "graph_views_menu",
+      "graph_problem_ring"
     ],
     "BlockPaletteSheet": [
       "w67_block_palette"
@@ -76,7 +77,8 @@
       "duplicates"
     ],
     "EntityBoard": [
-      "kanban_board"
+      "kanban_board",
+      "kanban_board_empty"
     ],
     "EntityRelationships": [
       "main_entity_page",
@@ -172,7 +174,8 @@
       "scan_new_collection"
     ],
     "NewDocumentSheet": [
-      "new_document_sheet"
+      "new_document_sheet",
+      "new_document_empty"
     ],
     "NewThingDialog": [
       "library_new_thing_dialog"
@@ -404,6 +407,9 @@
       "BookChaptersSheet": [
         "book_chapters_sheet"
       ],
+      "DayPickerSheet": [
+        "day_picker"
+      ],
       "_decide": [
         "incoming_day_choice"
       ],
@@ -450,7 +456,7 @@
       "_secondary": "the Details button of AppEmptyState, shows the error text",
       "_unlockFolderSecrets: unlockAnthorumDialog()": "shows AnthorumPasswordDialog, which is under \"framed\"",
       "askYesOrNo: dialog()": "the shared question before a removal; its frames are the *_delete_dialog and *_remove_dialog ones",
-      "moveVaultToAppStorage: Moving vault": "progress only: it closes by itself when the work ends",
+      "moveVaultToAppStorage: Moving box": "progress only: it closes by itself when the work ends",
       "showAppSheet": "the design system's way to open any sheet",
       "showErrorDetails: Details": "the Details button of an error message, shows the error text",
       "showKindIconPicker: Kind icon": "the dialog around KindIconPicker, which is under \"unframed\""
@@ -520,11 +526,11 @@
       "chooseNoteText: Which text?": "lib/widgets/text_note_widgets.dart",
       "createEntity: New person or place": "lib/app_mobile/magic_flow.dart",
       "insertAudio: Audio": "lib/app_mobile/audio_flow.dart",
-      "moveVaultToAppStorage: The vault was not moved": "lib/app_mobile/vault_lifecycle.dart",
+      "moveVaultToAppStorage: The box was not moved": "lib/app_mobile/vault_lifecycle.dart",
       "newProjectBoard: Choose a GitHub project": "lib/widgets/boards_tab.dart",
       "openAttachment: Choose the page for this PDF": "lib/app_mobile/attachment_flow.dart",
       "openAttachment: Make a page for this PDF?": "lib/app_mobile/attachment_flow.dart",
-      "pickVault: Add or create vault": "lib/app_mobile/vault_lifecycle.dart",
+      "pickVault: Add or create box": "lib/app_mobile/vault_lifecycle.dart",
       "prompt": "lib/widgets/whiteboard.dart",
       "runMagic: Highlight": "lib/app_mobile/magic_flow.dart",
       "showBotItems": "lib/widgets/settings/bot_items_dialog.dart",

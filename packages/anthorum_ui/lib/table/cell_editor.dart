@@ -59,7 +59,7 @@ class _RichCellDialogState extends State<_RichCellDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Edit as Typst'),
+    title: const Text('Edit as code'),
     content: TextField(
       key: const Key('rich-cell-field'),
       controller: _controller,
@@ -72,8 +72,8 @@ class _RichCellDialogState extends State<_RichCellDialog> {
       ),
       decoration: InputDecoration(
         border: kFieldBorder,
-        labelText: 'Typst source',
-        helperText: 'Typst text, saved exactly as typed.',
+        labelText: 'Code of this cell',
+        helperText: 'Saved exactly as you type it.',
         errorText: _reason,
         errorMaxLines: 3,
       ),

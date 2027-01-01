@@ -480,7 +480,7 @@ void main() {
     expect(controller.rows, [1]);
     await tapShown(tester, filterValue);
     await _tap(tester, '4');
-    await _tap(tester, 'OK');
+    await _tap(tester, 'Choose');
     expect(
       controller.view.filter!.toJson(),
       const FilterCondition('Due', FilterOp.after, '2026-12-04').toJson(),

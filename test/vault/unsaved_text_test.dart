@@ -21,7 +21,7 @@ void main() {
     store
       ..keep('home', page('notes/a.typ', 'first'))
       ..keep('home', page('notes/a.typ', 'typed later'))
-      ..keep('work', page('notes/a.typ', 'other vault'));
+      ..keep('work', page('notes/a.typ', 'other box'));
     final left = await store.left('home');
     expect(left, hasLength(1));
     expect(left.single.$2.path, 'notes/a.typ');

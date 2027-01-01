@@ -314,7 +314,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.textContaining('Vaults ·'));
+    await tester.tap(find.textContaining('Boxes ·'));
     await tester.pumpAndSettle();
     await _tap(tester, 'Shed');
 

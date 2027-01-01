@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/table.dart';
+import 'package:anthorum_ui/ds/day_picker.dart';
 
 import '../ds/app_icons.dart';
 import '../ds/constants.dart';
@@ -415,8 +416,8 @@ class _FilterEditorState extends State<_FilterEditor> {
     final first = DateTime(1900), last = DateTime(2200);
     final value = _value;
     final current = value is String ? parseTableDate(value) : null;
-    final date = await showDatePicker(
-      context: context,
+    final date = await pickDay(
+      context,
       initialDate:
           current == null || current.isBefore(first) || current.isAfter(last)
           ? DateTime.now()
@@ -636,20 +637,15 @@ class _FilterEditorState extends State<_FilterEditor> {
               ),
             ],
           ),
-          Row(
-            spacing: kSpace8,
-            children: [
-              Expanded(child: _valueField()),
-              TextButton(
-                key: const Key('filter-done'),
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(0, kMinTapTarget),
-                  visualDensity: VisualDensity.standard,
-                ),
-                onPressed: widget.onDone,
-                child: const Text('Done'),
-              ),
-            ],
+          _valueField(),
+          FilledButton.tonal(
+            key: const Key('filter-done'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, kMinTapTarget),
+              visualDensity: VisualDensity.standard,
+            ),
+            onPressed: widget.onDone,
+            child: const Text('Use this filter'),
           ),
         ],
       ),

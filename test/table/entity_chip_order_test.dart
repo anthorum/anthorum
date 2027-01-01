@@ -46,7 +46,9 @@ void main() {
     title: 'Ana',
     kind: 'person',
     outgoingLinks: [],
-    properties: {'organization': ['[[acme|Acme]]']},
+    properties: {
+      'organization': ['[[acme|Acme]]'],
+    },
   );
   const bo = NoteRef(
     id: 'bo',
@@ -65,7 +67,9 @@ void main() {
     title: 'Cy',
     kind: 'person',
     outgoingLinks: [],
-    properties: {'organization': ['[[Acme]]']},
+    properties: {
+      'organization': ['[[Acme]]'],
+    },
   );
   const di = NoteRef(
     id: 'di',
@@ -81,7 +85,9 @@ void main() {
     title: 'Paper',
     kind: 'paper',
     outgoingLinks: [],
-    properties: {'organization': ['[[acme|Acme]]']},
+    properties: {
+      'organization': ['[[acme|Acme]]'],
+    },
   );
   const launch = NoteRef(
     id: 'launch',
@@ -89,7 +95,9 @@ void main() {
     title: 'Launch',
     kind: 'event',
     outgoingLinks: [],
-    properties: {'organization': ['[[acme|Acme]]']},
+    properties: {
+      'organization': ['[[acme|Acme]]'],
+    },
   );
   const noLinks = NoteRef(
     id: 'unlinked',
@@ -114,7 +122,14 @@ void main() {
         note.path: note,
     },
     backlinksByTarget: {
-      acme.path: [ana.path, bo.path, cy.path, di.path, paperNote.path, launch.path],
+      acme.path: [
+        ana.path,
+        bo.path,
+        cy.path,
+        di.path,
+        paperNote.path,
+        launch.path,
+      ],
       beta.path: [bo.path],
     },
   );
@@ -147,7 +162,7 @@ void main() {
     await tester.pumpWidget(page(acme));
 
     expect(chipLabels(tester), [
-      'Contains · 0',
+      '0 inside',
       'People (Organization) · 3',
       'People (Employer) · 1',
       'People (Mentor) · 1',
@@ -162,7 +177,7 @@ void main() {
   ) async {
     await tester.pumpWidget(page(beta));
 
-    expect(chipLabels(tester), ['Contains · 0', 'People · 1']);
+    expect(chipLabels(tester), ['0 inside', 'People · 1']);
   });
 
   testWidgets('shows the child count in Contains', (tester) async {
@@ -199,6 +214,6 @@ void main() {
     );
     await tester.pumpWidget(page(parent, index: childrenIndex));
 
-    expect(find.text('Contains · 2'), findsOneWidget);
+    expect(find.text('2 inside'), findsOneWidget);
   });
 }

@@ -63,7 +63,7 @@ flows:
   - id: GRAPH-SCOPE
     verb: scope
     why: "the map has to say which part of the vault it covers"
-    expect: "Whole vault"
+    expect: "Whole box"
     on: [graph_scope]
   - id: GRAPH-SCOPE-PROJECT
     verb: scope

@@ -96,6 +96,58 @@ Future<List<DocumentTemplate>> listDocumentTemplates(
   return result;
 }
 
+/// The main file of the template that [addStarterTemplate] writes.
+const starterTemplateMain = '''
+#set document(title: "Title of the document")
+#set page(numbering: "1")
+#set par(justify: true)
+#set heading(numbering: "1.1")
+
+#align(center)[
+  #text(20pt, weight: "bold")[Title of the document]
+
+  Your name
+]
+
+#outline()
+
+= Introduction
+
+What this document is about.
+
+= Main part
+
+Your work, in as many headings as it needs.
+
+= Conclusion
+
+What you found.
+''';
+
+/// Writes a first template, "Simple report", into a folder of its own under
+/// [templatesDir]. What is there stays as it is.
+Future<DocumentTemplate> addStarterTemplate(VaultStorage storage) =>
+    inWriteTurn(storage, templatesDir, () async {
+      var folder = '$templatesDir/simple-report';
+      for (var n = 2; await storage.exists(folder); n++) {
+        folder = '$templatesDir/simple-report-$n';
+      }
+      await storage.createDirectory(templatesDir);
+      await storage.createDirectory(folder);
+      // The list reads template.json: it comes last, when the rest is there.
+      await storage.writeText('$folder/main.typ', starterTemplateMain);
+      const json = {
+        'name': 'Simple report',
+        'main': 'main.typ',
+        'description': 'Title, contents and three parts',
+      };
+      await storage.writeText(
+        '$folder/template.json',
+        '${const JsonEncoder.withIndent('  ').convert(json)}\n',
+      );
+      return DocumentTemplate.fromJson(folder, json)!;
+    });
+
 /// Files of [folder] (recursive), as paths relative to it.
 Future<List<String>> _filesUnder(VaultStorage storage, String folder) async {
   final out = <String>[];

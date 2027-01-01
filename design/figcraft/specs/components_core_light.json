@@ -104,7 +104,7 @@
     {
      "t": "tile",
      "lead": "sync",
-     "title": "This vault",
+     "title": "This box",
      "sub": "Last run 2 minutes ago",
      "trail": [
       "chevron_right"
@@ -113,7 +113,7 @@
     {
      "t": "tile",
      "lead": "folder_open",
-     "title": "Vault folder",
+     "title": "Box folder",
      "sub": "Read-only",
      "enabled": false
     },

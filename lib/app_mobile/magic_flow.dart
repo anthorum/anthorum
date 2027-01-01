@@ -26,6 +26,7 @@ import '../scanner.dart';
 import '../table/create_table.dart';
 import '../table/csv_row_counts.dart';
 import 'package:anthorum_ui/table/record_peek.dart' show PickRelation;
+import 'package:anthorum_ui/ds/day_picker.dart';
 import '../table/table_entry.dart';
 import '../table/to_table_sheet.dart';
 import '../table/typed_property.dart';
@@ -910,8 +911,8 @@ class MagicFlow extends HomeFlow<MagicHost> {
         final parsed = _parseMagicDate(selected);
         final date =
             parsed ??
-            await showDatePicker(
-              context: context,
+            await pickDay(
+              context,
               firstDate: DateTime(1900),
               lastDate: DateTime(2200),
               initialDate: DateTime.now(),

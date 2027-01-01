@@ -55,7 +55,7 @@ class _SyncStoragePageState extends State<SyncStoragePage> {
         // Surface: moreVaults
         AppTile(
           icon: AppIcons.folder,
-          title: 'Vaults',
+          title: 'Boxes',
           subtitle: 'Devices, people and backup of each',
           onTap: settings.onManageVaults,
         ),

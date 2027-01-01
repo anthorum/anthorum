@@ -686,6 +686,7 @@
     "c": [
      {
       "t": "sheet",
+      "title": "Edit task",
       "gap": "s16",
       "c": [
        {

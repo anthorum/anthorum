@@ -410,7 +410,7 @@ class LearnedError extends StatelessWidget {
   Widget build(BuildContext context) => SliverToBoxAdapter(
     child: AppEmptyState.error(
       title: 'Could not read what was learned',
-      hint: 'Check that the vault folder can be read, then try again.',
+      hint: 'Check that the box folder can be read, then try again.',
       details: '${learned.error}',
       primaryAction: FilledButton(
         onPressed: () => unawaited(learned.load()),

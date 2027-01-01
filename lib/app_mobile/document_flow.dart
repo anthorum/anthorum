@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:anthorum_core/anthorum_core.dart'
     show
+        addStarterTemplate,
         createDocumentFromTemplate,
         daysToDeadline,
         documentChapters,
@@ -255,7 +256,10 @@ class DocumentFlow extends HomeFlow<DocumentHost> {
     if (!context.mounted) return;
     final template = await showAppSheet<DocumentTemplate>(
       context,
-      builder: (_) => NewDocumentSheet(templates: templates),
+      builder: (_) => NewDocumentSheet(
+        templates: templates,
+        addTemplate: () => addStarterTemplate(v.storage),
+      ),
     );
     if (template == null || !context.mounted) return;
     final name = (await home.askText(

@@ -1,19 +1,19 @@
 # Feature map drafted by Qwen 4 (local model) from human logic; format and
 # rules: devices.yaml. known_gaps is filled mechanically from the light frames.
 id: vaults
-title: "Vaults: create, open, rename, remove"
+title: "Boxes: create, open, rename, remove"
 thing: "a vault"
 why: "one place for my notes that I can find again, back up and share"
 flows:
   - id: VAULT-ADD
     verb: add
     why: "making a new vault is the first thing a person does after choosing where it lives"
-    expect: "New vault"
+    expect: "New box"
     on: [vaults_sheet]
   - id: VAULT-ADD-GROUP
     verb: add
-    why: "classmates need one space they all edit, not five separate vaults each"
-    expect: "New shared vault"
+    why: "classmates need one space they all edit, not five separate boxes each"
+    expect: "New shared box"
     on: [vaults_sheet]
   - id: VAULT-ADD-SHARED
     verb: add
@@ -63,7 +63,7 @@ flows:
   - id: VAULT-VIEW-LIST
     verb: view
     why: "you have to see every vault you own before opening one of them"
-    expect: "Vaults"
+    expect: "Boxes"
     on: [vaults_sheet]
   - id: VAULT-VIEW-DETAIL
     verb: view
@@ -92,7 +92,7 @@ flows:
     on: [start_existing_sheet]
   - id: VAULT-SWITCH
     verb: act
-    why: "two vaults exist and moving between them must not mean going back to settings"
+    why: "two boxes exist and moving between them must not mean going back to settings"
     expect: "Open"
     on: [vault_page_shared]
   - id: VAULT-RENAME
@@ -117,8 +117,8 @@ flows:
     on: [delete_vault_dialog]
   - id: VAULT-EMPTY
     verb: empty
-    why: "a fresh install has no vaults and must say so instead of showing a blank list"
-    expect: "No vaults yet"
+    why: "a fresh install has no boxes and must say so instead of showing a blank list"
+    expect: "No boxes yet"
     on: [vaults_sheet]
   - id: VAULT-ERROR
     verb: error

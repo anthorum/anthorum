@@ -74,8 +74,8 @@ String? errorCause(Object error) {
   }
   return switch (error) {
     OtherVaultOpen() =>
-      'The recording is kept and belongs to the other vault. '
-          'Open that vault, then try again.',
+      'The recording is kept and belongs to the other box. '
+          'Open that box, then try again.',
     // Their texts are written for the person.
     ReadsOnlyVault() ||
     SetUpByHand() ||
