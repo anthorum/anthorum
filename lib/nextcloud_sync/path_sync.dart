@@ -368,7 +368,8 @@ extension _PathSync on NextcloudSync {
     // In a shared vault only editors change files for the others. The file here
     // and the reader's own stay as they are; the group's list goes both ways.
     if (path != groupSpacePath &&
-        (_mineOnlyReads && localChanged || _theirsOnlyReads && remoteChanged) &&
+        (_mineOnlyReads(path) && localChanged ||
+            _theirsOnlyReads(path) && remoteChanged) &&
         !(localExists && remoteExists && remoteFile.sha256 == localHash)) {
       return _PathResult(
         decision: SyncDecision(
@@ -383,7 +384,7 @@ extension _PathSync on NextcloudSync {
         skipped: 1,
       );
     }
-    if (path == groupSpacePath && _theirsOnlyReads) {
+    if (path == groupSpacePath && _theirsOnlyReads(path)) {
       return _syncReadersPeople(
         vault,
         remoteFile: remoteFile,

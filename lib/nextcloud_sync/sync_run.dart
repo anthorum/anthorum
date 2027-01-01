@@ -263,6 +263,7 @@ class _SyncRun {
     cursors = keepCursors ? loadedState.cursors : <String, SyncCursor>{};
     if (sync.config.isPeer) {
       sync._groupSide = await groupSideOf(vault.storage, sync.config.peerId!);
+      sync._commenters = await commentersOf(vault.storage, sync.config.peerId!);
       // Versions up to 0.51.0 sent these too: no longer listed is not deleted.
       final kept = {
         for (final MapEntry(:key, :value) in cursors!.entries)
@@ -335,7 +336,7 @@ class _SyncRun {
   var answered = false;
 
   Future<void> pushOne(String path) async {
-    if (sync._mineOnlyReads && path != groupSpacePath) return;
+    if (sync._mineOnlyReads(path) && path != groupSpacePath) return;
     final previous = syncState[nfcPath(path)];
     if (previous != null && previous.remoteEtag == null) return;
     // The receipt certifies the bytes as of the read, not the PUT's end:

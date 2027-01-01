@@ -168,11 +168,13 @@ extension _BigSync on _SyncRun {
   bool? _deletedFrom(String path, SyncCursor cursor) {
     final here = localEntries[path], there = remote[path];
     if (here == null && there != null) {
-      return !sync._mineOnlyReads && _sameThere(cursor, there) ? false : null;
+      return !sync._mineOnlyReads(path) && _sameThere(cursor, there)
+          ? false
+          : null;
     }
     if (here != null && there == null) {
       return allowLocalDeletes &&
-              !sync._theirsOnlyReads &&
+              !sync._theirsOnlyReads(path) &&
               cursor.remoteConfirmed &&
               cursor.remoteEtag != null &&
               !sync._tooLarge(here.size)
@@ -196,7 +198,9 @@ extension _BigSync on _SyncRun {
       final here = localEntries[path], there = remote[path];
       if (here == null || there == null || !_persons(path)) continue;
       if (!_sameThere(cursor, there)) {
-        if (sync._theirsOnlyReads || sync._tooLarge(there.length)) continue;
+        if (sync._theirsOnlyReads(path) || sync._tooLarge(there.length)) {
+          continue;
+        }
         items.add(
           SyncReviewItem(
             path: path,
@@ -205,7 +209,7 @@ extension _BigSync on _SyncRun {
             version: NextcloudSync._normEtag(there.etag) ?? '',
           ),
         );
-      } else if (!sync._mineOnlyReads &&
+      } else if (!sync._mineOnlyReads(path) &&
           !sync._tooLarge(here.size) &&
           (here.size != cursor.localSize ||
               here.modified?.millisecondsSinceEpoch != cursor.localMillis)) {
@@ -365,14 +369,16 @@ extension _BigSync on _SyncRun {
       deleted: deleted,
       added: [
         for (final (paths, here) in [(newHere, false), (newThere, true)])
-          if (here ? !sync._theirsOnlyReads : !sync._mineOnlyReads)
-            for (final path in paths)
-              if (!taken.contains(path))
-                SyncReviewItem(
-                  path: path,
-                  action: SyncReviewAction.add,
-                  here: here,
-                ),
+          for (final path in paths)
+            if (!taken.contains(path) &&
+                !(here
+                    ? sync._theirsOnlyReads(path)
+                    : sync._mineOnlyReads(path)))
+              SyncReviewItem(
+                path: path,
+                action: SyncReviewAction.add,
+                here: here,
+              ),
       ],
     );
   }

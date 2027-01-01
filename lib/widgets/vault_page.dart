@@ -143,7 +143,7 @@ class VaultPage extends StatelessWidget {
       for (final peer in facts.entry.peers) groupDeviceId(peer.nodeId),
     };
     // Someone gets the changes as a file: no device of theirs is connected.
-    // Comments never go over a direct sync: they always go as a file.
+    // A commenter can always send theirs as a file too.
     final byFile =
         _comments ||
         facts.others.any(

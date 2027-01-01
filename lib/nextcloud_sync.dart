@@ -10,8 +10,10 @@ import 'dart:typed_data';
 import 'package:anthorum_core/anthorum_core.dart'
     show
         GroupSide,
+        commentersOf,
         groupSideOf,
         groupSpacePath,
+        isCommentPath,
         loadProgramTexts,
         mergeGroupRecords,
         programWritesDir,
@@ -455,10 +457,24 @@ class NextcloudSync {
 
   /// Who of a shared vault's two devices only reads, for this run.
   GroupSide _groupSide = GroupSide.both;
-  bool get _mineOnlyReads =>
-      _groupSide == GroupSide.mineReads || _groupSide == GroupSide.neither;
-  bool get _theirsOnlyReads =>
-      _groupSide == GroupSide.theirsReads || _groupSide == GroupSide.neither;
+
+  /// Which of the two also comments: their comment notes do count.
+  ({String? mine, String? theirs}) _commenters = (mine: null, theirs: null);
+
+  /// Whether what this device changed at [path] stays here.
+  bool _mineOnlyReads(String path) =>
+      (_groupSide == GroupSide.mineReads || _groupSide == GroupSide.neither) &&
+      !_isCommentOf(_commenters.mine, path);
+
+  /// Whether what the other device changed at [path] stays there.
+  bool _theirsOnlyReads(String path) =>
+      (_groupSide == GroupSide.theirsReads ||
+          _groupSide == GroupSide.neither) &&
+      !_isCommentOf(_commenters.theirs, path);
+
+  static bool _isCommentOf(String? member, String path) =>
+      member != null && isCommentPath(member, path);
+
   var _listedFolders = 0;
   var _listedEntries = 0;
   // Where PROPFIND time goes (connect, server wait, body, parse), summed per
