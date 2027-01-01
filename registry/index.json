@@ -10,7 +10,7 @@
       "author": "Anthorum",
       "summary": "Family tree views on people",
       "adds": ["Family tree on a person's page", "Print the tree on one page", "Share the family tree"],
-      "permissions": ["Reads people in this vault"]
+      "permissions": ["Reads people in this box"]
     },
     {
       "id": "research",
@@ -20,7 +20,7 @@
       "author": "Anthorum",
       "summary": "Papers, citations, articles, PDF builds",
       "adds": ["Articles tab in Library", "Document and Build PDF in the page menu", "Continue reading and the Idea hub on the Journal"],
-      "permissions": ["Reads and writes notes in this vault"]
+      "permissions": ["Reads and writes notes in this box"]
     },
     {
       "id": "flashcards",
@@ -30,7 +30,7 @@
       "author": "Anthorum",
       "summary": "Learn words and facts, spaced over days",
       "adds": ["Flashcards in More: today's cards from pages with the tag flashcards"],
-      "permissions": ["Reads pages with the tag flashcards", "Writes your answers into this vault"]
+      "permissions": ["Reads pages with the tag flashcards", "Writes your answers into this box"]
     },
     {
       "id": "web",
@@ -50,7 +50,7 @@
       "author": "Anthorum",
       "summary": "Turn e-books and PDFs into pages",
       "adds": ["Import book or PDF in Library > New: EPUB, FB2, MOBI, AZW3 and PDF", "A page per chapter, listed on the book's page", "Convert in the PDF reader; the PDF stays as it is"],
-      "permissions": ["Reads the file you choose", "Writes notes and pictures in this vault"]
+      "permissions": ["Reads the file you choose", "Writes notes and pictures in this box"]
     },
     {
       "id": "highlights",
@@ -60,7 +60,7 @@
       "author": "Anthorum",
       "summary": "Marked passages from Kindle and others",
       "adds": ["Import highlights on this extension's page in Settings", "A page per book in Notes, with its passages and your notes"],
-      "permissions": ["Reads the file you choose", "Writes notes in this vault"]
+      "permissions": ["Reads the file you choose", "Writes notes in this box"]
     },
     {
       "id": "ai",
@@ -90,7 +90,7 @@
       "author": "Anthorum",
       "summary": "Scan paper into collections",
       "adds": ["Digitisation in More", "Scan screen with the camera"],
-      "permissions": ["Uses the camera", "Writes photos into this vault"]
+      "permissions": ["Uses the camera", "Writes photos into this box"]
     },
     {
       "id": "news",
@@ -100,7 +100,7 @@
       "author": "Anthorum",
       "summary": "Decide a news bot's drafts and channels",
       "adds": ["News desk and Channels in More"],
-      "permissions": ["Writes decisions for a news bot's vault"]
+      "permissions": ["Writes decisions for a news bot's box"]
     },
     {
       "id": "dev",
