@@ -87,10 +87,12 @@ List<QuickFilter> quickFilters(TableData data, DateTime now) {
 
 /// A chip per value in use of each of [fields]: in the order of the column's
 /// options, or the [most] commonest first when the order means nothing.
+/// The values [keep] names by field are always among them.
 List<QuickFilter> valueFilters(
   TableData data,
   List<String> fields, {
   int most = 6,
+  Map<String, Set<String>> keep = const {},
 }) {
   final filters = <QuickFilter>[];
   for (final field in fields) {
@@ -109,7 +111,11 @@ List<QuickFilter> valueFilters(
                 final byCount = counts[b]!.compareTo(counts[a]!);
                 return byCount == 0 ? a.compareTo(b) : byCount;
               }))
-              .take(most);
+              .indexed
+              .where(
+                (e) => e.$1 < most || (keep[field]?.contains(e.$2) ?? false),
+              )
+              .map((e) => e.$2);
     filters.addAll([
       for (final value in values)
         QuickFilter.value(field, value, counts[value]!),

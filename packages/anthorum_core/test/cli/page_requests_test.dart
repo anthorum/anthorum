@@ -175,6 +175,16 @@ void main() {
       false,
       true,
     ]);
+    // Also with the flag first.
+    await left('4', (ok: false, message: 'No room', path: null), hour);
+    final flag = await cli.call([
+      'rename-page',
+      '--later',
+      vault.path,
+      'id-a',
+      'New',
+    ], environment: soon);
+    expect('${flag.stderr}', contains('An earlier request: No room'));
   });
 
   test('a page that is not one page writes nothing', () async {

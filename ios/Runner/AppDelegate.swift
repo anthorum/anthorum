@@ -177,6 +177,8 @@ final class OpenedFiles {
         pending.append(copy.path)
       } catch {
         NSLog("Anthorum: could not take the opened file: \(error)")
+        // Dart tries it where it is, and says so when that fails too.
+        pending.append(url.path)
       }
     }
     if !pending.isEmpty {

@@ -8,6 +8,8 @@ const server = require('./server');
 const DAY = 24 * 60 * 60 * 1000;
 let client;
 let log;
+/** The server downloaded after another one failed: used until the settings change. */
+let instead;
 
 async function activate(context) {
   log = vscode.window.createOutputChannel('Anthorum', { log: true });
@@ -15,7 +17,11 @@ async function activate(context) {
   context.subscriptions.push(
     log,
     vscode.commands.registerCommand('anthorum.restart', restart),
-    vscode.workspace.onDidChangeConfiguration((e) => e.affectsConfiguration('anthorum.server') && restart()),
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (!e.affectsConfiguration('anthorum.server')) return;
+      instead = undefined;
+      restart();
+    }),
   );
   const vaults = await vscode.workspace.findFiles(
     '{.anthorum/settings.json,.tylog/settings.json,_system/anthorum.typ,_system/tylog.typ}', null, 1);
@@ -43,7 +49,7 @@ function again(context) {
 async function start(context) {
   const settings = vscode.workspace.getConfiguration('anthorum.server');
   const storage = storageOf(context);
-  const command = server.find({ setting: settings.get('path'), storage });
+  const command = instead ?? server.find({ setting: settings.get('path'), storage });
   if (!command) {
     offerDownload(context, "Anthorum's Typst server is not on this computer yet.");
     return;
@@ -104,7 +110,7 @@ async function offerDownload(context, message) {
     try {
       await vscode.window.withProgress(
         { location: vscode.ProgressLocation.Notification, title: 'Downloading the Anthorum server' },
-        () => server.download(storageOf(context)));
+        async () => { instead = await server.download(storageOf(context)); });
       await context.globalState.update('looked', Date.now());
       await again(context);
     } catch (error) {

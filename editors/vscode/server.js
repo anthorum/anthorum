@@ -89,6 +89,11 @@ async function download(storage, { asset = assetName(), latest = LATEST } = {}) 
   }
 }
 
+/** Whether another window may still be downloading into it. */
+function busy(folder) {
+  return path.basename(folder).startsWith('new-') && Date.now() - fs.statSync(folder).mtimeMs < 60 * 60 * 1000;
+}
+
 /** Removes downloaded versions other than the current one. One in use stays for the next time. */
 function tidy(storage) {
   const id = downloaded(storage)?.id;
@@ -96,6 +101,7 @@ function tidy(storage) {
   for (const name of fs.readdirSync(storage)) {
     if (name === id || name === 'current') continue;
     try {
+      if (busy(path.join(storage, name))) continue;
       fs.rmSync(path.join(storage, name), { recursive: true, force: true });
     } catch {
       // Windows keeps a running program.

@@ -9,6 +9,7 @@ class FakeBluetooth {
   bool granted = true;
   bool on = true;
   bool locationOff = false;
+  String? fault;
   List<Map<String, Object?>> links = const [];
   Map<String, Map<String, Object?>> speeds = const {};
 
@@ -66,6 +67,7 @@ class FakeBluetooth {
             'locationOff': locationOff,
             'links': links,
             'speeds': speeds,
+            'fault': fault,
           };
   }
 }

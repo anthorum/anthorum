@@ -11,6 +11,7 @@ import 'package:anthorum_core/safe_file_name.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 
 import 'vault.dart';
+import 'vault_bin.dart';
 import 'vault_registry.dart';
 
 /// The vault of the project with the record [id]; null when this device does
@@ -33,7 +34,8 @@ Future<VaultEntry?> findProjectVault(VaultRegistry registry, String id) async {
 }
 
 /// A new, empty vault called [name]: on a computer beside the folder of
-/// [main], on a phone in the app's storage. Never a folder that is there.
+/// [main], on a phone in the app's storage. Never a folder that is there, nor
+/// the place of a vault in Recently deleted, which Undo needs.
 Future<VaultEntry> makeProjectVault(
   VaultRegistry registry,
   VaultEntry main,
@@ -42,10 +44,12 @@ Future<VaultEntry> makeProjectVault(
   if (main.storageKind != 'local-path') return registry.createAppLocal(name);
   final parent = Directory(main.path).absolute.parent.path;
   final base = '$parent${Platform.pathSeparator}${safeNoteFileName(name)}';
+  final bin = VaultBin.of(registry);
   var path = base;
   for (
     var n = 2;
-    await FileSystemEntity.type(path) != FileSystemEntityType.notFound;
+    await FileSystemEntity.type(path) != FileSystemEntityType.notFound ||
+        await bin.freePath(path) != path;
     n++
   ) {
     path = '$base $n';

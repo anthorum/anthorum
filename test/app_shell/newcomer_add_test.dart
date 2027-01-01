@@ -64,6 +64,21 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('on a computer the page is saved as PDF, not sent', (
+    tester,
+  ) async {
+    final home = await openPage(
+      tester,
+      title: 'Plan',
+      onSharePdf: (_, _) async {},
+    );
+    home.workspace.typstPackagesReady = true;
+    await home.sharePdfForTesting();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Saved this one page as PDF'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
   testWidgets('a page sent as PDF says it was one page', (tester) async {
     final home = await openPage(
       tester,

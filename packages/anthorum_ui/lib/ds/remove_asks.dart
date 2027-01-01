@@ -77,8 +77,8 @@ Future<bool> confirmDeleteThing(
       '${[n(pages, 'page'), if (pictures > 0) n(pictures, 'picture'), if (files > 0) n(files, 'file')].join(', ')} '
           'will be deleted from "$place" and from devices that share it.',
       if (stay > 0)
-        '${n(stay, 'page')} also ${stay == 1 ? 'belongs' : 'belong'} '
-            'somewhere else and ${stay == 1 ? 'stays' : 'stay'}.',
+        '${n(stay, 'page')} ${stay == 1 ? 'stays: it also belongs' : 'stay: they also belong'} '
+            'somewhere else or ${stay == 1 ? 'has its' : 'have their'} own box.',
       if (linking > 0) 'Pages that only link to it stay as they are.',
     ].join(' '),
     confirmLabel: 'Delete',

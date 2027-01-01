@@ -88,6 +88,9 @@ void main() {
     phone.locationOff = false;
     await sync.refresh();
     expect(status(), startsWith('Ready while Anthorum is open'));
+    phone.fault = 'calling out 2';
+    await sync.refresh();
+    expect(status(), startsWith('Bluetooth does not work right now'));
     phone.links = [
       {'peer': 'b', 'kind': 'le', 'speed': 61200},
     ];

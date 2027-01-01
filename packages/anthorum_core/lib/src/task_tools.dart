@@ -28,15 +28,13 @@ const _tableColumns = {
   TaskField.assignees,
 };
 
-/// The own field that says what remains of a task that is built already
-/// (ID.64). Agents see it with every open task, whatever columns they ask for.
-const taskLeftField = 'left';
-
 String? _leftOf(TaskRef task) =>
     task.status == 'done' || task.status == 'cancelled'
     ? null
     : switch (task.properties[taskLeftField]) {
         null || '' => null,
+        // Of an earlier round of the task.
+        final value when '$value' == task.properties[taskLeftDoneField] => null,
         final value => '$value',
       };
 
@@ -121,7 +119,9 @@ List<Map<String, Object?>> listTasks(
   final undeclared = <String, List<String>>{};
   for (final task in tasks) {
     for (final key in task.properties.keys) {
-      if (!fields.containsKey(key) && canAddBoardField(key)) {
+      if (!fields.containsKey(key) &&
+          key != taskLeftDoneField &&
+          canAddBoardField(key)) {
         (undeclared[key] ??= []).add(
           taskFieldValue(task, TableColumn(key, ColumnType.text)),
         );
@@ -210,7 +210,9 @@ List<Map<String, Object?>> listTasks(
           {
             ...tasks[i].toJson(),
             taskLeftField: _leftOf(tasks[i]),
-            'properties': {...tasks[i].properties}..remove(taskLeftField),
+            'properties': {...tasks[i].properties}
+              ..remove(taskLeftField)
+              ..remove(taskLeftDoneField),
           }
         else
           {
@@ -503,6 +505,7 @@ class TaskChange {
     }
     if (_args.containsKey(taskLeftField)) {
       next = setTaskProperty(next, id, taskLeftField, _left);
+      next = setTaskProperty(next, id, taskLeftDoneField, null);
     }
     if (_people case final people?) {
       next = setTaskAssignees(next, id, people);

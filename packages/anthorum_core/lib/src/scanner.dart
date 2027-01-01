@@ -2579,13 +2579,19 @@ Set<String> _legacyTags(String source) {
 /// [source] without the tags [gone] (as the index has them) in its `tags::`
 /// lines, the ones [_legacyTags] reads; of a line left without a tag only the
 /// other words stay, as text: behind `tags::` they would be a tag.
-String removeBodyTags(String source, Set<String> gone) {
+/// [synonyms] are those the index was made with.
+String removeBodyTags(
+  String source,
+  Set<String> gone, [
+  Map<String, String> synonyms = const {},
+]) {
   final start = _noteHeader(source)?.end ?? 0;
-  bool goes(String tag) => gone.contains(normalizeTag(unescapeMarkup(tag)));
+  bool named(String tag) => gone.contains(normalizeTag(tag, synonyms));
+  bool goes(String tag) => named(unescapeMarkup(tag));
   final lines = <String>[];
   for (final line in source.substring(start).split('\n')) {
     final tags = _legacyTags(line);
-    if (!tags.any((tag) => gone.contains(normalizeTag(tag)))) {
+    if (!tags.any(named)) {
       lines.add(line);
       continue;
     }
@@ -2599,7 +2605,7 @@ String removeBodyTags(String source, Set<String> gone) {
     } else {
       left = value.split(',').where((tag) => !goes(tag)).join(',');
     }
-    if (tags.every((tag) => gone.contains(normalizeTag(tag)))) {
+    if (tags.every(named)) {
       final words = left.replaceAll(_outerCommas, '');
       if (words.isNotEmpty) {
         lines.add('${line.substring(0, line.indexOf('tags::'))}$words');

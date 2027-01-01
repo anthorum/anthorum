@@ -75,6 +75,9 @@ String bluetoothStatus(BluetoothSync bluetooth, Map<String, String> names) {
       if (names[key] case final name?)
         value.speed == 0 ? name : '$name (${speedLabel(value.speed)})',
   ];
+  if (near.isEmpty && bluetooth.faulty) {
+    return 'Bluetooth does not work right now. Turn it off and on.';
+  }
   return near.isEmpty
       ? 'Ready while Anthorum is open. Large files wait for a network.'
       : 'Connected to ${near.join(', ')}. Large files wait for a network.';

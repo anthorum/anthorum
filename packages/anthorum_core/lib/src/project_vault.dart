@@ -729,6 +729,9 @@ Future<void> _bringSettings(
           'views',
           (view) => view is Map ? view['id'] : view,
         ),
+      // What was imported once and deleted must not come again.
+      _ when path.startsWith('_system/highlights/') && path.endsWith('.json') =>
+        (here, there) => _addItems(here, there, 'seen', (key) => key),
       _ => null,
     };
     final whole =

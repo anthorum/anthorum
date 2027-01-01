@@ -615,6 +615,16 @@ void main() {
         'schema': 1,
         'ids': ['plan', 'other'],
       });
+      await put(main, 'highlights/book.json', {
+        'schema': 1,
+        'seen': ['a', 'b'],
+      });
+      for (final book in ['book', 'new']) {
+        await put(own, 'highlights/$book.json', {
+          'schema': 1,
+          'seen': ['b', 'c'],
+        });
+      }
       await put(main, 'saved-searches.json', {
         'schema': 1,
         'searches': [
@@ -684,6 +694,12 @@ void main() {
         ]),
       );
       expect((await got('favorites.json') as Map)['ids'], ['other', 'plan']);
+      expect((await got('highlights/book.json') as Map)['seen'], [
+        'a',
+        'b',
+        'c',
+      ]);
+      expect((await got('highlights/new.json') as Map)['seen'], ['b', 'c']);
       expect((await got('saved-searches.json') as Map)['searches'], [
         {'name': 'Tiles', 'query': 'main'},
         {'name': 'Taps', 'query': 'tap'},

@@ -71,6 +71,9 @@ class BluetoothSync extends ChangeNotifier {
   /// Android 10 and 11 find no phones while location is off.
   bool get locationOff => _state['locationOff'] == true;
 
+  /// Something went wrong since the last link, such as calling out to phones.
+  bool get faulty => _state['fault'] != null;
+
   /// The open links by node id.
   Map<String, BluetoothLink> get links => {
     for (final link in _state['links'] as List<Object?>? ?? const [])

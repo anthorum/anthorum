@@ -447,6 +447,24 @@ void main() {
       }
     });
 
+    test('a tag that is another spelling of the removed one goes too', () {
+      const synonyms = {'mar': 'sea'};
+      const source = '${header}tags:: Mar, Two words\n\nText\n';
+      final note = scanNote('notes/ana.typ', source, synonyms: synonyms);
+      expect(note.tags, contains('sea'));
+      final out = editMetadataLines(
+        source,
+        note,
+        metadataLines(
+          note,
+          [],
+        ).replaceFirst(RegExp('tags::.*'), 'tags:: friend, two-words'),
+        [],
+        synonyms: synonyms,
+      );
+      expect(out, contains('\ntags:: Two words\n'));
+    });
+
     test('a line that says something else than the header stays', () {
       const source = '${header}city:: Lagos\n\nText\n';
       final note = scanNote('notes/ana.typ', source);

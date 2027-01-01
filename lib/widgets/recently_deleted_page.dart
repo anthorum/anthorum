@@ -87,6 +87,7 @@ class RecentlyDeletedPage extends StatefulWidget {
 class _RecentlyDeletedPageState extends State<RecentlyDeletedPage> {
   late final VaultBin _bin = widget.bin ?? VaultBin.of(widget.registry);
   var _revision = 0;
+  var _busy = false;
 
   Future<List<_Row>> _load() async {
     await _bin.purge(widget.registry);
@@ -122,10 +123,14 @@ class _RecentlyDeletedPageState extends State<RecentlyDeletedPage> {
   }
 
   Future<void> _putBack(_Row item) async {
+    // A second tap would find the folder that the first one put back.
+    if (_busy) return;
+    _busy = true;
     final done = await guarded(context, 'put ${item.name} back', () async {
       await item.putBack();
       return true;
     });
+    _busy = false;
     if (!mounted) return;
     setState(() => _revision++);
     if (done) showSnack(context, '“${item.name}” is back');

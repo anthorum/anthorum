@@ -2,14 +2,21 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum_openlabtwin/anthorum_openlabtwin.dart';
 import 'package:anthorum_ui/extension.dart';
+import 'package:anthorum/vault.dart';
 import 'package:anthorum/widgets/settings/settings_catalog.dart';
+import 'package:anthorum/workspace_controller.dart';
+
+import '../support/flow_host.dart';
+import '../support/memory_vault.dart';
 
 void main() {
   SettingsSheet sheet({
     Map<String, dynamic> calendars = const {},
     Future<void> Function(Map<String, dynamic>)? onConfigure,
     Future<void> Function()? onExport,
+    WorkspaceController? workspace,
   }) => SettingsSheet(
+    workspace: workspace,
     entries: settingsSearchEntries,
     onExportCalendar: onExport,
     calendarSettings: () => calendars,
@@ -189,6 +196,45 @@ void main() {
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
     expect((calendars['feeds'] as List).single['name'], 'One');
+  });
+
+  testWidgets('a removed calendar does not come back into another box', (
+    tester,
+  ) async {
+    final calendars = <String, dynamic>{
+      'feeds': [
+        {
+          'id': 'one',
+          'kind': 'ics',
+          'name': 'One',
+          'url': 'https://example.org/secret.ics',
+        },
+      ],
+    };
+    final workspace = StillWorkspace(MemoryVault());
+    addTearDown(workspace.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: sheet(
+            workspace: workspace,
+            calendars: calendars,
+            onConfigure: (value) async => calendars.addAll(value),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Calendars'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Remove calendar'));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    workspace.vault = Vault.withStorage(MemoryVault());
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(calendars['feeds'], isEmpty);
+    expect(find.textContaining('another box was opened'), findsOneWidget);
   });
 
   testWidgets('a removed calendar comes back on the page opened again', (

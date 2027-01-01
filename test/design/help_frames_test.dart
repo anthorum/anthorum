@@ -68,6 +68,22 @@ Future<void> _check(
 }
 
 void main() {
+  testWidgets('one letter does not search yet', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: HelpPage()));
+    final search = find.byKey(const ValueKey('help-search'));
+    await tester.scrollUntilVisible(
+      search,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.enterText(search, 'c');
+    await tester.pumpAndSettle();
+    expect(find.text('Nothing here has that name'), findsNothing);
+    await tester.enterText(search, 'qq');
+    await tester.pumpAndSettle();
+    expect(find.text('Nothing here has that name'), findsOneWidget);
+  });
+
   for (final mode in Brightness.values) {
     testWidgets('help_page ${mode.name} frame', (tester) async {
       await _check(tester, 'help_page', mode, const HelpPage());

@@ -111,6 +111,7 @@ String editMetadataLines(
   Iterable<NoteRef> notes, {
   String? title,
   String? kind,
+  Map<String, String> synonyms = const {},
 }) {
   final after = applyMetadataLines(
     note,
@@ -146,7 +147,7 @@ String editMetadataLines(
     source = removeBodyAliases(source, aliases, path: note.path);
   }
   final tags = before.tags.toSet().difference(after.tags.toSet());
-  if (tags.isNotEmpty) source = removeBodyTags(source, tags);
+  if (tags.isNotEmpty) source = removeBodyTags(source, tags, synonyms);
   final resolve = partOfResolver(notes);
   final parents = partOfTargets(
     before.properties['part_of'],

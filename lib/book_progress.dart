@@ -10,7 +10,7 @@ import 'vault_registry.dart' show RecentNote;
 
 class BookProgress {
   /// [recent] has the last opened first. A book that was read to its end has
-  /// no [next].
+  /// no [next], unless it is being read again.
   factory BookProgress(List<NoteRef> chapters, Iterable<RecentNote> recent) {
     final at = {for (final (i, note) in chapters.indexed) note.path: i};
     final places = List<double>.filled(chapters.length, 0);
@@ -32,6 +32,15 @@ class BookProgress {
         final i = ((last ?? 0) + step) % chapters.length;
         if (!finished.contains(i)) next = i;
       }
+    }
+    // Read again: where it was left. Not in the last chapter, where the person
+    // may only have scrolled back after the end.
+    if (next == null &&
+        last != null &&
+        last < chapters.length - 1 &&
+        places[last] > 0 &&
+        places[last] < RecentNote.doneAt) {
+      next = last;
     }
     return BookProgress._(chapters, places, finished, next, last != null);
   }
