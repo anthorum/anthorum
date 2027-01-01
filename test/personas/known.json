@@ -319,11 +319,6 @@
     "why": "The dialog has a cancel button, labelled 'Keep it'",
     "date": "2026-12-31"
   },
-  "M-CLOSE|TaskEditSheet|sheet": {
-    "verdict": "real",
-    "why": "on a phone it has no handle and no close button; a change of its look, in the plan as PT.10",
-    "date": "2026-12-31"
-  },
   "M-CLOSE|_DiagramSheet|sheet": {
     "verdict": "false",
     "why": "by design: Material 3 has no close button on a normal bottom sheet; a tap on the handle, a tap outside, a swipe or Back closes it",

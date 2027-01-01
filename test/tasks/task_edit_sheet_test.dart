@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/widgets/task_edit_sheet.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/property_field.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/table.dart' show ColumnType, TableColumn;
@@ -101,6 +102,46 @@ void main() {
       tester.widget<Text>(month).style!.color,
       Theme.of(tester.element(month)).colorScheme.onSurfaceVariant,
     );
+  });
+  testWidgets('on a phone the sheet has a title, closes by its handle and '
+      'reaches Open page (PT.10)', (tester) async {
+    tester.view
+      ..physicalSize = const Size(360, 640)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var opened = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showAppSheet<void>(
+              context,
+              isScrollControlled: true,
+              builder: (_) => TaskEditSheet(
+                task: _task,
+                onSetText: (_, _) async => null,
+                onSetStatus: (_, _) async {},
+                onSetField: (_, _, _) async => null,
+                onOpenNote: () => opened++,
+              ),
+            ),
+            child: const Text('Edit'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit task'), findsOneWidget);
+    expect(find.byTooltip('Close'), findsNothing);
+    await tester.ensureVisible(find.text('Open page'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open page'));
+    expect(opened, 1);
+    // the title and the handle stay while the fields scroll
+    await tester.tap(find.byKey(const Key('sheet-handle')));
+    await tester.pumpAndSettle();
+    expect(find.byType(TaskEditSheet), findsNothing);
   });
   testWidgets('shows the task text and an Open page button', (tester) async {
     await _pump(tester);

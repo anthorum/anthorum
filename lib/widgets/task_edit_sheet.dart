@@ -6,6 +6,7 @@ import 'package:anthorum_core/table.dart' show TableColumn, taskFieldValue;
 
 import '../controlled_editor.dart' show localTime;
 import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/date_format.dart' show isoDay;
 import 'package:anthorum_ui/ds/library_toolbar.dart';
@@ -304,14 +305,14 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
             ),
           ],
         )
-      : _body();
+      : AppSheet.body(title: 'Edit task', child: _body());
 
   Widget _body() => SingleChildScrollView(
     child: Padding(
       // Room for the first field's label, which stands on its border.
       padding: widget.dialog
           ? const EdgeInsets.only(top: kSpace8)
-          : const EdgeInsets.all(kSpace16),
+          : const EdgeInsets.symmetric(vertical: kSpace8),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,

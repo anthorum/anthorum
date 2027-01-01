@@ -40,6 +40,7 @@ their history is in the commit log and the GitHub release notes.
 - A Markdown table that an agent writes becomes a table, and an agent can remove one field of a record without touching the others.
 - On a phone, a family tree shows both "generations up" and "generations down" at once; the name of the person in the middle stands after them.
 - Two books without an author that share a title each get their own page. A web page you save again is recognised also when its address has other tracking codes. A picture over 50 MB in a book is left out and named, and the book is still added.
+- On a phone, the sheet that edits a task says "Edit task" and has a handle: tap it or swipe it down to close the sheet.
 - The file of a whiteboard with pen strokes is smaller. In a family tree, a word such as "mother" or a first name alone is usually no longer taken for a surname.
 - The page of a paired device shows changes at once after Pause, Resume, Sync now and a finished sync. The time of the last sync is kept when Anthorum restarts.
 - When two pages can't be joined, Anthorum names the line in the way.
