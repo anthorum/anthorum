@@ -77,9 +77,24 @@ class _Phone {
       onPeerAsked: (id) => unawaited(service.syncWith(id)),
     );
     await service.start();
+    if (_peers.isNotEmpty) unawaited(_meet(_peers.first.nodeId));
     Timer.periodic(const Duration(seconds: 10), (_) => _sync());
     Timer.periodic(const Duration(seconds: 1), (_) => _tell());
     Timer.periodic(const Duration(milliseconds: 300), (_) => _listen());
+  }
+
+  int? _metAfter;
+
+  /// How long this start needs to find [id] again, without a code's addresses.
+  Future<void> _meet(String id) async {
+    final since = Stopwatch()..start();
+    while (_metAfter == null) {
+      final route = await P2pNode.instance.peerRoute(id);
+      if (route != 'offline' && route != 'refused') {
+        _metAfter = since.elapsedMilliseconds;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
   }
 
   bool _syncing = false;
@@ -189,6 +204,7 @@ class _Phone {
         },
         'speed': bluetooth.speeds.values.firstOrNull?.speed,
         'passes': _passes,
+        'metAfter': _metAfter,
         'fault': _fault,
         'conflicts': [
           for (final one in await loadSyncConflicts(vault)) one.path,

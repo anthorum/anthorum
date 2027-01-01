@@ -112,6 +112,21 @@ def trial(apk, one, two):
     one.order("write", "notes/trial-net.typ", "Written with a network")
     until("paired, and synced over the network", 120, both_have("notes/trial-net.typ", "Written with a network"), *both)
 
+    # A code carries addresses; after a restart the two must find each other
+    # without one. Two emulators can't reach each other directly.
+    print("both apps close and open again", flush=True)
+    for round in range(3):
+        for phone in both:
+            phone.shell(f"am force-stop {APP}")
+            phone.inside("rm -f state", check=False)
+        for phone in both:
+            phone.open()
+        states = until("they found each other again", 120, lambda a, b: a["metAfter"] and b["metAfter"], *both)
+        print("ms to connect", [state["metAfter"] for state in states], [state["route"] for state in states], flush=True)
+        text = f"After restart {round}"
+        two.order("write", "notes/trial-again.typ", text)
+        until("synced after the restart", 120, both_have("notes/trial-again.typ", text), *both)
+
     for phone in both:
         phone.network(False)
         phone.order("bluetooth", "on")
