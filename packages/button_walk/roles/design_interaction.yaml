@@ -17,3 +17,4 @@ checks:
   - {id: D2-WIDE, only: desktop, check: "only when the page is a whole wide window, not a dialog: it uses the room. Broken: a phone-width column alone in the middle with empty sides, or a line of text running from edge to edge"}
   - {id: D2-DENSE, only: desktop, check: "only when the page is a list or table: it has desktop density. Broken: rows much taller than their one line of text need, so that only a handful fit"}
   - {id: D2-THUMB, only: phone, check: "only when the page has an action that finishes its task: it sits within thumb reach. Broken: that action is only in the top bar. Search, sort, back and menu icons at the top do not count, nor does a page without such an action"}
+  - {id: D2-FAR, only: desktop, check: "a switch or button stands near the words it belongs to, also in a wide window", measured: M-FAR}

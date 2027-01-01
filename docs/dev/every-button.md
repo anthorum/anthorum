@@ -46,13 +46,13 @@ Before the walk it checks results that a press doesn't show: typing into a note 
 dart run button_walk daily <folder> --model claude:sonnet --questions 40
 ```
 
-Run it when the owner asks and before each release (24 December 2026: not every night). The walk without a phone photographs every page and measures it (size, name, cut text, contrast, a way out), also in dark and with large text. Then the roles' other questions go to the model, only for pages that look different from the last time. `daily.md` in the day's folder has the numbers beside those of the day before, and what is new and gone.
+Run it when the owner asks and before each release (24 December 2026: not every night). The walk without a phone photographs every page and measures it (size, name, cut text, contrast, a way out, "No matches" before a search, a switch far from its words), also in dark and with large text. Then the roles' other questions go to the model, only for pages that look different from the last time. `daily.md` in the day's folder has the numbers beside those of the day before, and what is new and gone.
 
 Measured on 24 December 2026: 43 minutes for the walk and 3 for the review; 1,056 of 1,157 buttons, 96 of 97 pages, 269 pictures, 162 of them from memory. Two walks of the same code press the same buttons. Checked by hand: 28 of 34 findings of the model and 27 of 33 measured ones were real.
 
 - **A finding is wrong or known:** write its id with a verdict into `test/personas/known.json`. `false` (not so) and `kept` (so by design) are not listed again; `real` is. Take a line out when its fault is fixed.
 - **A question is worded differently:** run the trial again (`dart run button_walk trial <out-dir>`), because its trust belongs to the wording.
-- **The reviewer:** the owner's personal Claude (`claude:sonnet`) passes 29 of 38 questions of the trial, an agent's own helpers (`agents:sonnet`) 33, Gemma 4 12B on the Mac only 4. A question that a reviewer fails is not asked. Changing the reviewer reviews every page once again. Only made-up data: a folder marked `PRIVATE` is refused.
+- **The reviewer:** the owner's personal Claude (`claude:sonnet`) passes 29 of 38 questions of the trial, an agent's own helpers (`agents:sonnet`) 33, Gemma 4 12B on the Mac only 4. The five questions of 1 January 2027 were tried with `agents:sonnet` only (all five passed), so `claude:sonnet` does not ask them before its own `trial`. A question that a reviewer fails is not asked. Changing the reviewer reviews every page once again. Only made-up data: a folder marked `PRIVATE` is refused.
 - **Not covered by one picture:** Back, Undo, offline, two devices, speed: see `tool/persona_audit/README.md`.
 
 ## The newcomer

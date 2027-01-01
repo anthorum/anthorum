@@ -16,3 +16,5 @@ checks:
   - {id: Q1-BACK, check: "Back from any screen returns to where the user came from, nothing lost", still: false}
   - {id: Q1-FAIL, check: "a failed journey step (FAIL-* screen) shows why it failed", still: false}
   - {id: Q1-CLOSE, check: "dialogs and sheets have a visible close or Cancel, not only a swipe down", measured: M-CLOSE}
+  - {id: Q1-NOMATCH, check: "only when a search field holds words, or a filter is chosen, and no item is listed: the page says that nothing matches. Broken: it says that there is nothing at all, as if the place were empty"}
+  - {id: Q1-UNASKED, check: "a search does not say that it found nothing before anything was searched", measured: M-UNASKED}
