@@ -106,11 +106,14 @@ Future<String?> healRunLine(VaultStorage storage, {DateTime? now}) async {
     _ => '',
   };
   final counted =
-      run != null && (refused == null || run.containsKey('by')) && run['found'] != null;
+      run != null &&
+      (refused == null || run.containsKey('by')) &&
+      run['found'] != null;
   final finished = completed == null
       ? null
       : [
-          '${stamp(completed)}${who(run?['completed_by'])}',
+          // A finished run is its own time: the two are written as one.
+          '${stamp(refused == null && at != null ? at : completed)}${who(run?['completed_by'])}',
           if (counted)
             'found ${run['found']}, fixed ${run['applied']}, undone ${run['undone']}',
         ].join(', ');
