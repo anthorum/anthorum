@@ -15,6 +15,27 @@ void main() {
     commit: commit,
   );
 
+  test('a decision made before a repository moved still concerns it', () {
+    AgentFact about(List<String> repos) => AgentFact(
+      id: 'f',
+      path: 'notes/f.typ',
+      statement: 'Checks run side by side.',
+      cites: [
+        for (final repo in repos)
+          FactCitation.code(repo: repo, path: 'lib/a.dart'),
+      ],
+    );
+    final old = about(['berlogabob/TypstSeq']);
+    expect(old.concerns('anthorum/anthorum'), isTrue);
+    expect(old.concerns('berlogabob/typstseq'), isTrue);
+    expect(
+      about(['anthorum/anthorum']).concerns('berlogabob/typstseq'),
+      isTrue,
+    );
+    expect(about(['me/other']).concerns('anthorum/anthorum'), isFalse);
+    expect(about([]).concerns('me/other'), isTrue);
+  });
+
   group('repo map content hash (rules 3)', () {
     test('a body edit with the same lines and names counts as changed', () {
       final before = map('3'), after = map('0', commit: 'cafe000000');
