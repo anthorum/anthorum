@@ -16,7 +16,6 @@ import 'package:material_ui/material_ui.dart'
         Offset,
         Rect,
         Size;
-import 'package:anthorum_core/anthorum_core.dart' show layoutTreeIds;
 import 'package:anthorum_core/graph.dart';
 
 /// Node arrangement selected by an atlas map.
@@ -98,18 +97,13 @@ GraphLayout sniffLayout(NoteGraph graph) =>
     isTimelineGraph(graph) ? GraphLayout.timeline : GraphLayout.force;
 
 /// Positions for layouts that do not need force simulation; null for force.
-Map<String, Offset>? instantPositions(
-  GraphLayout layout,
-  NoteGraph graph,
-  Size canvas,
-) {
+Map<String, Offset>? instantPositions(GraphLayout layout, NoteGraph graph) {
   switch (layout) {
     case GraphLayout.force:
       return null;
     case GraphLayout.timeline:
-      return timelinePositions(graph, canvas);
+      return timelinePositions(graph);
     case GraphLayout.tree:
-      const top = '\u0000roots'; // synthetic root: no node has this id
       final children = <String, List<String>>{};
       final hasParent = <String>{};
       for (final e in graph.edges) {
@@ -121,21 +115,8 @@ Map<String, Offset>? instantPositions(
         for (final n in graph.nodes)
           if (!hasParent.contains(n.path)) n.path,
       ];
-      // Portrait (phone): an outline, one note per line, so titles fit.
-      if (canvas.height > canvas.width) {
-        return _treeColumn(graph, children, roots);
-      }
-      // Nodes only reachable through a part-of cycle get a root of their own.
-      var placed = layoutTreeIds(top, {...children, top: roots}).positions;
-      for (final n in graph.nodes) {
-        if (placed.containsKey(n.path)) continue;
-        roots.add(n.path);
-        placed = layoutTreeIds(top, {...children, top: roots}).positions;
-      }
-      return {
-        for (final n in graph.nodes)
-          if (placed[n.path] case final p?) n.path: Offset(p.x, p.y - 180),
-      };
+      // An outline, one note per line, so titles fit on every screen.
+      return _treeColumn(graph, children, roots);
   }
 }
 
@@ -169,27 +150,19 @@ Map<String, Offset> _treeColumn(
   return out;
 }
 
-/// Chronological layout: day nodes on the x-axis by date, articles pulled toward
-/// the day(s) they connect to and staggered vertically to reduce overlap. O(n),
-/// deterministic — no physics needed for a timeline.
-Map<String, Offset> timelinePositions(NoteGraph graph, Size size) {
-  // Portrait (phone): days top to bottom, each note on its own line beside
-  // its newest day, so titles fit.
-  if (size.height > size.width) return _timelineColumn(graph);
-  return _timelineRow(graph, size);
-}
-
 const _kTimelineLine = 36.0;
 const _kTimelineDayGap = 48.0;
 
-/// Canvas height [_timelineColumn] needs.
+/// Canvas height [timelinePositions] needs.
 double timelineColumnHeight(NoteGraph graph) {
   final days = graph.nodes.where((n) => n.kind == GraphNodeKind.day).length;
   final notes = graph.nodes.length - days;
   return 80 + notes * _kTimelineLine + days * _kTimelineDayGap;
 }
 
-Map<String, Offset> _timelineColumn(NoteGraph graph) {
+/// Chronological list: days top to bottom, each note on its own line beside its
+/// newest day, so titles fit on every screen.
+Map<String, Offset> timelinePositions(NoteGraph graph) {
   // Newest day first, like the Journal.
   final days = graph.nodes.where((n) => n.kind == GraphNodeKind.day).toList()
     ..sort((a, b) => b.title.compareTo(a.title));
@@ -221,48 +194,6 @@ Map<String, Offset> _timelineColumn(NoteGraph graph) {
   }
   for (final node in graph.nodes) {
     pos.putIfAbsent(node.path, () => Offset(noteX, y));
-  }
-  return pos;
-}
-
-Map<String, Offset> _timelineRow(NoteGraph graph, Size size) {
-  final w = size.width.isFinite && size.width > 0 ? size.width : 1000.0;
-  final h = size.height.isFinite && size.height > 0 ? size.height : 1000.0;
-  const margin = 90.0;
-  final innerW = math.max(1.0, w - 2 * margin);
-  final days = graph.nodes.where((n) => n.kind == GraphNodeKind.day).toList()
-    ..sort((a, b) => a.title.compareTo(b.title));
-  final dayX = <String, double>{};
-  for (var i = 0; i < days.length; i++) {
-    dayX[days[i].path] = days.length == 1
-        ? w / 2
-        : margin + innerW * i / (days.length - 1);
-  }
-  final neighbourDayX = <String, List<double>>{};
-  for (final e in graph.edges) {
-    if (dayX[e.from] case final x?) {
-      neighbourDayX.putIfAbsent(e.to, () => []).add(x);
-    }
-    if (dayX[e.to] case final x?) {
-      neighbourDayX.putIfAbsent(e.from, () => []).add(x);
-    }
-  }
-  final pos = <String, Offset>{
-    for (final day in days) day.path: Offset(dayX[day.path]!, h / 2),
-  };
-  final laneCount = <int, int>{}; // per x-bucket, for vertical stagger
-  for (final node in graph.nodes) {
-    if (node.kind == GraphNodeKind.day) continue;
-    final xs = neighbourDayX[node.path];
-    final x = (xs == null || xs.isEmpty)
-        ? w / 2
-        : xs.reduce((a, b) => a + b) / xs.length;
-    final bucket = (x / 44).round();
-    final used = laneCount[bucket] ?? 0;
-    laneCount[bucket] = used + 1;
-    final ring = (used ~/ 2) + 1;
-    final y = h / 2 + (used.isEven ? 1 : -1) * ring * 48.0;
-    pos[node.path] = Offset(x, y.clamp(24.0, h - 24));
   }
   return pos;
 }
@@ -569,6 +500,53 @@ Map<String, Offset> spreadDots(
   });
 }
 
+/// Moves each community of [graph] as one piece until no two zones of the
+/// zoomed-out map lie on each other; pages without one go around them.
+Map<String, Offset> separateZones(
+  Map<String, Offset> pos,
+  NoteGraph graph,
+  CommunityMap communities,
+) {
+  final zones = clusterAggregates(graph, pos, communities);
+  if (zones.length < 2) return pos;
+  final loose = [
+    for (final n in graph.nodes)
+      if (clusterLabelOf(n, communities) == null && pos.containsKey(n.path))
+        n.path,
+  ];
+  // Room below a zone for its name.
+  const gap = 24.0;
+  final from = [for (final z in zones) z.core, for (final p in loose) pos[p]!];
+  final reach = [
+    for (final z in zones) z.radius + gap,
+    for (final _ in loose) 12.0,
+  ];
+  final at = [...from];
+  for (var step = 0; step < 300; step++) {
+    var moved = false;
+    for (var i = 0; i < at.length; i++) {
+      for (var j = i + 1; j < at.length; j++) {
+        final need = reach[i] + reach[j];
+        final apart = at[j] - at[i];
+        final d = apart.distance;
+        if (d >= need - 0.5) continue;
+        moved = true;
+        final way = d < 1e-6 ? const Offset(1, 0) : apart / d;
+        at[i] -= way * ((need - d) / 2);
+        at[j] += way * ((need - d) / 2);
+      }
+    }
+    if (!moved) break;
+  }
+  final shift = {for (final (i, z) in zones.indexed) z.label: at[i] - from[i]};
+  final looseAt = {for (final (i, p) in loose.indexed) p: at[zones.length + i]};
+  return normalizePositions({
+    for (final n in graph.nodes)
+      if (pos[n.path] case final p?)
+        n.path: looseAt[n.path] ?? p + shift[clusterLabelOf(n, communities)]!,
+  });
+}
+
 /// A canvas that just encloses normalized [pos] (top-left already padded).
 Size boundsCanvas(Map<String, Offset> pos) {
   if (pos.isEmpty) return const Size(1000, 1000);
@@ -587,24 +565,16 @@ Size graphCanvasSize(NoteGraph graph, Size viewport, {GraphLayout? layout}) {
   if (n == 0) return viewport;
   if (layout == GraphLayout.tree) {
     // Positions do not depend on the canvas; size it to enclose them.
-    final bounds = boundsCanvas(instantPositions(layout!, graph, viewport)!);
+    final bounds = boundsCanvas(instantPositions(layout!, graph)!);
     return Size(
       math.max(viewport.width, bounds.width),
       math.max(viewport.height, bounds.height),
     );
   }
   if ((layout ?? sniffLayout(graph)) == GraphLayout.timeline) {
-    final days = graph.nodes.where((x) => x.kind == GraphNodeKind.day).length;
-    final length = (days * 150 + 200).toDouble();
-    if (viewport.height > viewport.width) {
-      return Size(
-        viewport.width,
-        math.max(viewport.height, timelineColumnHeight(graph)),
-      );
-    }
     return Size(
-      math.max(viewport.width, length),
-      math.max(viewport.height, 900),
+      viewport.width,
+      math.max(viewport.height, timelineColumnHeight(graph)),
     );
   }
   final dim = math.max(

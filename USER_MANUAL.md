@@ -173,7 +173,7 @@ The clock button adds a `- HH:MM` list item to today's page, above the app-writt
 
 Library > Pages > New > New person or place creates a person, place, organization, software (an app, program or online service, like Nextcloud) or any kind you type (typed kinds are offered next time). The fields follow the kind: email for people and organizations, address for places and organizations, and a link or map URL for every kind. Links and emails are tappable in the entity card.
 
-Graph → Timeline shows the articles you opened or finished, each joined to the day it was added, the day you last opened it, and the day you finished it (Opened and Finished filters). The Window in the Filters sheet sets how many recent days with activity it shows. On a phone it is a list, newest day first, each article on its own line with its added / opened / finished dates.
+Graph → Timeline shows the articles you opened or finished, each joined to the day it was added, the day you last opened it, and the day you finished it (Opened and Finished filters). The Window in the Filters sheet sets how many recent days with activity it shows. It is a list, newest day first, each article on its own line with its added / opened / finished dates.
 
 Tapping a page link whose target does not exist offers to create that page (like Logseq/Obsidian). If two pages share the linked title, a picker lists both owners.
 
