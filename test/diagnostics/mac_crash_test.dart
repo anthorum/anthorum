@@ -57,12 +57,29 @@ String _report({String build = '7', String queue = 'com.apple.main-thread'}) {
             'sourceFile': _private,
           },
           {'imageIndex': 0, 'imageOffset': 16, 'symbol': _private},
+          for (final image in const [1, 2, 3])
+            {'imageIndex': image, 'imageOffset': 1, 'symbol': 'save'},
           for (var i = 0; i < 70; i++) {'imageIndex': 9, 'imageOffset': i},
         ],
       },
     ],
     'usedImages': [
-      {'name': 'Anthorum', 'path': _private, 'uuid': _uuid},
+      {
+        'name': 'Anthorum',
+        'path': '$_private/Anthorum.app/Contents/MacOS/Anthorum',
+        'uuid': _uuid,
+      },
+      {
+        'name': 'libsystem_c.dylib',
+        'path': '/usr/lib/system/libsystem_c.dylib',
+        'uuid': _uuid,
+      },
+      for (final folder in const ['', '/System/Volumes/Data'])
+        {
+          'name': 'InventedPlugin.dylib',
+          'path': '$folder/Library/Invented/InventedPlugin.dylib',
+          'uuid': _uuid,
+        },
     ],
   };
   const pretty = JsonEncoder.withIndent('  ');
@@ -83,12 +100,15 @@ void main() {
       'code': 6,
       'queue': 'com.apple.main-thread',
       'frames': frames,
-      'images': {'Anthorum': _uuid},
+      'images': {'Anthorum': _uuid, 'libsystem_c.dylib': _uuid},
     });
     expect(frames, hasLength(60));
-    expect(frames.take(3), [
+    expect(frames.take(6), [
       'Anthorum +0xff abort',
       'Anthorum +0x10',
+      'libsystem_c.dylib +0x1 save',
+      '? +0x1',
+      '? +0x1',
       '? +0x0',
     ]);
     final text = jsonEncode(crash);

@@ -27,13 +27,21 @@ Future<List<Map<String, Object?>>> readExits(DateTime since) async {
     final ends = await _channel.invokeListMethod<Map>('exits', {
       'since': since.millisecondsSinceEpoch,
     });
-    return [for (final end in ends ?? const <Map>[]) androidEnd(end.cast())];
+    return androidEnds(ends ?? const []);
   }
   if (Platform.isMacOS) {
     return [for (final crash in await macCrashesSince(since)) macEnd(crash)];
   }
   return const [];
 }
+
+/// [ends] as ExitReports.kt tells them, without a clean-up of Android's: an app
+/// in the back that makes room did not fail.
+List<Map<String, Object?>> androidEnds(List<Map> ends) => [
+  for (final end in ends)
+    if (end['reason'] != 'low_memory' || end['foreground'] != false)
+      androidEnd(end.cast()),
+];
 
 /// One end as ExitReports.kt tells it.
 Map<String, Object?> androidEnd(Map<String, Object?> end) {

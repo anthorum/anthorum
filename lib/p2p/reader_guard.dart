@@ -41,15 +41,18 @@ Future<bool> peerOnlyReads(VaultStorage storage, String nodeId) async {
 /// A list that says too much is refused, not merged: the sender takes an answer
 /// with other contents than it sent for a broken upload. But the same device
 /// leads every sync of a pair, so what the list says of the reader's own person
-/// is taken here before the refusal; it would not come another way.
+/// is taken here before the refusal; it would not come another way. [onKept]
+/// hears that this wrote the list here.
 Future<bool> mayPutPeople(
   VaultStorage storage,
   String nodeId,
-  List<int> sent,
-) async {
+  List<int> sent, {
+  void Function()? onKept,
+}) async {
   if (await peopleListFits(storage, nodeId, sent)) return true;
   if (await joinPeople(storage, nodeId, sent) case final join? when join.news) {
     await storage.writeBytes(groupSpacePath, join.kept);
+    onKept?.call();
   }
   return false;
 }

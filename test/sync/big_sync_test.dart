@@ -8,6 +8,7 @@ import 'package:anthorum/p2p/vault_dav_server.dart';
 import 'package:anthorum/sync_review.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum_core/removed_by_hand.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,6 +22,23 @@ String _text(int i) => '= Made-up note $i\n\nOnly in test $i.\n';
 Map<String, String> _notes(int count, {int from = 0}) => {
   for (var i = from; i < from + count; i++) _name(i): _text(i),
 };
+
+/// The person answers while a sync looks at the files.
+class _AnsweringStorage extends LocalVaultStorage {
+  _AnsweringStorage(super.root);
+
+  Future<void> Function()? onLook;
+
+  @override
+  Future<VaultStorageEntry?> stat(String path) async {
+    final look = onLook;
+    if (look != null && path == _name(0)) {
+      onLook = null;
+      await look();
+    }
+    return super.stat(path);
+  }
+}
 
 /// A vault and a server that agree on [count] made-up notes.
 class _Pair {
@@ -54,7 +72,7 @@ class _Pair {
     final root = await Directory.systemTemp.createTemp('big-sync-');
     addTearDown(() => server.close(force: true));
     addTearDown(() => deleteTempDir(root));
-    final vault = Vault(root);
+    final vault = Vault.withStorage(_AnsweringStorage(root));
     await vault.ensureCreated();
     pair = _Pair(root, vault, server, remote, metrics);
     for (final MapEntry(:key, :value) in _notes(count).entries) {
@@ -138,6 +156,47 @@ void main() {
   });
 
   final rest = _notes(19, from: 11);
+
+  test('an answer given while a sync looks at the files is done', () async {
+    for (final answer in SyncReviewAnswer.values) {
+      final pair = await _Pair.create(30);
+      await pair.deleteHere(11);
+      await pair.stops();
+      (pair.vault.storage as _AnsweringStorage).onLook = () =>
+          pair.answer(answer);
+
+      await pair.sync();
+
+      await pair.expectBoth(
+        answer == SyncReviewAnswer.sync ? rest : _notes(30),
+      );
+      expect(await pair.list(), isNull);
+    }
+  });
+
+  test('a list from before the files have a common record is void', () async {
+    final pair = await _Pair.create(30);
+    await pair.deleteHere(11);
+    await pair.stops();
+    // As after another server was set.
+    await pair.vault.storage.delete('.anthorum/sync_state.json');
+
+    await pair.sync();
+
+    expect(await waitingSyncReviews(pair.vault.storage), isEmpty);
+    await pair.expectBoth(_notes(30));
+  });
+
+  test(
+    'a file that is back on both sides is no longer to be put back',
+    () async {
+      final pair = await _Pair.create(3);
+      await savePutBack(pair.vault.storage, null, {_name(0)});
+      pair.remote[_name(1)] = remoteText('Changed there');
+      await pair.sync();
+      expect(await readPutBack(pair.vault.storage, null), isEmpty);
+    },
+  );
 
   test('11 notes deleted here stop the sync, the server keeps all', () async {
     final pair = await _Pair.create(30);

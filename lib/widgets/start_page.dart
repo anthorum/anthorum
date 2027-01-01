@@ -195,9 +195,11 @@ class ErrorReportsPage extends StatelessWidget {
     ),
     title: 'Help us fix problems',
     text:
-        'This test version sends crash reports, errors, how fast it runs and '
-        'which screens and buttons you used. It never sends your pages, what '
-        'you type or file names. You can switch it off in Settings.',
+        'This test version sends crashes, freezes, errors, how fast it runs '
+        'and syncs, the screens and buttons you used, app version, device '
+        'model, system, memory, free space, box size in numbers and a random '
+        'tester code. It never sends your pages, what you type or file names. '
+        'You can switch it off in Settings.',
     actions: [
       for (final (agreed, label) in const [(true, 'Agree'), (false, 'Not now')])
         FilledButton.tonal(

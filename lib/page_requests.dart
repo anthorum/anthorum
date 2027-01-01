@@ -59,6 +59,7 @@ class PageRequests {
       _folder.createSync(recursive: true);
       _watched = (_watchFolder?.call(_folder) ?? _folder.watch()).listen(
         (event) {
+          _pause = firstPause;
           final path = event is FileSystemMoveEvent
               ? event.destination ?? event.path
               : event.path;
@@ -164,10 +165,12 @@ class PageRequests {
           PageRequest(title: _?) => 'rename a page',
           _ => 'join two pages',
         };
-        _record(
-          'Could not $kind: ${logged ?? _nameless(answer.message, request)}',
-          trace,
-        );
+        final line =
+            'Could not $kind: ${logged ?? _nameless(answer.message, request)}';
+        logged == null
+            ? _record(line)
+            // Told above.
+            : unawaited(AppLog.instance?.write('page-requests', line, trace));
         answer = (ok: false, message: message, path: null);
       }
       try {

@@ -44,6 +44,7 @@ class ReportQueue {
   /// More than this would be the same trouble again and again.
   static const mostWaiting = 50;
   static const keptFor = Duration(days: 30);
+  static const _pause = Duration(minutes: 10);
 
   final Directory folder;
   final ReportFolder target;
@@ -89,6 +90,7 @@ class ReportQueue {
     if (waiting.isEmpty) return 0;
     final http = _client();
     var sent = 0;
+    var refused = false;
     try {
       for (final file in waiting) {
         if (!allowed()) break;
@@ -111,14 +113,20 @@ class ReportQueue {
         );
         await textOf(response, uri);
         final status = response.statusCode;
+        if (status == 409 || status == 500) {
+          // Perhaps this file alone: it waits, and the next may pass.
+          refused = true;
+          continue;
+        }
         if (status >= 300 && status != 400 && status != 413) {
           // Off, full, or the link was taken back: the files wait.
-          _notBefore = DateTime.now().add(const Duration(minutes: 10));
+          _notBefore = DateTime.now().add(_pause);
           break;
         }
         await file.delete();
         if (status < 300) sent++;
       }
+      if (refused && sent == 0) _notBefore = DateTime.now().add(_pause);
     } on IOException {
       // No network: the files wait.
     } finally {

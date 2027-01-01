@@ -853,11 +853,13 @@ class P2pFlow extends HomeFlow<P2pHost> {
         await P2pService.forgetSecret(entry.id, nodeId);
         await P2pService.forgetSyncState(entry.storage, nodeId);
       }
+      _p2pClosedReviews[entry.id]?.remove(nodeId);
     }
     if (registry.pausedDevices.contains(nodeId)) {
       await registry.setDevicePaused(nodeId, false);
     }
     await registry.setDeviceTags(nodeId, const []);
+    await workspace.refreshSyncConflicts();
   }
 
   /// How often closed vaults sync with their devices. Slower on phones,
@@ -1030,6 +1032,7 @@ class P2pFlow extends HomeFlow<P2pHost> {
           source: source,
           received: result.downloadedContent,
           conflicts: result.conflicts,
+          stillWaits: (await waitingSyncReviews(storage)).isNotEmpty,
         ),
       );
       return !stopped();
@@ -1084,6 +1087,7 @@ class P2pFlow extends HomeFlow<P2pHost> {
   void _peerUnpaired(String nodeId, String name) {
     final registry = vaultRegistry;
     if (registry == null) return;
+    unawaited(workspace.refreshSyncConflicts());
     if (registry.entries.any(
       (entry) => entry.peers.any((peer) => peer.nodeId == nodeId),
     )) {

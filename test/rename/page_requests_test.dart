@@ -40,7 +40,7 @@ class _Log extends AppLog {
   final List<String> lines;
 
   @override
-  Future<void> record(String source, Object error, StackTrace? stack) async =>
+  Future<void> write(String source, Object error, StackTrace? stack) async =>
       lines.add('$source: $error');
 }
 
@@ -183,6 +183,11 @@ void main() {
     final log = _Log(logged);
     AppLog.instance = log;
     addTearDown(() => AppLog.instance = before);
+    final told = <Object>[];
+    AppLog.listener = (source, error, _) {
+      if (source == 'page-requests') told.add(error);
+    };
+    addTearDown(() => AppLog.listener = null);
     final old = File('${root.path}/$pageRequestsDir/1.done');
     await old.create(recursive: true);
     await old.setLastModified(DateTime.now().subtract(const Duration(days: 3)));
@@ -210,6 +215,9 @@ void main() {
         contains('read a page request: FormatException'),
       ]),
     );
+    // One report for each, and of an error its own kind.
+    expect(told, hasLength(3));
+    expect(told.whereType<FormatException>(), hasLength(1));
     // The person may send the log to somebody.
     for (final name in ['notes/', 'Beta', 'New', 'id-']) {
       expect(requests, everyElement(isNot(contains(name))));
@@ -320,5 +328,39 @@ void main() {
     expect((await answer(request)).message, contains('only read'));
     expect(watches, hasLength(2));
     requests.close();
+  });
+
+  test('the pause before watching again is short once it worked', () async {
+    final before = PageRequests.firstPause;
+    PageRequests.firstPause = const Duration(milliseconds: 50);
+    addTearDown(() => PageRequests.firstPause = before);
+    final watches = <StreamController<FileSystemEvent>>[];
+    final requests = PageRequests(
+      root,
+      (
+        current: () => false,
+        refresh: () async {},
+        index: () => null,
+        readOnly: () async => true,
+        rename: (_, _) => throw UnimplementedError(),
+        join: (_, _) => throw UnimplementedError(),
+      ),
+      watchFolder: (_) {
+        watches.add(StreamController());
+        return watches.last.stream;
+      },
+    );
+    addTearDown(requests.close);
+    requests.start(watch: true);
+    // 50, 100, 200 and 400 ms: the next would be 800.
+    for (var i = 1; i <= 4; i++) {
+      watches.last.addError(const FileSystemException('too many files'));
+      await until(() => watches.length > i);
+    }
+    watches.last.add(FileSystemCreateEvent('${root.path}/a.tmp', false));
+    final since = Stopwatch()..start();
+    watches.last.addError(const FileSystemException('too many files'));
+    await until(() => watches.length > 5);
+    expect(since.elapsedMilliseconds, lessThan(600));
   });
 }

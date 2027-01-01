@@ -6,6 +6,8 @@ add_to_box_page_dark.json	missing
 add_to_box_page_light.json	missing
 share_with_sheet_dark.json	stale
 share_with_sheet_light.json	stale
+start_error_reports_dark.json	stale
+start_error_reports_light.json	stale
 sync_backup_sheet_dark.json	missing
 sync_backup_sheet_light.json	missing
 sync_overview_needs_dark.json	stale

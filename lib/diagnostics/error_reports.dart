@@ -400,6 +400,8 @@ class ErrorReports extends ChangeNotifier with WidgetsBindingObserver {
         _failed(failure, stack);
       }
     });
+    // The counts since the last report, such as tries without a network.
+    if (on) unawaited(_saveState());
     await _tail.timeout(const Duration(seconds: 1), onTimeout: () {});
   }
 
@@ -463,8 +465,7 @@ class ErrorReports extends ChangeNotifier with WidgetsBindingObserver {
     } else {
       _watch?.cancel();
       // A phone ends an app in the back whenever it likes.
-      if (Platform.isAndroid || Platform.isIOS) unawaited(closed());
-      unawaited(_saveState());
+      unawaited(Platform.isAndroid || Platform.isIOS ? closed() : _saveState());
     }
   }
 
