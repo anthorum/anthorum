@@ -85,7 +85,7 @@ String syncStatusTitle(
   SyncStatusKind.paused => 'Sync failed',
   SyncStatusKind.review => 'A big sync waits for you',
   SyncStatusKind.conflicts =>
-    '$conflicts ${conflicts == 1 ? 'conflict needs' : 'conflicts need'} review',
+    '$conflicts ${conflicts == 1 ? 'conflict needs' : 'conflicts need'} a choice',
   SyncStatusKind.waitsForDevice =>
     '$waiting ${waiting == 1 ? 'page waits' : 'pages wait'} for a paired device',
   SyncStatusKind.ready => 'Ready to sync',
@@ -97,7 +97,7 @@ String? syncStatusAction(SyncStatusKind kind) => switch (kind) {
   SyncStatusKind.devicesOnly || SyncStatusKind.waitsForDevice => 'Devices',
   SyncStatusKind.paused => 'Retry',
   SyncStatusKind.review => 'Check',
-  SyncStatusKind.conflicts => 'Review',
+  SyncStatusKind.conflicts => 'Choose',
   SyncStatusKind.ready ||
   SyncStatusKind.upToDate ||
   SyncStatusKind.synced => 'Sync now',

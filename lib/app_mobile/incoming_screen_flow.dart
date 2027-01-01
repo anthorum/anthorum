@@ -1047,7 +1047,7 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
                     ? '1 page has two versions'
                     : '$conflicts pages have two versions',
                 subtitle: 'Nothing is lost: you see both versions',
-                button: 'Review one by one',
+                button: 'Choose one by one',
                 onTap: () => unawaited(home.reviewSyncConflicts()),
               ),
           ],
@@ -1239,7 +1239,7 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
   /// What was found in each day.
   List<Widget> _mentions(BuildContext context) => [
     if (data?.mentions case final views? when views.isNotEmpty) ...[
-      const ListTile(title: Text('Review')),
+      const ListTile(title: Text('Decide')),
       for (final entry in views.entries)
         EnrichReview(
           dayLabel: enrichDayLabel(entry.key),

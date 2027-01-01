@@ -85,11 +85,11 @@
     {
       "id": "scan",
       "kind": "builtin",
-      "name": "Digitisation",
+      "name": "Scans",
       "category": "Lab",
       "author": "Anthorum",
       "summary": "Scan paper into collections",
-      "adds": ["Digitisation in More", "Scan screen with the camera"],
+      "adds": ["Scans in More", "Scan screen with the camera"],
       "permissions": ["Uses the camera", "Writes photos into this box"]
     },
     {

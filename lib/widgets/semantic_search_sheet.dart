@@ -19,7 +19,7 @@ Future<void> showSemanticSheet(
       final state = controller.state;
       final installed = state is SemanticReady || state is SemanticIndexing;
       return AppSheet(
-        title: 'Semantic search',
+        title: 'Search by meaning',
         children: [
           Text(switch (state) {
             SemanticNotInstalled() => 'Not installed',
@@ -43,7 +43,7 @@ Future<void> showSemanticSheet(
               onPressed: () async {
                 final ok = await showConfirmDialog(
                   context,
-                  title: 'Download semantic model?',
+                  title: 'Download the model for search by meaning?',
                   message:
                       'It downloads once from Hugging Face and works offline afterwards.',
                   confirmLabel: 'Download',

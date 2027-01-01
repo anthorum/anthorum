@@ -618,7 +618,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
     return showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Highlight needs review'),
+        title: const Text('Check this highlight'),
         content: Text(
           '$message\n\n“${annotation.quote}”\n\n${annotation.context}',
         ),
@@ -719,8 +719,8 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                                       ? 'Page ${target.page! + 1}${passage.comment == null ? '' : ' · ${passage.comment}'}'
                                       : target.status ==
                                             ReattachmentStatus.ambiguous
-                                      ? 'Needs review: quote appears more than once'
-                                      : 'Needs review: quote not found',
+                                      ? 'Check: quote appears more than once'
+                                      : 'Check: quote not found',
                                 ),
                                 onTap: () {
                                   Navigator.pop(context);
@@ -788,8 +788,8 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                                       ? 'Page ${target.page! + 1}'
                                       : target.status ==
                                             ReattachmentStatus.ambiguous
-                                      ? 'Needs review: quote appears more than once'
-                                      : 'Needs review: quote not found',
+                                      ? 'Check: quote appears more than once'
+                                      : 'Check: quote not found',
                                 ),
                                 onTap: () {
                                   Navigator.pop(context);

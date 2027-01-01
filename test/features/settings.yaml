@@ -76,7 +76,7 @@ flows:
   - id: SET-MODULE
     verb: add
     why: "a course or a .anthorumpack is something I install, not something I configure"
-    expect: "Extension packs"
+    expect: "Packs"
     on: [extensions_get_more]
   - id: SET-CLEANUP
     verb: act
@@ -97,7 +97,7 @@ flows:
     on: [settings_maintenance]
   - id: SET-SEMANTIC
     verb: edit
-    expect: "Semantic search"
+    expect: "Search by meaning"
     on: [settings_ai]
   - id: SET-UNDO
     verb: undo

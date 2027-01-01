@@ -199,7 +199,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('Retry'), findsNothing);
-    await tester.tap(find.text('Review'));
+    await tester.tap(find.text('Choose'));
     await tester.pump();
     expect(opened, ['notes/A.typ']);
   });
@@ -532,11 +532,11 @@ void main() {
       findsOneWidget,
     );
     expect(
-      tester.getTopLeft(find.text('Review one by one')).dy,
+      tester.getTopLeft(find.text('Choose one by one')).dy,
       lessThan(tester.getTopLeft(find.text("Keep this device's version")).dy),
     );
 
-    await tester.tap(find.text('Review one by one'));
+    await tester.tap(find.text('Choose one by one'));
     await tester.pumpAndSettle();
     expect(find.text('Resolve 7 conflicts'), findsNothing);
     expect(applied, isNull);

@@ -835,6 +835,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "ID.114",
+  text: "seven features had two names on screens (Backlinks, Digitisation, Audio, Semantic search, Convert...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
 == Goals
 
 #tylog.task(
@@ -4092,7 +4100,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FN.2",
   text: "The features that have two names today get one (links to a page, Review, scans, recordings, search by...",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
   properties: (column: "later"),
 )

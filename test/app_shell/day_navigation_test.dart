@@ -48,7 +48,7 @@ void main() {
     'Screenshots',
     'Tasks',
     'Calendar',
-    'Audio',
+    'Recordings',
   ]) {
     testWidgets('Library $tab system back returns to Today', (tester) async {
       final home = await mountToday(tester, const Size(480, 800));

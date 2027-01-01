@@ -68,7 +68,7 @@ List<ContentField<ScanShelf>> scanCollectionFields() {
       type: ColumnType.number,
     ),
     count('read', 'To check'),
-    count('reviewed', 'Reviewed'),
+    count('reviewed', 'Checked'),
     count('sent', 'Sent'),
   ];
 }
@@ -79,11 +79,11 @@ String scanStage(ScanRecord record) => record.skip != null
     : switch (record.status) {
         ScanStatus.fresh => 'Waiting',
         ScanStatus.read => 'To check',
-        ScanStatus.reviewed => 'Reviewed',
+        ScanStatus.reviewed => 'Checked',
         ScanStatus.sent => 'Sent',
       };
 
-const _stages = ['To check', 'Waiting', 'Reviewed', 'Sent', 'Skipped'];
+const _stages = ['To check', 'Waiting', 'Checked', 'Sent', 'Skipped'];
 
 String _cell(Object? value) => switch (value) {
   null => '',

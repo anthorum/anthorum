@@ -136,7 +136,7 @@ class _DigitisationScreenState extends State<DigitisationScreen> {
     final collections = _collections;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Digitisation'),
+        title: const Text('Scans'),
         actions: [
           if (collections != null && collections.isNotEmpty)
             _SearchButton(

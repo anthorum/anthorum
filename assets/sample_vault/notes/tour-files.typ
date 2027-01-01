@@ -20,7 +20,7 @@ Tap it to change its size, move it or crop it.
 
 == A recording
 
-#anthorum.ref-note("audio-__ymd_m1__-094500")[Sound of the garden] is a recording with a comment at one moment of it. In Library, then Audio, *Record* makes a new one.
+#anthorum.ref-note("audio-__ymd_m1__-094500")[Sound of the garden] is a recording with a comment at one moment of it. In Library, then Recordings, *Record* makes a new one.
 
 == A table from a file
 

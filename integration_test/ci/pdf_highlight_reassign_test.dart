@@ -106,14 +106,14 @@ void main() {
     await _pumpUntil(
       tester,
       () async => find
-          .text('Needs review: quote appears more than once')
+          .text('Check: quote appears more than once')
           .evaluate()
           .isNotEmpty,
     );
-    await tester.tap(find.text('Needs review: quote appears more than once'));
+    await tester.tap(find.text('Check: quote appears more than once'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Highlight needs review'), findsOneWidget);
+    expect(find.text('Check this highlight'), findsOneWidget);
     await tester.tap(find.text('Select replacement'));
     await tester.pumpAndSettle();
     expect(
@@ -163,7 +163,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Highlights'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Needs review'), findsNothing);
+    expect(find.textContaining('Check: quote'), findsNothing);
   });
 }
 

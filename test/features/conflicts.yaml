@@ -58,7 +58,7 @@ flows:
   - id: CONF-REVIEW
     verb: act
     why: "a pile of conflicts can be looked at one by one instead of in bulk"
-    expect: "Review one by one"
+    expect: "Choose one by one"
     on: [sync_resolve_all_sheet]
   - id: CONF-EDIT-FINAL
     verb: edit

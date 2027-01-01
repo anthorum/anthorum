@@ -103,7 +103,7 @@
    "c": [
     {
      "t": "button",
-     "v": "Mark reviewed",
+     "v": "Mark checked",
      "kind": "filled",
      "icon": "check",
      "w": "fill"

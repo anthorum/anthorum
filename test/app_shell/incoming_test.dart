@@ -167,7 +167,7 @@ void main() {
         ],
       ),
       ('Processing, failed', ['Processing', 'Heat pump manual', 'Retry']),
-      ('Sync', ['1 page has two versions', 'Review one by one']),
+      ('Sync', ['1 page has two versions', 'Choose one by one']),
     ]) {
       for (final text in texts) {
         expect(
@@ -204,7 +204,7 @@ void main() {
 
   for (final (button, leadsTo) in [
     ('Problems', find.byType(KnowledgeScreen)),
-    ('Review one by one', find.byType(SyncConflictDialog)),
+    ('Choose one by one', find.byType(SyncConflictDialog)),
     ('Clean up', find.byType(AlertDialog)),
   ]) {
     testWidgets('$button opens what it did before', (tester) async {

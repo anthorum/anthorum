@@ -15,7 +15,7 @@ import 'write_turns.dart';
 /// menus, tabs and commands.
 const optionalBuiltInExtensions = {
   'olt': 'OpenLabTwin',
-  'scan': 'Digitisation',
+  'scan': 'Scans',
   'news': 'News desk',
   'family': 'Family tree',
   'research': 'Research',

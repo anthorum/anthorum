@@ -8,7 +8,7 @@ features:
   - title: Journal, tasks, research
     text: "A daily page, tasks with due dates typed in plain words, articles with citations, and PDF export through Typst."
   - title: A graph of what you know
-    text: "Links and backlinks between people, places, projects and sources. Graph view, boards and family trees grow from the same notes."
+    text: "Links both ways between people, places, projects and sources. Graph view, boards and family trees grow from the same notes."
   - title: Sync without a cloud
     text: "Peer-to-peer between your own devices, or through Nextcloud or any WebDAV server. Your notes never need our server, because there is none."
   - title: Local AI first
@@ -29,7 +29,7 @@ The logo is three muses turning around one head: **Mneme** (memory), **Melete** 
 
 ## Extensions
 
-Start with a journal and add only what you need: [extensions](/extensions/) such as a family tree or digitisation of paper. They come from the open [Anthorum market](https://github.com/anthorum/market), and you can [make your own](/extensions/make/).
+Start with a journal and add only what you need: [extensions](/extensions/) such as a family tree or scans of paper. They come from the open [Anthorum market](https://github.com/anthorum/market), and you can [make your own](/extensions/make/).
 
 ## Coming from Logseq or Obsidian?
 

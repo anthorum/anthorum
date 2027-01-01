@@ -209,11 +209,11 @@ Future<void> main() async {
     await tester.pumpAndSettle();
     await _waitFor(
       tester,
-      () => find.textContaining('Needs review').evaluate().isNotEmpty,
+      () => find.textContaining('Check: quote').evaluate().isNotEmpty,
     );
-    await tester.tap(find.textContaining('Needs review'));
+    await tester.tap(find.textContaining('Check: quote'));
     await tester.pumpAndSettle();
-    expect(find.text('Highlight needs review'), findsOneWidget);
+    expect(find.text('Check this highlight'), findsOneWidget);
     await tester.tap(find.text('Select replacement'));
     await tester.pumpAndSettle();
     await _selectPdfText(tester, 'Evidence', occurrence: 1);

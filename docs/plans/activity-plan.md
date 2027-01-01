@@ -4706,6 +4706,7 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [x] `idea` ID.111 On a phone the graph of the repo map has more folders than fit: about 27 dots still touch and hide names; draw fewer folders one by one there (packages/anthorum_repo_map/lib/src/repo_map_graph.dart) (found 2027-01-01)
 - [x] `idea` ID.112 On a phone the Timeline map shows a day with a count and no page beside it, when its pages are listed under a later day (packages/anthorum_ui/lib/graph_layout.dart) (found 2027-01-01)
 - [ ] `idea` ID.113 `flutter analyze` at the repository root passes in a fresh work tree: today it fails until `packages/button_walk/example` had its own `flutter pub get`, so a worker's good change is called failed (found 2027-01-01)
+- [ ] `idea` ID.114 seven features had two names on screens (Backlinks, Digitisation, Audio, Semantic search, Convert namespace, Extension packs, Review in five senses) (found 2027-01-01)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 
@@ -4921,7 +4922,7 @@ Owner, 2027-01-01, after the audit of how the parts work together: all eleven re
 Owner, 2027-01-01: there is no agreed list of names for all parts and tools of the app; every feature has its own name, with no double meanings for users, and the tutorial follows today's app. The list is `tool/glossary.json`; `tool/glossary.py --check` holds it in the app, the handbook, the website and the tutorial. Obsidian and Notion say Backlinks, Logseq says Linked References, Anytype renamed Relations to Properties in 2025: plain words win.
 
 - [x] `G8` FN.1 The word check also reads the handbook, the website and the tutorial, and a button the tutorial names is a text of the app; the tutorial, three website pages and six app texts follow the words already agreed (Pages, Box, Person or place, Details, Send this page as PDF); done-when: `tool/glossary.py --check` fails on "vault" in a lesson and on a lesson that names a button the app does not show (files: tool/glossary.py, tool/glossary.json, tool/test_glossary.py, assets/sample_vault/notes, USER_MANUAL.md, site/content/extensions)
-- [ ] `G8` FN.2 The features that have two names today get one (links to a page, Review, scans, recordings, search by meaning, parts of a page, packs), after the owner's choice; done-when: each old name is in `tool/glossary.json` with no meaning left, and app, handbook, website and tutorial pass the check (files: tool/glossary.json, packages/anthorum_ui/lib/surfaces.dart, USER_MANUAL.md, site/content, assets/sample_vault)
+- [x] `G8` FN.2 The features that have two names today get one (links to a page, Review, scans, recordings, search by meaning, parts of a page, packs), after the owner's choice; done-when: each old name is in `tool/glossary.json` with no meaning left, and app, handbook, website and tutorial pass the check (files: tool/glossary.json, packages/anthorum_ui/lib/surfaces.dart, USER_MANUAL.md, site/content, assets/sample_vault)
 
 ## SIM. Simpler Anthorum (2026-12-28)
 

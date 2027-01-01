@@ -199,7 +199,7 @@
     "why": "The empty boxes are the → and ✓ characters, missing from the test font",
     "date": "2026-12-31"
   },
-  "D4-WHO|EnrichReview|lines to review Met Ines in the garden Ines → Ines Oskar b": {
+  "D4-WHO|EnrichReview|lines to decide Met Ines in the garden Ines → Ines Oskar b": {
     "verdict": "false",
     "why": "The empty boxes are the arrow and check characters missing from the test font",
     "date": "2026-12-31"

@@ -306,7 +306,7 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
           // Surface: settingsSync
           ListTile(
             leading: const Icon(AppIcons.checkNext),
-            title: const Text('Review one by one'),
+            title: const Text('Choose one by one'),
             subtitle: const Text('Nothing is lost: you see both versions'),
             onTap: () {
               review = true;

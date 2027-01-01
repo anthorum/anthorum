@@ -106,7 +106,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await mount(tester);
-    expect(find.text('Wednesday 12 Nov · 3 lines to review'), findsOneWidget);
+    expect(find.text('Wednesday 12 Nov · 3 lines to decide'), findsOneWidget);
     expect(find.byKey(const ValueKey('enrich-card-1')), findsOneWidget);
     expect(find.byKey(const ValueKey('enrich-card-2')), findsOneWidget);
     expect(find.byKey(const ValueKey('enrich-card-3')), findsOneWidget);

@@ -66,7 +66,7 @@ enum Surface {
   libraryScreenshots(SurfacePlace.libraryTab, 'Screenshots'),
   libraryTasks(SurfacePlace.libraryTab, 'Tasks'),
   libraryCalendar(SurfacePlace.libraryTab, 'Calendar'),
-  libraryAudio(SurfacePlace.libraryTab, 'Audio'),
+  libraryAudio(SurfacePlace.libraryTab, 'Recordings'),
   libraryBoards(SurfacePlace.libraryTab, 'Boards'),
 
   // More sheet.
@@ -74,7 +74,7 @@ enum Surface {
   moreShare(SurfacePlace.more, 'Share with someone'),
   moreHelp(SurfacePlace.more, 'Help'),
   moreGraph(SurfacePlace.more, 'Graph'),
-  moreDigitisation(SurfacePlace.more, 'Digitisation', 'scan'),
+  moreDigitisation(SurfacePlace.more, 'Scans', 'scan'),
   moreNewsDesk(SurfacePlace.more, 'News desk', 'news'),
   moreChannels(SurfacePlace.more, 'Channels', 'news'),
   moreFamilyTree(SurfacePlace.more, 'Family tree', 'family'),
@@ -90,7 +90,7 @@ enum Surface {
   pageDocument(SurfacePlace.page, 'Document', 'research'),
   pageAddTime(SurfacePlace.page, 'Add a line with the time'),
   pageViews(SurfacePlace.page, 'Read or edit'),
-  pageNamespace(SurfacePlace.page, 'Convert namespace'),
+  pageNamespace(SurfacePlace.page, 'Make part of another page'),
   pageVersions(SurfacePlace.page, 'Older versions'),
   pageDelete(SurfacePlace.page, 'Delete page…'),
 
@@ -111,8 +111,8 @@ enum Surface {
 
   // Rows inside a settings group that are a feature of their own.
   typingTogether(SurfacePlace.settingsRow, 'Typing together'),
-  extensionPacks(SurfacePlace.settingsRow, 'Extension packs'),
-  semanticSearch(SurfacePlace.settingsRow, 'Semantic search', 'ai'),
+  extensionPacks(SurfacePlace.settingsRow, 'Packs'),
+  semanticSearch(SurfacePlace.settingsRow, 'Search by meaning', 'ai'),
   bookHighlights(SurfacePlace.settingsRow, 'Import highlights', 'highlights'),
 
   // Settings > Maintenance. The tools below Import are for a developer.

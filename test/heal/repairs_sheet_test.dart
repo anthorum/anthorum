@@ -140,7 +140,7 @@ Future<(dynamic, _MemoryStorage)> _mount(
   await _pump(tester, () => count.evaluate().isNotEmpty);
   expect(find.byType(EnrichReview), findsNothing);
   expect(find.byKey(const ValueKey('enrich-day-chip')), findsNothing);
-  expect(find.text('1 line to review'), findsNothing);
+  expect(find.text('1 line to decide'), findsNothing);
   expect(find.byKey(const ValueKey('format-fixes')), findsNothing);
   expect(count, findsOneWidget);
   await _openIncoming(tester);

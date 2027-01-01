@@ -149,7 +149,7 @@
      "t": "tile",
      "name": "Digitisation",
      "lead": "document_scanner_outlined",
-     "title": "Digitisation",
+     "title": "Scans",
      "sub": "Switch on to scan paper",
      "trail": [
       {
