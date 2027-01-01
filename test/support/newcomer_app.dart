@@ -99,12 +99,16 @@ class PhoneApp extends NewcomerApp {
   Future<void> start(WidgetTester tester, String job) async {
     this.tester = tester;
     own.createSync(recursive: true);
-    // The PDF reader of `tool/prefetch_pdfium.sh linux x64`, when it is there.
+    // The PDF reader of `tool/prefetch_pdfium.sh`, when it is there.
     final kept = Directory('.dart_tool/hooks_runner/shared/pdfium_dart/build');
     if (kept.existsSync()) {
       Pdfrx.pdfiumModulePath = kept
           .listSync(recursive: true)
-          .where((f) => f.path.endsWith('/libpdfium.so'))
+          .where(
+            (f) => f.path.endsWith(
+              Platform.isMacOS ? '/libpdfium.dylib' : '/libpdfium.so',
+            ),
+          )
           .firstOrNull
           ?.absolute
           .path;
@@ -131,8 +135,9 @@ class PhoneApp extends NewcomerApp {
     final book = File('${files.path}/The Lighthouse Cat.epub')
       ..writeAsBytesSync(lighthouseCat());
     phone = NewcomerPhone(
-      manifest: File('android/app/src/main/AndroidManifest.xml')
-          .readAsStringSync(),
+      manifest: File(
+        'android/app/src/main/AndroidManifest.xml',
+      ).readAsStringSync(),
       sent: PhoneFile(manual, 'application/pdf'),
       downloads: [PhoneFile(book, 'application/epub+zip')],
       give: _give,
@@ -241,8 +246,9 @@ class PhoneApp extends NewcomerApp {
               f.readAsStringSync().toLowerCase().contains('tomato'),
         );
       case 'task':
-        return [...?(homeState?.workspace.index?.tasks as List?)]
-            .any((task) => '${task.text}'.toLowerCase().contains('dentist'));
+        return [
+          ...?(homeState?.workspace.index?.tasks as List?),
+        ].any((task) => '${task.text}'.toLowerCase().contains('dentist'));
       case 'calendar':
         return _shown(MonthCalendar);
       case 'help':
