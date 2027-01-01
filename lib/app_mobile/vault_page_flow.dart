@@ -268,7 +268,7 @@ class VaultPageFlow extends HomeFlow<VaultPageHost> {
       disconnect: () => unawaited(
         run('disconnect ${entry.name}', () => home.forgetVault(entry)),
       ),
-      remove: group != null && me != null
+      remove: !facts.alone && group != null && me != null
           ? () => unawaited(
               run('end ${group.name}', () => home.endGroup(group, me, entry)),
             )

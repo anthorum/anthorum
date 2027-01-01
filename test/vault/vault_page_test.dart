@@ -360,6 +360,37 @@ void main() {
     expect(find.text('Send last changes again'), findsNothing);
   });
 
+  testWidgets('a box that everyone else left is deleted like my own', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: VaultPage(
+          facts: const VaultFacts(
+            VaultEntry(id: 'trip', name: 'Trip', path: '/trip'),
+            group: GroupSpace(
+              id: 'trip',
+              name: 'Trip',
+              members: [
+                GroupMember(id: 'teo', name: 'Teo'),
+                GroupMember(id: 'ana', name: 'Ana', leftAt: 1),
+              ],
+            ),
+            me: 'teo',
+          ),
+          isOpen: true,
+          device: 'phone',
+          status: '',
+          backupLine: '',
+          actions: VaultPageActions(remove: () {}),
+        ),
+      ),
+    );
+    expect(find.text('Only you'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Delete…'), 100);
+    expect(find.text('Delete for everyone…'), findsNothing);
+  });
+
   group('the line under a vault', () {
     test('names Nextcloud for a folder that its desktop app keeps', () {
       final entry = VaultEntry(
