@@ -181,6 +181,8 @@ Widget _dashboard(
 }) => MaterialApp(
   theme: anthorumTheme(brightness),
   home: SyncOverviewPage(
+    // The tests that sync start on the boxes, as the list of boxes does.
+    boxes: activity != null,
     load: () async => (load ?? overview)(),
     actions: actions ?? _actions(),
     activity: activity,
@@ -339,7 +341,7 @@ void main() {
 
   for (final brightness in Brightness.values) {
     testWidgets('sync_overview_page ${brightness.name} frame', (tester) async {
-      await _phone(tester);
+      await _phone(tester, height: 2400);
       await tester.pumpWidget(
         _dashboard(
           brightness,
@@ -357,7 +359,7 @@ void main() {
     });
 
     testWidgets('sync_overview_tag ${brightness.name} frame', (tester) async {
-      await _phone(tester);
+      await _phone(tester, height: 1200);
       final given = <(String, List<String>)>[];
       await tester.pumpWidget(
         _dashboard(
@@ -381,7 +383,7 @@ void main() {
     });
 
     testWidgets('sync_overview_needs ${brightness.name} frame', (tester) async {
-      await _phone(tester, height: 840);
+      await _phone(tester, height: 2600);
       await tester.pumpWidget(
         _dashboard(
           brightness,
@@ -406,12 +408,10 @@ void main() {
     testWidgets('sync_overview_vaults ${brightness.name} frame', (
       tester,
     ) async {
-      await _phone(tester);
+      await _phone(tester, height: 2000);
       final activity = _syncing();
       addTearDown(activity.dispose);
       await tester.pumpWidget(_dashboard(brightness, activity: activity));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Boxes · 3'));
       await tester.pumpAndSettle();
       _check(tester, 'sync_overview_vaults', brightness);
 
@@ -423,7 +423,7 @@ void main() {
     });
 
     testWidgets('sync_overview_wide ${brightness.name} frame', (tester) async {
-      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.physicalSize = const Size(1280, 2400);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final activity = _syncing();
@@ -449,9 +449,7 @@ void main() {
             if (!text.text.startsWith('This device') &&
                 text.style != 'titleSmall')
               text.text,
-        }..removeAll({'Devices', 'All', 'family'}),
-        // "Journal" is both a vault card and the Mac's detail line.
-        knownDrift: const {'Journal'},
+        }..removeAll({'All', 'family'}),
       );
       expect(find.byType(SegmentedButton<bool>), findsNothing);
     });
@@ -578,6 +576,21 @@ void main() {
       );
       await tester.pumpAndSettle();
       _check(tester, 'sync_give_vault_sheet', brightness);
+    });
+
+    testWidgets('sync_backup_sheet ${brightness.name} frame', (tester) async {
+      await _phone(tester);
+      final page = await _blank(tester, brightness);
+      final picked = showAppSheet<String>(
+        page,
+        isScrollControlled: true,
+        builder: (_) => BackUpBoxSheet(boxes: overview().vaults),
+      );
+      await tester.pumpAndSettle();
+      _check(tester, 'sync_backup_sheet', brightness);
+      await tester.tap(find.text('Thesis'));
+      await tester.pumpAndSettle();
+      expect(await picked, 'thesis');
     });
 
     testWidgets('sync_vault_offer_sheet ${brightness.name} frame', (

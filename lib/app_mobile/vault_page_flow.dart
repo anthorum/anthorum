@@ -21,6 +21,7 @@ import 'package:anthorum_ui/desktop.dart';
 import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/ds/load_view.dart';
 import 'package:anthorum_ui/vault_storage.dart' show VaultStorage;
+import '../box_facts.dart';
 import '../group_spaces.dart';
 import '../p2p/peer_entry.dart';
 import '../p2p/sync_overview.dart';
@@ -88,22 +89,8 @@ class VaultPageFlow extends HomeFlow<VaultPageHost> {
   var _switching = false;
 
   /// Every registered vault with its people, for the Vaults sheet.
-  Future<List<VaultFacts>> allFacts() async {
-    final entries = vaultRegistry?.entries ?? const <VaultEntry>[];
-    final shared = await sharedSpaces(entries);
-    final groups = await groupSpaces(entries);
-    return [
-      for (final entry in entries)
-        VaultFacts(
-          entry,
-          group: groups[entry.id],
-          me: groups.containsKey(entry.id)
-              ? await readGroupMe(entry.storage)
-              : null,
-          share: shared[entry.id],
-        ),
-    ];
-  }
+  Future<List<VaultFacts>> allFacts() =>
+      boxFacts(vaultRegistry?.entries ?? const <VaultEntry>[]);
 
   /// Returns when the page is closed.
   Future<void> showVaultPage(VaultEntry entry) async {

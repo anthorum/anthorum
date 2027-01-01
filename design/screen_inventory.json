@@ -30,6 +30,9 @@
       "graph_views_menu",
       "graph_problem_ring"
     ],
+    "BackUpBoxSheet": [
+      "sync_backup_sheet"
+    ],
     "BlockPaletteSheet": [
       "w67_block_palette"
     ],

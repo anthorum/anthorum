@@ -15,7 +15,6 @@ import '../../p2p/sync_overview.dart';
 import '../../p2p/sync_record.dart';
 import '../../sync_notices.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
-import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/app_tile.dart';
 import 'package:anthorum_ui/ds/guarded.dart';
@@ -111,95 +110,6 @@ Color? toneColor(SyncTone tone, ColorScheme scheme) => switch (tone) {
   SyncTone.error => scheme.error,
   SyncTone.quiet => scheme.onSurfaceVariant,
 };
-
-/// One vault or device on the dashboard: name, state, and what it links to.
-class SyncCard extends StatelessWidget {
-  const SyncCard({
-    super.key,
-    required this.icon,
-    required this.title,
-    this.status,
-    this.tone = SyncTone.quiet,
-    this.data,
-    this.dataTone = SyncTone.quiet,
-    this.detail,
-    this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String? status;
-  final SyncTone tone;
-
-  /// A second state line, under [status].
-  final String? data;
-  final SyncTone dataTone;
-  final String? detail;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(kSpace12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: kSpace12,
-            children: [
-              Icon(icon, color: scheme.onSurfaceVariant),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: theme.textTheme.titleMedium,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (status != null)
-                      Text(
-                        status!,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: toneColor(tone, scheme),
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    if (data != null)
-                      Text(
-                        data!,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: toneColor(dataTone, scheme),
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    if (detail != null)
-                      Text(
-                        detail!,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 IconData attentionIcon(SyncAttentionKind kind) => switch (kind) {
   SyncAttentionKind.bigSync => AppIcons.warning,
@@ -309,19 +219,6 @@ SyncTone deviceTone(OverviewDevice device, String? route) =>
     ? SyncTone.good
     : SyncTone.quiet;
 
-/// Tags and the vaults a device gets, for its card. A [twin] (two devices
-/// with one name) also shows the start of its ID.
-String deviceDetail(OverviewDevice device, {bool twin = false}) => [
-  if (twin) 'ID ${shortDeviceId(device.nodeId)}',
-  for (final tag in device.tags) '#$tag',
-  [
-    for (final link in device.links)
-      link.kind == DeviceLinkKind.sync
-          ? link.vaultName
-          : '${link.vaultName} (shared)',
-  ].join(', '),
-].where((part) => part.isNotEmpty).join(' · ');
-
 /// A device's data line: what failed, what waits, or its last sync.
 String deviceState(OverviewDevice device) {
   final error = device.error;
@@ -407,17 +304,6 @@ SyncTone vaultTone(OverviewVault vault, SyncActivityState? activity) {
   if (activity?.failed.containsKey(vault.name) ?? false) return SyncTone.error;
   return SyncTone.quiet;
 }
-
-/// Whom a vault reaches, for its card.
-String vaultDetail(OverviewVault vault) => [
-  if (vault.syncDevices.isNotEmpty) vault.syncDevices.join(', '),
-  if (vault.shareDevices.isNotEmpty)
-    vault.shareDevices.length == 1
-        ? 'shares to 1 device'
-        : 'shares to ${vault.shareDevices.length} devices',
-  if (vault.sharedFrom != null) 'shared from ${vault.sharedFrom}',
-  if (vault.cloud) 'Nextcloud',
-].join(' · ');
 
 /// Picks a vault and offers it to [targets] that lack it.
 Future<void> giveVaultTo(

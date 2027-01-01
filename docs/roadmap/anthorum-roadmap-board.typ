@@ -2716,7 +2716,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "BD.2",
   text: "One screen, Boxes and devices, with two views: a card per box (one line of state, the devices it is on,...",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "now"),
 )

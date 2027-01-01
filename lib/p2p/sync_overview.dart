@@ -1,7 +1,11 @@
 import 'dart:io';
 import 'dart:math' show max;
 
+import 'package:anthorum_core/anthorum_core.dart'
+    show GroupMember, groupDeviceId;
+
 import '../sync_paths.dart' show isNextcloudManagedVault;
+import '../vault_facts.dart';
 import '../vault_registry.dart';
 import 'peer_entry.dart';
 
@@ -70,6 +74,19 @@ class DeviceLink {
   final List<String> shares;
 }
 
+/// Another person in a box, as the dashboard shows them.
+class BoxPerson {
+  const BoxPerson({required this.name, required this.reads, this.lastSeen});
+
+  final String name;
+
+  /// They only read; otherwise they can edit.
+  final bool reads;
+
+  /// The last sync with one of their devices, or the last file from them.
+  final DateTime? lastSeen;
+}
+
 /// A device paired with any vault on this one, across all vaults. The P2P
 /// node key is app-wide, so one node id is one device everywhere.
 class OverviewDevice {
@@ -81,7 +98,11 @@ class OverviewDevice {
     required this.missing,
     this.paused = false,
     this.pairedAt,
+    this.owner,
   });
+
+  /// Whose device it is when it is another person's; null for my own.
+  final String? owner;
 
   final String nodeId;
   final String name;
@@ -125,7 +146,16 @@ class OverviewVault {
     this.cloudByApp = false,
     this.paused = false,
     this.deviceIds = const [],
+    this.people = const [],
+    this.keeper,
   });
+
+  /// The other people in it.
+  final List<BoxPerson> people;
+
+  /// Whoever keeps a box this device only reads ('' when not known); null
+  /// when it may be changed here.
+  final String? keeper;
 
   final String id;
   final String name;
@@ -260,6 +290,8 @@ class SyncOverview {
     List<String> pausedDevices = const [],
     List<String> pausedVaults = const [],
     DateTime? cloudSyncAt,
+    Map<String, VaultFacts> facts = const {},
+    Map<String, Map<String, DateTime>> seen = const {},
   }) {
     final names = <String, String>{};
     final links = <String, List<DeviceLink>>{};
@@ -292,7 +324,47 @@ class SyncOverview {
       );
     }
 
+    final allPeers = [for (final vault in entries) ...vault.peers];
+    BoxPerson person(VaultFacts box, GroupMember member) {
+      final times = [
+        ?seen[box.entry.id]?[member.id],
+        for (final peer in allPeers)
+          if (member.devices.containsKey(groupDeviceId(peer.nodeId)))
+            ?peer.lastSyncAt,
+      ]..sort();
+      return BoxPerson(
+        name: member.name,
+        reads: box.group!.readsOnly(member.id),
+        lastSeen: times.lastOrNull,
+      );
+    }
+
+    String? keeper(VaultFacts? box) {
+      if (box?.share case final share?) return share.owner;
+      final group = box?.group;
+      if (group == null || !group.readsOnly(box!.me)) return null;
+      return group.member(group.ownerId ?? '')?.name ?? '';
+    }
+
+    /// The person whose device [nodeId] is; null when it is mine.
+    String? ownerOf(String nodeId, List<DeviceLink> deviceLinks) {
+      final id = groupDeviceId(nodeId);
+      for (final box in facts.values) {
+        for (final member in box.others) {
+          if (member.devices.containsKey(id)) return member.name;
+        }
+      }
+      if (deviceLinks.every((link) => link.kind == DeviceLinkKind.shareFrom)) {
+        final name = facts[deviceLinks.first.vaultId]?.share?.owner ?? '';
+        return name.isEmpty ? 'Someone else' : name;
+      }
+      return deviceLinks.every((link) => link.kind == DeviceLinkKind.shareTo)
+          ? 'Someone else'
+          : null;
+    }
+
     for (final vault in entries) {
+      final box = facts[vault.id];
       final byApp =
           vault.cloud == null && isNextcloudManagedVault(Directory(vault.path));
       for (final peer in vault.peers) {
@@ -314,6 +386,11 @@ class SyncOverview {
           cloud: vault.cloud != null || byApp,
           cloudByApp: byApp,
           paused: pausedVaults.contains(vault.id),
+          people: [
+            for (final member in box?.others ?? const <GroupMember>[])
+              if (!member.left) person(box!, member),
+          ],
+          keeper: keeper(box),
           deviceIds: {
             for (final peer in vault.peers) peer.nodeId,
             for (final peer in vault.shareRecipients) peer.nodeId,
@@ -336,6 +413,7 @@ class SyncOverview {
           ],
           paused: pausedDevices.contains(id),
           pairedAt: paired[id],
+          owner: ownerOf(id, deviceLinks),
         ),
     ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return SyncOverview(

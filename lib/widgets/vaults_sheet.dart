@@ -23,6 +23,7 @@ class VaultsSheet extends StatelessWidget {
     this.onOpenSharedFile,
     this.onNewGroupSpace,
     this.onOpenSample,
+    this.onDashboard,
   });
 
   final List<VaultFacts> vaults;
@@ -40,6 +41,9 @@ class VaultsSheet extends StatelessWidget {
 
   /// Opens the sample vault that shows what the app can do; null hides it.
   final VoidCallback? onOpenSample;
+
+  /// Opens Boxes and devices on the boxes; null hides it.
+  final VoidCallback? onDashboard;
 
   @override
   Widget build(BuildContext context) => AppSheet(
@@ -60,6 +64,17 @@ class VaultsSheet extends StatelessWidget {
           onTap: () {
             Navigator.pop(context);
             onVault(vault.entry);
+          },
+        ),
+      if (onDashboard != null)
+        // Surface: settingsSync
+        AppTile(
+          icon: AppIcons.syncManaged,
+          title: 'Boxes and devices',
+          subtitle: 'Where each box is and who has it',
+          onTap: () {
+            Navigator.pop(context);
+            onDashboard!();
           },
         ),
       // Surface: moreVaults

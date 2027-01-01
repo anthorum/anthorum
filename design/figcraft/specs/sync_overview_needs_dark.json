@@ -10,8 +10,7 @@
    "v": "Devices",
    "leading": "arrow_back",
    "actions": [
-    "history",
-    "add"
+    "history"
    ]
   }
  ],
@@ -121,117 +120,177 @@
     {
      "t": "segmented",
      "items": [
-      "Devices · 3",
-      "Boxes · 3"
+      "Boxes · 3",
+      "Devices · 3"
      ],
      "icons": [
-      "devices_outlined",
-      "folder_outlined"
+      "folder_outlined",
+      "devices_outlined"
      ],
-     "sel": 0,
+     "sel": 1,
      "w": "fill"
     },
     {
      "t": "card",
-     "name": "Device",
-     "pad": "s12",
+     "name": "This device",
+     "pad": 0,
+     "gap": 0,
      "w": "fill",
      "c": [
       {
-       "t": "row",
-       "name": "Content",
-       "gap": "s12",
-       "cross": "start",
-       "c": [
-        {
-         "t": "icon",
-         "v": "devices_outlined",
-         "color": "onSurfaceVariant"
-        },
-        {
-         "t": "col",
-         "name": "Text",
-         "gap": 0,
-         "w": "fill",
-         "c": [
-          {
-           "t": "text",
-           "v": "MacBook Air",
-           "style": "titleMedium"
-          },
-          {
-           "t": "text",
-           "v": "Online · via relay",
-           "style": "bodyMedium",
-           "color": "primary"
-          },
-          {
-           "t": "text",
-           "v": "Needs an app update",
-           "style": "bodyMedium",
-           "color": "onSurfaceVariant"
-          },
-          {
-           "t": "text",
-           "v": "Journal",
-           "style": "bodySmall",
-           "color": "onSurfaceVariant"
-          }
-         ]
-        }
-       ]
+       "t": "tile",
+       "lead": "smartphone_outlined",
+       "title": "This phone",
+       "sub": "3 boxes · 3.9 GB"
+      },
+      {
+       "t": "tile",
+       "lead": "folder_outlined",
+       "title": "Journal",
+       "sub": "2 pages wait for Pixel 8"
+      },
+      {
+       "t": "tile",
+       "lead": "folder_outlined",
+       "title": "Family tree",
+       "sub": "Same everywhere · 3 h ago"
+      },
+      {
+       "t": "tile",
+       "lead": "folder_outlined",
+       "title": "Thesis",
+       "sub": "Only on this phone · no copy"
       }
      ]
     },
     {
      "t": "card",
      "name": "Device",
-     "pad": "s12",
+     "pad": 0,
+     "gap": 0,
      "w": "fill",
      "c": [
       {
-       "t": "row",
-       "name": "Content",
-       "gap": "s12",
-       "cross": "start",
-       "c": [
-        {
-         "t": "icon",
-         "v": "devices_outlined",
-         "color": "onSurfaceVariant"
-        },
-        {
-         "t": "col",
-         "name": "Text",
-         "gap": 0,
-         "w": "fill",
-         "c": [
-          {
-           "t": "text",
-           "v": "Mama's phone",
-           "style": "titleMedium"
-          },
-          {
-           "t": "text",
-           "v": "Online · on this network",
-           "style": "bodyMedium",
-           "color": "primary"
-          },
-          {
-           "t": "text",
-           "v": "Synced 3 h ago",
-           "style": "bodyMedium",
-           "color": "onSurfaceVariant"
-          },
-          {
-           "t": "text",
-           "v": "#family · Journal (shared), Family tree",
-           "style": "bodySmall",
-           "color": "onSurfaceVariant"
-          }
-         ]
-        }
-       ]
+       "t": "tile",
+       "lead": "devices_outlined",
+       "title": "MacBook Air",
+       "sub": "Yours · connected now",
+       "trail": "chevron_right"
+      },
+      {
+       "t": "tile",
+       "lead": "folder_outlined",
+       "title": "Journal",
+       "sub": "Needs an app update"
+      },
+      {
+       "t": "tile",
+       "lead": "folder_off_outlined",
+       "title": "Family tree",
+       "sub": "Not on it"
+      },
+      {
+       "t": "tile",
+       "lead": "folder_off_outlined",
+       "title": "Thesis",
+       "sub": "Not on it"
+      },
+      {
+       "t": "tile",
+       "lead": "add",
+       "title": "Give it a box"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Device",
+     "pad": 0,
+     "gap": 0,
+     "w": "fill",
+     "c": [
+      {
+       "t": "tile",
+       "lead": "devices_outlined",
+       "title": "Mama's phone",
+       "sub": "Yours · connected now · #family",
+       "trail": "chevron_right"
+      },
+      {
+       "t": "tile",
+       "lead": "folder_outlined",
+       "title": "Journal",
+       "sub": "Gets some pages"
+      },
+      {
+       "t": "tile",
+       "lead": "folder_outlined",
+       "title": "Family tree",
+       "sub": "Synced 3 h ago"
+      },
+      {
+       "t": "tile",
+       "lead": "folder_off_outlined",
+       "title": "Thesis",
+       "sub": "Not on it"
+      },
+      {
+       "t": "tile",
+       "lead": "add",
+       "title": "Give it a box"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Device",
+     "pad": 0,
+     "gap": 0,
+     "w": "fill",
+     "c": [
+      {
+       "t": "tile",
+       "lead": "devices_outlined",
+       "title": "Pixel 8",
+       "sub": "Yours · last seen 4 min ago",
+       "trail": "chevron_right"
+      },
+      {
+       "t": "tile",
+       "lead": "folder_outlined",
+       "title": "Journal",
+       "sub": "2 pages wait"
+      },
+      {
+       "t": "tile",
+       "lead": "folder_outlined",
+       "title": "Family tree",
+       "sub": "Synced 1 d ago"
+      },
+      {
+       "t": "tile",
+       "lead": "folder_off_outlined",
+       "title": "Thesis",
+       "sub": "Not on it"
+      },
+      {
+       "t": "tile",
+       "lead": "add",
+       "title": "Give it a box"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Add",
+     "pad": 0,
+     "gap": 0,
+     "w": "fill",
+     "c": [
+      {
+       "t": "tile",
+       "lead": "add",
+       "title": "Add a device"
       }
      ]
     }

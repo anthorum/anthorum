@@ -10,6 +10,7 @@ import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/progress_dialog.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/secure_storage.dart' show SecretNotKept;
+import '../box_facts.dart';
 import '../live/live_session.dart';
 import '../live/live_setting.dart';
 import '../live/live_text.dart';
@@ -373,14 +374,16 @@ class P2pFlow extends HomeFlow<P2pHost> {
     if (await home.openVaultForCode(other)) await showDevices(code: other);
   }
 
-  /// Every vault and paired device on one screen (Settings > Devices).
-  Future<void> showSyncOverview() async {
+  /// Every box and paired device on one screen: Settings > Devices opens its
+  /// Devices view, the list of boxes its Boxes view.
+  Future<void> showSyncOverview({bool boxes = false}) async {
     final registry = vaultRegistry;
     if (registry == null || !mounted) return;
     final pages = syncPages(registry);
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SyncOverviewPage(
+          boxes: boxes,
           thisDevice: P2pNode.instance.deviceName,
           activity: SyncActivity.instance,
           attention: (data) => syncAttention(
@@ -439,8 +442,11 @@ class P2pFlow extends HomeFlow<P2pHost> {
     return (
       load: () async {
         await lists.refresh(_p2pServices);
+        final facts = await boxFacts(registry.entries);
         final overview = SyncOverview.build(
           registry.entries,
+          facts: {for (final box in facts) box.entry.id: box},
+          seen: await boxSeen(facts),
           activeId: registry.activeId,
           tags: registry.deviceTags,
           waiting: waiting(),

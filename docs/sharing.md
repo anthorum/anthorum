@@ -149,6 +149,15 @@ In the app (GW.1b): Boxes → **New shared box** (name, your name) makes an app-
 
 CLI: `anthorum group-sync-build <space-dir> <member-id> <out.anthorumsync>`, `anthorum group-sync-open <file.anthorumsync> <space-dir>`. Code: `packages/anthorum_core/lib/src/group_space.dart`.
 
+### Boxes and devices
+
+One screen says where every box is and who has it. The list of boxes (**Boxes and devices**) and Settings > Devices both open it, and what needs you stays on top. A switch gives two views of the same facts:
+
+- **Boxes**: a card per box with one line of state, the devices it is on and the people it is with, each with when it was last seen and what waits. Its last row adds a device or a person (for a box you only read, a device of yours); for now it opens the box's page.
+- **Devices**: a card per device with whose it is, when it was last seen, its boxes and the ones of yours it does not have (**Give it a box**). This phone is first, and the Nextcloud backup counts as a device. **Add a device** is at the end.
+
+"Last seen" is the time of the last sync on this device, so it is per device and not per box. A tap on a card's header opens the box's page or the device's page. Code: `lib/widgets/settings/sync_overview_page.dart`, `lib/widgets/settings/box_cards.dart`, `lib/p2p/sync_overview.dart`, `lib/box_facts.dart`.
+
 ### What people see first
 
 A shared box or a share never opens on the empty Journal. It opens on the marked page, else on the page its maker's app named (`open`, shares only), else on the Library with the list of its pages (`lib/first_page.dart`). With two marks the first by path counts, on every device.

@@ -1393,6 +1393,10 @@
       "status": "covered",
       "test": "test/design/start_page_frames_test.dart"
     },
+    "sync_backup_sheet": {
+      "status": "covered",
+      "test": "test/design/sync_overview_frames_test.dart"
+    },
     "sync_changes_page": {
       "status": "covered",
       "test": "test/design/sync_files_frames_test.dart"
@@ -1701,7 +1705,7 @@
     }
   },
   "baseline": {
-    "covered": 250,
+    "covered": 251,
     "manual": 11,
     "drift": 259,
     "hashes": {
@@ -1885,6 +1889,7 @@
       "start_existing_sheet": "c7213988375ca78bbf1c5443671c880f689a70ea403158b27523b8e791ed93e5",
       "start_page": "55a46f4712798f9971d3e482183e9dd6f197b1714a21e14588dbbdab75353db0",
       "start_page_desktop": "b7121371bd4af39872d9a37c0e344e8c71ad7e3597b8e5acca1bde69074271c1",
+      "sync_backup_sheet": "dc5863ffe90e05fe5f6761e1130cac39f94a67cbb38b215a983abd09fd78729d",
       "sync_changes_page": "60f16061df5dfba5f14236b470fdf16da4caa8da35769833e2e3e3c368e95531",
       "sync_conflict_deleted": "c54f61a1d2cee2a3e07e50f7dbfa38b49a503834dd2d8faf27e6e01cb4533cff",
       "sync_conflict_differences": "b91b8ca3ff02248385373ac473b5a031ff69e7b33fd33b10e26f58b9ad2987d4",
@@ -1896,11 +1901,11 @@
       "sync_device_remove_dialog": "1ffecfa3f680ea58d5edd23c63696387d943ba83d571788e0e26c269d9f41b7f",
       "sync_devices_page": "5495f72261534e085fb3993bf7d92d84e09a1fb4d751cca36fce3af5dd8445d7",
       "sync_give_vault_sheet": "07c2360e75264883d5226ac81607250d13f67cd7a805fc0bfebdc828d6e11a07",
-      "sync_overview_needs": "0dd13aecc7aeb2ff06ad3f86ba4da3ec4b9df54926a06b480fb0963e2df7186c",
-      "sync_overview_page": "6046b1b9347dd944cf301e7afe8bfb5325f2375f1d2c842cdf41e24d0f21d9ce",
-      "sync_overview_tag": "2b6007ada69f8f830283843771ec79a755ad61922f88a2bdfdc0970ca157b88d",
-      "sync_overview_vaults": "c9a1c0b527df4af705180fcfe144bd7fbf6af685fb6a5df813863f7716a4754a",
-      "sync_overview_wide": "eeb5960277c50a3be70fe53caf238b068bc8d172e44fc994777f4bb88194d469",
+      "sync_overview_needs": "099a4c2e79d3e1ef94563cf72874eec762ffc5f887579ef8eb5398183e1c2a12",
+      "sync_overview_page": "85a3c8a7ad36deff7827a6f97d0ebe0c3bf25880b83c4d61aaddd47fb0cdaddf",
+      "sync_overview_tag": "1227d3adc678199d2d22d17dce6c833c8877198ba64f7107852d2d3e3e76aaea",
+      "sync_overview_vaults": "56c99fe866ebb45283e53dcefd714dcd5e02c595dd7a509bbf803ffe76751f81",
+      "sync_overview_wide": "6fee3a01830dc884239895666a318008e1608ecdce3d415c04056e64f0bc719e",
       "sync_rename_dialog": "016f760d32542668f9311af2d5023fe1b8932cea1692802c63a65802ca61f48e",
       "sync_resolve_all_sheet": "750ff2f20fa8d12d37b3b1f5cc1aba81724e3e48ea50e7b9968d6af4025ee7ff",
       "sync_review_changes": "a0e932f0903ee99ac36dfce5fb5fa03256e8b4ab9b2865a69f1009d6a84e5fa1",
@@ -1922,7 +1927,7 @@
       "vault_not_opened_dialog": "f0a097a8333df9ccf13bca62459900a5f5849f30b0d51d875f1d11221088938d",
       "vault_page": "d293e82b3c9cc108de920bc9c9e14f84bf999155ec12e75537e1cf087cf10920",
       "vault_page_shared": "738b9fae3079010ac5b0712fc98158acff3cfcab9345a8fc512973f927cd72e8",
-      "vaults_sheet": "514b01f1e170161d48cb437020ff05ed05e020babccf0c5d8dd394023eb28497",
+      "vaults_sheet": "563e78520df035ddd9b748b2457b3f8ce55973561be7cf1e2fcb3d94fe5abdad",
       "view_name_dialog": "b08fe073b79c28b57f671c2638efa158b0f766e0ccf0f52ffbf540a46b0bb3ca",
       "w64_db_diagram_sheet": "9dece0e30d78b1cd7e8ede563dbd33616913b41c038e960176611472d7df9135",
       "w64_db_menu_diagram": "a2be0adbbbbee9cd3501154fa899416f3350c13fdf38b8a89f4de2fb4128883c",
