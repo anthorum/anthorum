@@ -4017,6 +4017,38 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (left: "partly built; left: The owner's accounts, the first run, Zed's pull request and a search in each editor", column: "later"),
 )
 
+#tylog.task(
+  id: "WT.2",
+  text: "Our own coding sessions change pages of the box only as suggestions: the session guide says so and the...",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "now"),
+)
+
+#tylog.task(
+  id: "WT.3",
+  text: "Repair questions do not flood: one kind of question shows at most five cards with \"and N more\", one answer...",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "now"),
+)
+
+#tylog.task(
+  id: "WT.4",
+  text: "\"Last repair run\" says who repaired last and when: the open app writes its own finished run, and a refusal...",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "now"),
+)
+
+#tylog.task(
+  id: "WT.5",
+  text: "Learning is measured honestly: a yes given with \"accept all\" is counted apart from a yes on one card in...",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "now"),
+)
+
 == G9 Thesis evaluation and writing
 
 #tylog.task(
@@ -5126,6 +5158,62 @@ This is the one list of planned work. Every planned task is on it, under its goa
   status: "done",
   tags: ("g11",),
   properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "WT.1",
+  text: "The owner's accepted decisions reach every session by themselves: the Mac job that syncs the roadmap also...",
+  status: "todo",
+  tags: ("g11",),
+  properties: (column: "now"),
+)
+
+#tylog.task(
+  id: "WT.6",
+  text: "One picture of the parts, made from the code: a script draws the features by group, the packages and the...",
+  status: "todo",
+  tags: ("g11",),
+  properties: (column: "now"),
+)
+
+#tylog.task(
+  id: "WT.7",
+  text: "Three pages say what is true today: CONTEXT.md (its status and open work are of 0.11 and 0.12),...",
+  status: "todo",
+  tags: ("g11",),
+  properties: (column: "now"),
+)
+
+#tylog.task(
+  id: "WT.8",
+  text: "A Mermaid block in an imported Markdown, Logseq or Obsidian page draws after the import, and the guide...",
+  status: "todo",
+  tags: ("g11",),
+  properties: (column: "now"),
+)
+
+#tylog.task(
+  id: "WT.9",
+  text: "Every graph and map is looked at once with 20 and more made-up pages, light and dark, and each gets works,...",
+  status: "todo",
+  tags: ("g11",),
+  properties: (column: "now"),
+)
+
+#tylog.task(
+  id: "WT.10",
+  text: "A red night has an owner: the brief puts the failed full test first and says who took it, and the first...",
+  status: "todo",
+  tags: ("g11",),
+  properties: (column: "now"),
+)
+
+#tylog.task(
+  id: "WT.11",
+  text: "Device checks before new versions: the status table leads with the built tasks that wait for a device, and...",
+  status: "todo",
+  tags: ("g11",),
+  properties: (column: "now"),
 )
 
 == Later: parked, no date
