@@ -205,6 +205,24 @@ void main() {
     },
   );
 
+  test('undo unlinks the new link beside a line that had one already', () {
+    const linked = 'Met #tylog.ref-note("ana")[Ana]';
+    const plain = 'Met Ana';
+    const before = '$linked\nand\n$plain\n';
+    for (final added in ['', 'Typed since\n']) {
+      expect(
+        withoutNewLinks('$added$linked\nand\n$linked\n', before, 'ana'),
+        '$added$before',
+      );
+    }
+    // Nothing new: both stay.
+    expect(withoutNewLinks(before, before, 'ana'), before);
+    expect(
+      withoutNewLinks('$linked\n$linked\n', '$linked\n$linked\n$plain', 'ana'),
+      '$linked\n$linked\n',
+    );
+  });
+
   test('an accepted task is written', () async {
     expect(
       await writeAudioProposal(

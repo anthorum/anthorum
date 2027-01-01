@@ -322,15 +322,34 @@ String withoutOtherNames(String source, String path, Iterable<String> names) {
 /// [current] without the links to [target] that were made in a line of
 /// [before]. A line changed since keeps its link.
 String withoutNewLinks(String current, String before, String target) {
-  final old = before.split('\n').toSet();
-  return [
-    for (final line in current.split('\n'))
-      if (unlinkRefNote(line, target) case final plain
-          when !old.contains(line) && old.contains(plain))
-        plain
-      else
-        line,
-  ].join('\n');
+  // How often each line was there, and for each place of a line, by its words,
+  // whether it was plain there: a page can have it both linked and not.
+  final had = <String, int>{};
+  final places = <String, List<bool>>{};
+  for (final line in before.split('\n')) {
+    had[line] = (had[line] ?? 0) + 1;
+    final plain = unlinkRefNote(line, target);
+    (places[plain] ??= []).add(line == plain);
+  }
+  final lines = current.split('\n');
+  // The copies of a linked line that were not there before.
+  final extra = <String, int>{};
+  for (final line in lines) {
+    extra[line] = (extra[line] ?? -(had[line] ?? 0)) + 1;
+  }
+  final seen = <String, int>{};
+  for (var i = 0; i < lines.length; i++) {
+    final line = lines[i];
+    final plain = unlinkRefNote(line, target);
+    final at = seen[plain] = (seen[plain] ?? -1) + 1;
+    final was = places[plain];
+    if (was == null || !was.contains(true) || extra[line]! <= 0) continue;
+    if (line != plain && (at >= was.length || was[at])) {
+      lines[i] = plain;
+      extra[line] = extra[line]! - 1;
+    }
+  }
+  return lines.join('\n');
 }
 
 /// The log row of one accepted or rejected suggestion.
