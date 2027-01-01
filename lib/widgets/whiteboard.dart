@@ -710,22 +710,38 @@ class _WhiteboardState extends State<Whiteboard>
         ? 0.1
         : 0.25;
     final z = math.min(1.0, math.max(floor, fit));
-    // Below the zoom floor the whole box cannot show: anchor on the first card (top row, leftmost).
+    // Below the zoom floor the whole box cannot show: open on the card where
+    // it starts (no arrow leads to it; top row, leftmost), never past an edge.
+    final targets = {for (final e in board.edges) e.to};
+    final starts = cs.where((c) => !targets.contains(c.id)).toList();
     final first = fit < floor && cs.isNotEmpty
-        ? (cs.toList()..sort(
+        ? ((starts.isEmpty ? cs.toList() : starts)..sort(
                 (a, b) => a.y != b.y ? a.y.compareTo(b.y) : a.x.compareTo(b.x),
               ))
               .first
         : null;
-    final ax = first?.x.toDouble() ?? minX, ay = first?.y.toDouble() ?? minY;
     // Centred across, from the top: no empty band above the cards.
-    final across = first == null
-        ? math.max(pad, (size.width - (maxX - minX) * z) / 2)
-        : pad;
+    double place(double min, double max, double? start, double room) {
+      final span = (max - min) * z;
+      if (start == null || span <= room - 2 * pad) {
+        return math.max(pad, (room - span) / 2) - min * z;
+      }
+      return (room / 2 - start * z).clamp(room - pad - max * z, pad - min * z);
+    }
+
+    final down = first != null && (maxY - minY) * z > size.height - 2 * pad
+        ? pad - first.y * z
+        : pad - minY * z;
     transform.value = Matrix4.identity()
       ..translateByDouble(
-        across - (ax + origin) * z,
-        pad - (ay + origin) * z,
+        place(
+              minX,
+              maxX,
+              first == null ? null : first.x + first.w / 2,
+              size.width,
+            ) -
+            origin * z,
+        down - origin * z,
         0,
         1,
       )

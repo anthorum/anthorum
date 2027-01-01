@@ -10,6 +10,12 @@ String prettyGraphLabel(String slug) {
   return words[0].toUpperCase() + words.substring(1);
 }
 
+/// A long path by its end: cut at the end, `packages/one` and `packages/two`
+/// read the same under two dots.
+String shortGraphPath(String title) => title.length > 16 && title.contains('/')
+    ? '…/${title.split('/').last}'
+    : title;
+
 /// What a treemap cell label is allowed to be, decided from geometry alone.
 class GraphLabelSpec {
   const GraphLabelSpec({

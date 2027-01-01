@@ -420,8 +420,7 @@ class _RepoMapViewState extends State<RepoMapView> {
       const SizedBox(height: kSpace12),
       Text(
         'Read by $repoMapExtractor@$repoMapVersion from '
-        'folders, declarations and imports; no AI. Calls between functions '
-        'are not traced.',
+        'folders, declarations, imports and calls; no AI.',
         style: theme.textTheme.bodySmall?.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
         ),
@@ -616,7 +615,7 @@ class _RepoMapViewState extends State<RepoMapView> {
 
 /// The layers diagram: area boxes placed by the diagram engine's layered
 /// layout, an arrow from each area to the areas it imports. Pans and zooms.
-class RepoLayersView extends StatelessWidget {
+class RepoLayersView extends StatefulWidget {
   const RepoLayersView({
     super.key,
     required this.layers,
@@ -629,10 +628,49 @@ class RepoLayersView extends StatelessWidget {
   final String? selected;
 
   @override
-  Widget build(BuildContext context) {
+  State<RepoLayersView> createState() => _RepoLayersViewState();
+}
+
+class _RepoLayersViewState extends State<RepoLayersView> {
+  final _camera = TransformationController();
+  RepoLayers? _placed;
+
+  @override
+  void dispose() {
+    _camera.dispose();
+    super.dispose();
+  }
+
+  /// Opens on the top layer: the corner of a wide drawing is empty.
+  void _place(double width) {
+    if (_placed == widget.layers || widget.layers.boxes.isEmpty) return;
+    _placed = widget.layers;
+    final top = widget.layers.boxes.reduce(
+      (a, b) => b.rect.$2 < a.rect.$2 ? b : a,
+    );
+    _camera.value = Matrix4.translationValues(
+      width / 2 - top.rect.$1 - top.rect.$3 / 2,
+      kSpace8,
+      0,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      _place(constraints.maxWidth);
+      return _drawing(context);
+    },
+  );
+
+  Widget _drawing(BuildContext context) {
+    final layers = widget.layers;
+    final selected = widget.selected;
+    final onTap = widget.onTap;
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     return InteractiveViewer(
+      transformationController: _camera,
       constrained: false,
       minScale: 0.3,
       maxScale: 2.5,

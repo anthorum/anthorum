@@ -12,6 +12,12 @@ their history is in the commit log and the GitHub release notes.
 - Tap a person in a box card or on the box's page to see their right and, for the owner of the box, change it: **Can edit**, **Can comment** or **Reads only**. It works on a box that is not open. It replaces the "can edit" switch.
 - A third right in a shared box, **Can comment**: the person reads every page, highlights and comments, and no page changes through them. Their comments reach the others by a sync between connected devices, or as a file (**Send changes** on the box's page). A device with an older version treats them as someone who only reads.
 
+### Fixed
+
+- Graph: every dot and its name are inside the screen when a map opens, dots no longer lie on each other, no dot covers a name, and the bar of the chosen page no longer hides dots. The line buttons above the map show their line's colour again.
+- Repo map: Layers opens on its top folder instead of an empty corner, and long folder names show their end, so that two folders no longer read the same.
+- A wide whiteboard or diagram opens on the card where it starts, not half off the screen.
+
 ## 0.55.0+244
 
 In short: a vault is now called a box, and one screen shows all boxes and devices, with one Add page for a device or a person. You choose when to sync for Wi-Fi, mobile data and roaming. "Synced" means that the other device confirmed it, and a big sync asks before it deletes. Search finds the page for a whole question. About a hundred faults are repaired.

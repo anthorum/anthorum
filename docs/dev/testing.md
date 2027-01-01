@@ -38,6 +38,7 @@ Run them by hand, with made-up data or a copy, never on a live vault. Without th
 | `test/search/search_vault_repro_test.dart` | `ANTHORUM_SEARCH_SAMPLE=<folder>` | search over copied pages |
 | `test/table/typed_edit_vault_copy_test.dart` | `TYPED_EDIT_DIR=<folder with orig/ and work/>` | every property edited once |
 | `packages/anthorum_core/test/table/typst_table_vault_copy_test.dart` | `ANTHORUM_TABLES_VAULT=<vault copy>` | every table read and edited |
+| `test/graph/every_map_test.dart` | `RENDER_DIR=<folder>` | saves a picture of each map of the graph screen, 64 made-up pages, phone and computer, light and dark |
 | `test/family/` board and views | `RENDER_DIR=<folder>` | saves pictures beside the checks |
 
 ## Newcomer jobs
