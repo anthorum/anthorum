@@ -91,9 +91,9 @@ Color highlightColor(String fill, Brightness brightness) {
 /// The highlight palette as offered to the user, in menu order: the verbatim
 /// Typst `fill:` expression paired with its label. Single source of truth for
 /// the toolbar's long-press menu and the Magic/slash colour picker, so the two
-/// can never drift apart.
+/// can never drift apart. Typst's own fill (`''`, a plain `#highlight[...]`)
+/// looks like Yellow, so it has no line here; a page that has it keeps it.
 const List<(String, String)> kHighlightChoices = [
-  ('', 'Default'),
   (kHighlightYellow, 'Yellow'),
   (kHighlightGreen, 'Green'),
   (kHighlightPink, 'Pink'),

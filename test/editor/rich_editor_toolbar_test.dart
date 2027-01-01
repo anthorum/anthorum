@@ -2,11 +2,12 @@ import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:anthorum/controlled_editor.dart' show kHighlightNone;
 import 'package:anthorum/rich_editor.dart';
 import 'support/rich_editor_samples.dart';
 
 void main() {
-    test('list toggles one line, continues, and empty Enter exits', () {
+  test('list toggles one line, continues, and empty Enter exits', () {
     final saved = <String>[];
     final controller = AnthorumEditingController(
       source: 'item',
@@ -225,6 +226,21 @@ void main() {
 
     controller.toggleHighlight();
     expect(saved, contains('#highlight[привет]'));
+
+    // A highlight without a colour of its own still shows, and every colour of
+    // the menu changes it (PT.10: the menu has no "Default" beside Yellow).
+    expect(highlightSwatchColor(''), highlightSwatchColor(kHighlightYellow));
+    expect(kHighlightChoices.map((c) => c.$1), isNot(contains('')));
+    for (final (fill, _) in kHighlightChoices) {
+      if (fill == kHighlightNone) continue;
+      controller.setHighlight(fill);
+      expect(saved, contains('#highlight(fill: $fill)[привет]'));
+      controller.setHighlight('');
+      expect(saved, contains('#highlight[привет]'));
+    }
+    controller.setHighlight(null);
+    expect(saved, isNot(contains('#highlight')));
+    controller.toggleHighlight();
 
     controller.setHighlight(kHighlightGreen);
     expect(saved, contains('#highlight(fill: $kHighlightGreen)[привет]'));
