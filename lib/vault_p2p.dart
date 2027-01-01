@@ -7,6 +7,7 @@ import 'p2p/p2p_service.dart';
 import 'p2p/peer_entry.dart';
 import 'p2p/sync_overview.dart';
 import 'sync_notices.dart' show SyncActivity;
+import 'sync_when.dart';
 import 'vault.dart';
 import 'vault_registry.dart';
 
@@ -42,6 +43,7 @@ P2pService vaultP2pService(
         SyncActivity.instance.bigFile(entry.name, moving: moving),
     // Read at each question: pausing makes a new list.
     isPaused: (id) => registry.pausedDevices.contains(id),
+    isHeld: () => SyncWhen.instance.holds(entry.id),
     onConnected: (id) => registry.setDevicePaused(id, false),
     recipients: () => current().shareRecipients,
     saveRecipients: (recipients) =>

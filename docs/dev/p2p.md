@@ -30,6 +30,19 @@ A code holds the device's id, a secret and its addresses. It works once and for 
 
 In a pair only one device runs the sync: the one with the smaller node id. The other only serves, and sends `POST /tylog-notify` when it has a change. This way the two never write against each other. A device has one node id for all its vaults, and a front server chooses the vault by the name and password of the request.
 
+## When it may sync
+
+`lib/sync_when.dart` (`SyncWhen`) says whether sync may run by itself now, for paired devices and for Nextcloud. A person chooses it under When to sync, per kind of connection; `NetworkBridge.kt` says which one a phone has. By default nothing waits.
+
+- While it waits, this device lets no other one in (`isHeld`, beside `isPaused`), or the one that runs the pair's sync would go on fetching. It is not a pause: nothing is written to the list of boxes, and Sync now or connecting a device opens that one box (`allow`).
+- Timed sync opens for five minutes at :00 and :30, longer while something still moves. Two devices that both sync every 30 minutes therefore meet. When it opens, the device asks the others to sync even if it has nothing new.
+- A time in which nothing synced comes back at the next half hour, also with "Once a day".
+- When the connection changes to one that has to wait, a sync that runs by itself stops after the file it is at. One that a person asked for goes on.
+- Without any network nothing waits, so Bluetooth works as before.
+- With the app closed, Android's job for Nextcloud follows the same choice (`vault_service.dart`).
+
+Compared with Syncthing-Fork (run conditions for Wi-Fi, metered Wi-Fi, mobile data and roaming, and a schedule of some minutes per hour): the same conditions, with one choice per connection instead of switches beside a schedule, and times that follow the clock.
+
 ## When it says "Synced"
 
 Contact alone proves nothing, so both devices say "Synced" only after two messages around a run (`POST /anthorum-confirm`, JSON):

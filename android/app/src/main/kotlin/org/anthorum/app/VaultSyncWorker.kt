@@ -56,6 +56,7 @@ class VaultSyncWorker(
             engine.dartExecutor.binaryMessenger,
             onBackgroundDone = { success -> done.complete(success) },
         )
+        val network = NetworkBridge(applicationContext, engine.dartExecutor.binaryMessenger)
         try {
             val deadline = System.currentTimeMillis() + TIMEOUT_MILLIS
             val success = withTimeout(TIMEOUT_MILLIS) {
@@ -79,6 +80,7 @@ class VaultSyncWorker(
             Result.retry()
         } finally {
             bridge.dispose()
+            network.dispose()
             engine.destroy()
         }
     }

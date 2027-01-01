@@ -303,6 +303,9 @@
     "SyncWaitingPage": [
       "sync_waiting_page"
     ],
+    "SyncWhenSheet": [
+      "sync_when_sheet"
+    ],
     "TaskEditSheet": [
       "task_edit_sheet",
       "task_edit_dialog"

@@ -337,5 +337,5 @@ class _OtherDevice extends P2pService {
       PeerEntry(nodeId: 'new', name: 'New tablet', pairedAt: DateTime.now());
 
   @override
-  Future<void> syncAll({bool patient = false}) async {}
+  Future<void> syncAll({bool patient = false, bool ask = false}) async {}
 }

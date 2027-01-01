@@ -318,6 +318,8 @@ class VaultRegistry {
     this.keepSyncingAsked = false,
     this.pausedDevices = const [],
     this.pausedVaults = const [],
+    this.syncPaces = const {},
+    this.syncWindowAt,
     this.loadWarning,
     String? deviceId,
   }) : deviceId = deviceId ?? newDeviceId();
@@ -379,6 +381,11 @@ class VaultRegistry {
 
   /// Vaults whose P2P sync is paused, by vault id.
   List<String> pausedVaults;
+
+  /// How often sync runs by itself per kind of connection, and when it last
+  /// did so at a set time; see `lib/sync_when.dart`.
+  Map<String, String> syncPaces;
+  DateTime? syncWindowAt;
 
   /// Stable per-install identifier, used to name this device's reading-state
   /// file inside the vault (`_system/reading/<deviceId>.json`).
@@ -571,6 +578,11 @@ class VaultRegistry {
       keepSyncingAsked: json['keepSyncingAsked'] == true,
       pausedDevices: _strings(json['pausedDevices']),
       pausedVaults: _strings(json['pausedVaults']),
+      syncPaces: switch (json['syncPaces']) {
+        final Map paces => paces.map((k, v) => MapEntry('$k', '$v')),
+        _ => const {},
+      },
+      syncWindowAt: DateTime.tryParse(text('syncWindowAt') ?? ''),
       vaultOffers: json['vaultOffers'] is List
           ? (json['vaultOffers'] as List)
                 .map(PendingVaultOffer.fromJson)
@@ -905,6 +917,12 @@ class VaultRegistry {
 
   Future<void> setBatteryMode(String mode) {
     batteryMode = mode;
+    return save();
+  }
+
+  Future<void> setSyncWhen(Map<String, String> paces, DateTime? windowAt) {
+    syncPaces = paces;
+    syncWindowAt = windowAt;
     return save();
   }
 
@@ -1268,6 +1286,8 @@ class VaultRegistry {
         if (keepSyncingAsked) 'keepSyncingAsked': true,
         if (pausedDevices.isNotEmpty) 'pausedDevices': pausedDevices,
         if (pausedVaults.isNotEmpty) 'pausedVaults': pausedVaults,
+        if (syncPaces.isNotEmpty) 'syncPaces': syncPaces,
+        'syncWindowAt': ?syncWindowAt?.toUtc().toIso8601String(),
         if (vaultOffers.isNotEmpty)
           'vaultOffers': vaultOffers.map((offer) => offer.toJson()).toList(),
         'vaults': entries.map((entry) => entry.toJson()).toList(),

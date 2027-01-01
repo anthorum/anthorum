@@ -19,6 +19,13 @@ paired devices. Much of this page is about the server route.
 | "Sync now" on the Sync screen | Full sync | immediate |
 | No network, Bluetooth on in Settings > Devices | A paired phone near you is found and synced, with both apps open | about half a minute, then as fast as Bluetooth allows |
 
+Settings > Devices > **When to sync** changes these times. For Wi-Fi, mobile data and
+roaming each, you choose all the time (the table above), every 30 minutes, once a day, or
+only when you ask. Another phone's hotspot counts as mobile data. While sync waits, the
+Devices page says for what, such as "Waits: this phone is roaming" or "Next sync at 14:30",
+and your other devices can't fetch from this phone either. **Sync now** on this phone always
+works, for that one box. Typing in Anthorum is saved on the phone as always.
+
 Android decides when background work really runs. Battery savers (Huawei, Samsung)
 can delay or skip the 15-minute job, so "near-realtime" holds only while the app
 is open.

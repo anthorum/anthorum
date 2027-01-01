@@ -71,3 +71,31 @@ grep -q "Shares still waiting: 1" waiting.log || {
   echo "::error::the share did not come back"
   exit 1
 }
+
+# The kind of network decides when sync may run (NetworkBridge.kt). The phone
+# roams once its carrier's settings call its own network a foreign one.
+network() {
+  for _ in $(seq 45); do
+    "$adb" logcat -d -s Anthorum | grep "Network: " | tail -1 | grep -q "Network: $1" && return
+    sleep 2
+  done
+  "$adb" logcat -d -s Anthorum | grep "Network: " || true
+  "$adb" shell dumpsys telephony.registry | grep -m3 "mServiceState" | cut -c1-900
+  "$adb" shell settings list global | grep -i roaming || true
+  echo "::error::the app did not hear of the network: $1"
+  exit 1
+}
+"$adb" root >/dev/null
+"$adb" wait-for-device
+"$adb" shell settings put global data_roaming 1
+"$adb" shell settings put global data_roaming1 1
+"$adb" shell svc data enable
+"$adb" shell svc wifi disable
+network mobile
+"$adb" shell cmd phone cc set-value -p gsm_roaming_networks_string_array "$("$adb" shell getprop gsm.operator.numeric | tr -d '\r' | cut -d, -f1)"
+"$adb" emu gsm voice roaming
+"$adb" emu gsm data roaming
+network roaming
+"$adb" shell svc wifi enable
+network wifi
+echo "The app hears of Wi-Fi, mobile data and roaming"

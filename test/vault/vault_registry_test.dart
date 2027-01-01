@@ -848,6 +848,8 @@ void main() {
           'node': ['family'],
         },
         'pausedDevices': ['node'],
+        'syncPaces': {'roaming': 'day'},
+        'syncWindowAt': '2027-01-01T14:30:00.000Z',
         'vaults': <Object>[],
       }),
     );
@@ -859,6 +861,8 @@ void main() {
       'node': ['family'],
     });
     expect(registry.pausedDevices, ['node']);
+    expect(registry.syncPaces, {'roaming': 'day'});
+    expect(registry.syncWindowAt, DateTime.utc(2027, 1, 1, 14, 30));
 
     // Tags that could not be saved don't come back with the next save.
     await file.delete();

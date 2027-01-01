@@ -13,6 +13,7 @@ import 'diagnostics/error_reports.dart';
 
 import 'nextcloud_sync.dart';
 import 'sync_review.dart';
+import 'sync_when.dart';
 import 'scanner.dart';
 import 'vault.dart';
 import 'vault_lock.dart';
@@ -79,6 +80,12 @@ Future<void> _runOnce(DateTime deadline) async {
   final entry = registry.active;
   final cloud = entry.cloud;
   if (cloud == null || !cloud.isReady) return;
+  final when = SyncWhen.instance..start(paces: registry.syncPaces);
+  // Only the kind of connection is asked here; the trace says when it synced.
+  when.stop();
+  await when.follow();
+  final pace = when.pace;
+  if (!when.known || pace == SyncPace.asked) return;
   final storage = entry.storage;
   final vault = Vault.withStorage(storage);
 
@@ -109,7 +116,16 @@ Future<void> _runOnce(DateTime deadline) async {
   try {
     await checkHandover();
     if (handover) return;
-    if (await backgroundSyncRecentlyCompleted(storage)) return;
+    if (await backgroundSyncRecentlyCompleted(
+      storage,
+      within: switch (pace) {
+        SyncPace.halfHour => const Duration(minutes: 25),
+        SyncPace.day => const Duration(hours: 24),
+        _ => const Duration(minutes: 5),
+      },
+    )) {
+      return;
+    }
     if (!DateTime.now().isBefore(deadline)) return;
     // No conflict gate. This path kept the blanket suspend that the foreground
     // dropped, so one pending record still stopped the whole vault syncing —
@@ -130,7 +146,8 @@ Future<void> _runOnce(DateTime deadline) async {
     final result = await NextcloudSync(cloud).sync(
       vault,
       trigger: 'background',
-      isCancelled: () => handover || DateTime.now().isAfter(deadline),
+      isCancelled: () =>
+          handover || DateTime.now().isAfter(deadline) || when.pace != pace,
     );
     if (!result.requiresIndexRefresh) return;
     await checkHandover();
@@ -230,6 +247,7 @@ Future<void> recordBackgroundFailure(
 Future<bool> backgroundSyncRecentlyCompleted(
   VaultStorage storage, {
   DateTime? now,
+  Duration within = const Duration(minutes: 5),
 }) async {
   now ??= DateTime.now();
   try {
@@ -247,7 +265,7 @@ Future<bool> backgroundSyncRecentlyCompleted(
         final at = DateTime.tryParse(event['timestamp'] as String);
         if (at == null) continue;
         final age = now.difference(at);
-        return !age.isNegative && age < const Duration(minutes: 5);
+        return !age.isNegative && age < within;
       } on FormatException {
         continue;
       } on TypeError {

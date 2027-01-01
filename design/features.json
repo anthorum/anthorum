@@ -751,7 +751,9 @@
         "tool/bluetooth_two_phones.py",
         "tool/two_emulators.sh",
         "lib/vault_id.dart",
-        "lib/nextcloud_sync/readers_people.dart"
+        "lib/nextcloud_sync/readers_people.dart",
+        "lib/sync_when.dart",
+        "lib/widgets/settings/sync_when_sheet.dart"
       ]
     },
     "sync_dash": {

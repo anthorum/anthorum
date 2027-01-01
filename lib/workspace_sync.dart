@@ -26,7 +26,7 @@ extension _WorkspaceSync on WorkspaceController {
   }
 
   Future<void> _pollTick({bool remoteChanged = false}) async {
-    if (_disposed) return;
+    if (_disposed || SyncWhen.instance.holds(entry?.id)) return;
     final generation = _vaultGeneration;
     if (_copyingVault || syncing || editingRecently || _pollInFlight) return;
     _pollInFlight = true;
@@ -375,6 +375,11 @@ extension _WorkspaceSync on WorkspaceController {
       return _syncDesktopRevisions(opened, generation);
     }
     if (config == null) throw const WorkspaceSyncNotConfigured();
+    final vaultId = entry?.id;
+    bool held() =>
+        !const {'manual', 'retry', 'setup'}.contains(trigger) &&
+        SyncWhen.instance.holds(vaultId);
+    if (held()) return false;
     // A background maintenance pass held this for ~2 min on a P30; yield to UI.
     var acquired = false;
     _acquiringSyncLock = true;
@@ -546,6 +551,7 @@ extension _WorkspaceSync on WorkspaceController {
         initialMode: initialMode,
         pushOnly: pushOnly,
         remoteChanged: remoteChanged,
+        isCancelled: held,
       );
       if (NextcloudSync.isStopped(opened.storage)) throw SyncCancelled();
       if (!_owns(opened, generation)) return false;

@@ -329,7 +329,7 @@ void main() {
         await friend.sync();
       });
       await job.back();
-      await job.tap('Library');
+      // Back leads to the Library, where the job began.
       await job.tap('Days', first: true);
       await job.expectWords('We leave at noon');
       // The friend renames the page that is open here: it stays open.

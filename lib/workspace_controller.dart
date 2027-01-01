@@ -119,6 +119,7 @@ import 'nextcloud_sync.dart';
 import 'sync_review.dart';
 import 'sync_notices.dart';
 import 'sync_versions.dart';
+import 'sync_when.dart';
 import 'nextcloud_sync/conflict_choice.dart' show conflictText;
 import 'nextcloud_sync/push_client.dart';
 import 'nextcloud_sync/vault_hint.dart';
@@ -2337,16 +2338,19 @@ class WorkspaceController extends ChangeNotifier {
       return;
     }
     if (!(cloud?.isReady ?? false)) return;
-    _pushClient = NextcloudPushClient(
-      cloud!,
-      onFilesChanged: () {
-        _pushDebounce?.cancel();
-        _pushDebounce = Timer(
-          const Duration(seconds: 1),
-          () => unawaited(pollTick(remoteChanged: true)),
-        );
-      },
-    )..start();
+    // Not while sync waits: it holds a connection open.
+    if (!SyncWhen.instance.holds(entry?.id)) {
+      _pushClient = NextcloudPushClient(
+        cloud!,
+        onFilesChanged: () {
+          _pushDebounce?.cancel();
+          _pushDebounce = Timer(
+            const Duration(seconds: 1),
+            () => unawaited(pollTick(remoteChanged: true)),
+          );
+        },
+      )..start();
+    }
     _cloudPoll = Timer.periodic(
       const Duration(seconds: 20),
       (_) => unawaited(pollTick()),
@@ -2359,6 +2363,13 @@ class WorkspaceController extends ChangeNotifier {
     _pushDebounce?.cancel();
     _pushClient?.close();
     _pushClient = null;
+  }
+
+  /// Sync got its time or its network, or lost it ([SyncWhen]).
+  void followSyncWhen() {
+    if (!(_cloudPoll?.isActive ?? false)) return;
+    startCloudPolling();
+    unawaited(pollTick());
   }
 
   Future<void> pollOnResume() async {

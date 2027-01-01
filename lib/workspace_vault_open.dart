@@ -623,7 +623,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       _cloudAutosave = Timer(const Duration(seconds: 1), _runIdleMaintenance);
       return;
     }
-    if (cloud?.isReady ?? false) {
+    if ((cloud?.isReady ?? false) && !SyncWhen.instance.holds(entry?.id)) {
       // Conflicted paths are skipped per-path by the sync loop; see pollTick.
       await syncNow(trigger: 'autosave');
       return;

@@ -18,6 +18,8 @@ sync_overview_vaults_dark.json	stale
 sync_overview_vaults_light.json	stale
 sync_overview_wide_dark.json	stale
 sync_overview_wide_light.json	stale
+sync_when_sheet_dark.json	missing
+sync_when_sheet_light.json	missing
 vault_page_dark.json	stale
 vault_page_light.json	stale
 vaults_sheet_dark.json	stale

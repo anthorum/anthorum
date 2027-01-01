@@ -4678,6 +4678,7 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.83 Try the five new role questions (Q1-NOMATCH, Q2-COUNT, Q3-COLOUR, D3-VAGUE, D3-REPEAT) with claude:sonnet on the Mac, so that the review before a release asks them there too (found 2027-01-01)
 - [ ] `idea` ID.84 a box whose other people have all left reads Only you but still offers Delete for everyone (found 2027-01-01)
 - [x] `idea` ID.85 Give a box on the device page and on a tag, and the Share with someone sheet, do not use the new Add page yet (found 2027-01-01) (2027-01-01: done: the device page and the Share with someone sheet open the Add page; a tag still gives a box to all its devices at once, which the Add page of one box cannot)
+- [ ] `idea` ID.86 The Sync page of a box does not say that sync waits for Wi-Fi or its time; only the Devices page does (found 2027-01-01)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 
@@ -4910,7 +4911,7 @@ Owner 2026-12-24: the device dashboard is still not at Syncthing's level; improv
 - [x] `G5` DD.16 Text saved in the same instant in which sync deletes or renames that file away is lost (next version, first of the sync tasks; found by random tests 2026-12-24, seeds 70038 and 70015); done-when: first it is shown whether typing in the app itself can hit it, not only another program; then the text is kept and the random rounds pass with typing at the moment of a delete
 - [ ] `G5` DD.7 Direction per vault and device: both ways, only send, only receive (after RC.1) (2026-12-30: partly built; left: only send or only receive between own devices; a person who only reads a shared vault is refused)
 - [ ] `G5` DD.8 Choose what a device keeps: whole vault, no large files, or picked folders (after RC.1)
-- [ ] `G5` DD.9 When to sync: pause everything, Wi-Fi only, charging, battery, speed limit, full disk (after RC.1) (2026-12-30: partly built; left: everything but the pause per device and per vault)
+- [ ] `G5` DD.9 When to sync: pause everything, Wi-Fi only, charging, battery, speed limit, full disk (after RC.1) (2027-01-01: partly built in PR 951; left: a try on a phone with roaming, pause everything, charging, battery, speed limit, full disk)
 - [ ] `G5` DD.10 Accept vaults from a trusted device without asking, off by default (after RC.1, with SR.7)
 - [ ] `G5` DD.11 Devices tell each other name, app version, free space and vault name (after RC.1) (2026-12-30: partly built; left: app version, free space and the vault name later on; the name of the device is sent)
 - [ ] `G5` DD.12 How this device can be reached: network, internet, relay, Windows firewall hint (after RC.1) (2026-12-30: partly built; left: how this device can be reached and the firewall hint; the way to each other device is shown)
