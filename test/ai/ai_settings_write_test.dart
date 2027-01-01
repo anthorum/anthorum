@@ -68,6 +68,16 @@ void main() {
     expect(mine.changedOn(was, was: was).toJson(), mine.toJson());
   });
 
+  test('two devices change different fields of one server', () {
+    const a = AiConnection(id: 'a', label: 'A', url: 'http://localhost:1');
+    const was = AiSettings(connections: [a]);
+    final now = was.upsertConnection(a.copyWith(label: 'Desk'));
+    final mine = was.upsertConnection(a.copyWith(url: 'http://localhost:9'));
+    final whole = mine.changedOn(now, was: was).connections.single;
+    expect(whole.label, 'Desk');
+    expect(whole.url, 'http://localhost:9');
+  });
+
   test('a server keeps what only the workers know', () async {
     FlutterSecureStorage.setMockInitialValues({});
     final dir = await Directory.systemTemp.createTemp('anthorum_ai_write_');
