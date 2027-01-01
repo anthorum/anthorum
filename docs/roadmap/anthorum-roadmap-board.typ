@@ -2881,6 +2881,22 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "now"),
 )
 
+#tylog.task(
+  id: "BD.4",
+  text: "A tap on a person in a box card or on the box's page opens one small sheet with their right (can edit, reads",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "now"),
+)
+
+#tylog.task(
+  id: "BD.5",
+  text: "A third right, can comment: the person reads every page and writes comments that everyone in the box sees,...",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "later"),
+)
+
 == G6 Paper archive results
 
 #tylog.task(
