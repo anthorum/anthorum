@@ -147,6 +147,8 @@ class VaultPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final group = facts.group, share = facts.share;
+    // Nobody else in it, never or no longer: the box is only mine.
+    final alone = facts.others.isEmpty;
     final connected = {
       for (final peer in facts.entry.peers) groupDeviceId(peer.nodeId),
     };
@@ -189,7 +191,7 @@ class VaultPage extends StatelessWidget {
                   title: share.owner.isEmpty ? 'Someone else' : share.owner,
                   subtitle: 'Keeps this box. You can only read it',
                 )
-              else if (group == null)
+              else if (group == null || alone)
                 const AppTile(icon: Icons.person_outline, title: 'Only you')
               else
                 for (final person in [
@@ -200,7 +202,7 @@ class VaultPage extends StatelessWidget {
               if (actions.share != null && !_readsOnly && share == null)
                 AppTile(
                   icon: Icons.person_add_alt,
-                  title: 'Share with someone',
+                  title: alone ? 'Add a person' : 'Share with someone',
                   onTap: actions.share,
                 ),
               if (actions.sendPages != null && group == null)

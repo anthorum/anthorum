@@ -47,7 +47,7 @@ class VaultsSheet extends StatelessWidget {
     children: [
       for (final vault in vaults)
         AppTile(
-          icon: vault.group == null && vault.share == null
+          icon: vault.others.isEmpty && vault.share == null
               ? AppIcons.folder
               : Icons.folder_shared_outlined,
           title: vault.entry.name,

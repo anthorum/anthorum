@@ -50,6 +50,8 @@ abstract interface class VaultPageHost implements HomeHost {
 
   Future<void> shareWithSomeone();
 
+  Future<void> addPerson();
+
   Future<void> showShares();
 
   Future<void> showDevices();
@@ -263,7 +265,10 @@ class VaultPageFlow extends HomeFlow<VaultPageHost> {
           }),
         );
       },
-      share: () => onThis('share', home.shareWithSomeone),
+      // A box of my own gets the person itself; a shared one has its page.
+      share: () => group == null
+          ? onThis('add a person', home.addPerson)
+          : onThis('share', home.shareWithSomeone),
       sendPages: () => onThis('send pages', home.showShares),
       addDevice: () => onThis('add a device', home.showDevices),
       backup: () => onThis('show the backup', home.showSyncDashboard),

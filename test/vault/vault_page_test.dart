@@ -11,7 +11,7 @@ import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_facts.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/settings/devices_page.dart';
-import 'package:anthorum/widgets/share_with_sheet.dart';
+import 'package:anthorum/widgets/group_sheet.dart';
 import 'package:anthorum/widgets/vault_page.dart';
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/anthorum_core.dart'
@@ -80,7 +80,7 @@ class _SlowSwitchHost implements VaultPageHost {
   }
 
   @override
-  Future<void> shareWithSomeone() async => shares++;
+  Future<void> addPerson() async => shares++;
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -201,7 +201,7 @@ void main() {
     await close(tester);
   });
 
-  for (final row in ['Add a device', 'Share with someone', 'Backup']) {
+  for (final row in ['Add a device', 'Add a person', 'Backup']) {
     testWidgets('"$row" of a vault that does not open leaves the open one '
         'alone', (tester) async {
       final home = await openTheirs(tester);
@@ -251,8 +251,8 @@ void main() {
     await turn(tester);
     await settle(tester, find.text('My devices'));
 
-    await tester.tap(find.text('Share with someone'));
-    await tester.tap(find.text('Share with someone'));
+    await tester.tap(find.text('Add a person'));
+    await tester.tap(find.text('Add a person'));
     await tester.pump();
     host.opened.complete();
     await turn(tester);
@@ -272,10 +272,10 @@ void main() {
         registry.entries.singleWhere((e) => e.id == 'theirs'),
       ),
     );
-    await tester.tap(find.text('Share with someone'));
-    await settle(tester, find.byType(ShareWithSheet));
+    await tester.tap(find.text('Add a person'));
+    await settle(tester, find.byType(AddPersonDialog));
 
-    expect(find.byType(ShareWithSheet), findsNothing);
+    expect(find.byType(AddPersonDialog), findsNothing);
     await close(tester);
   });
 

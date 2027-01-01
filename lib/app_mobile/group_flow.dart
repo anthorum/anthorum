@@ -78,6 +78,39 @@ class GroupFlow extends HomeFlow<GroupHost> {
     showSnack(context, 'Started $name. Tap Share with someone to invite them');
   }
 
+  /// Makes the open vault a shared one, after saying what the person will get
+  /// and asking once. True when it is shared now and its Share page can be
+  /// shown.
+  Future<bool> addPerson() async {
+    final v = vault, entry = workspace.entry;
+    if (v == null || entry == null) return false;
+    if (!await saveToLeave() || !context.mounted) return false;
+    var added = false;
+    await guarded(context, 'add a person', () async {
+      if (await readGroupSpace(v.storage) != null) {
+        added = true;
+        return null;
+      }
+      if (!context.mounted) return null;
+      final you = await askAddPerson(
+        context,
+        entry.name,
+        pages: workspace.index?.notesByPath.length,
+      );
+      if (you == null || !context.mounted || vault != v) return null;
+      await withProgress(
+        context,
+        'Adding a person',
+        (_) => shareOwnVault(v.markedStorage, name: entry.name, you: you),
+      );
+      await workspace.reloadGroupRole();
+      home.queueCloudSync();
+      added = true;
+      return null;
+    });
+    return added && context.mounted && vault == v;
+  }
+
   /// Opens the shared vault that [code] is for, a new one on this device when
   /// it has none yet. False when nothing was opened.
   Future<bool> openVaultForCode(PairingCode code) async {

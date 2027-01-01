@@ -2708,7 +2708,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "BD.1",
   text: "Any box can get a person: Add a person on a box of one's own writes the people record into that same box,...",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "now"),
 )

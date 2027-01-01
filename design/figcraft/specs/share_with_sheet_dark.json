@@ -61,9 +61,9 @@
          },
          {
           "t": "tile",
-          "lead": "folder_shared_outlined",
-          "title": "Everything in Journal",
-          "sub": "All its pages, the same on both devices"
+          "lead": "person_add_alt",
+          "title": "Add a person to Journal",
+          "sub": "They get all its pages. It stays the same box"
          },
          {
           "t": "tile",

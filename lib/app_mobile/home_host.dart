@@ -564,6 +564,9 @@ class _HomeHost
   Future<void> shareWithSomeone() => _s._sharePlace();
 
   @override
+  Future<void> addPerson() => _s._addPerson();
+
+  @override
   Future<void>? get assetLoadFuture => _s._assetLoadFuture;
 
   @override

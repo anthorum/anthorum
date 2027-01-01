@@ -48,6 +48,7 @@ void main() {
       showSharePage: () async => did.add('share page'),
       switchVault: (entry) async => did.add('switch'),
       newSharedVault: () async => did.add('new'),
+      addPerson: () async => did.add('add a person'),
     );
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 200)),
@@ -59,9 +60,9 @@ void main() {
   testWidgets('a vault not shared yet asks what to share', (tester) async {
     final (_, did) = await open(tester);
     expect(find.text('What do you want to share?'), findsOneWidget);
-    await tester.tap(find.text('Everything in My notes'));
+    await tester.tap(find.text('Add a person to My notes'));
     await tester.pumpAndSettle();
-    expect(did, ['share page']);
+    expect(did, ['add a person']);
   });
 
   testWidgets('a paired vault of your own asks too', (tester) async {

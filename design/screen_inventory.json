@@ -5,6 +5,9 @@
     "AboutPage": [
       "settings_about"
     ],
+    "AddPersonDialog": [
+      "add_person_dialog"
+    ],
     "AddToNoteSheet": [
       "add_to_note_sheet",
       "add_to_note_popover"

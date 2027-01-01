@@ -1,6 +1,10 @@
 {
   "schema": 1,
   "frames": {
+    "add_person_dialog": {
+      "status": "covered",
+      "test": "test/design/group_frames_test.dart"
+    },
     "add_to_note_popover": {
       "status": "pending",
       "test": "test/design/add_to_note_frames_test.dart"
@@ -1697,10 +1701,11 @@
     }
   },
   "baseline": {
-    "covered": 249,
+    "covered": 250,
     "manual": 11,
     "drift": 259,
     "hashes": {
+      "add_person_dialog": "3f1954b219b9ce423b980d80321880421901f61a0c6f7e3abd2b3994337cbfdb",
       "ai_setup_share_sheet": "5f527037ec87b00443dc897add6d79257ea3a98c73c5389d0f7e0184a7184eba",
       "anthorum_password_remove": "112e247feb6e7c02852e70fd073b2eb288dd34d903b3375cde9885032fbf852f",
       "anthorum_password_set": "7cb0f2c69dd5c68fa4d2c2b783be59aad1d2a8dfce0efbf8fc487e9d1e6912a1",
@@ -1873,7 +1878,7 @@
       "share_open_passphrase": "ef096fb9cc284427a4d18fb7345bad8a893254f3316a26ef21f1926f020035c5",
       "share_passphrase": "f9b58ae2f5d5fa2aa1e15b62bb0fb41ef92c3186d31eb40ce8fb3388a2324397",
       "share_remove_dialog": "bd8bc5bf42c49e27874b871f58eccd1e53a88be11396dc93aa2aed8ee1459f90",
-      "share_with_sheet": "c714dbcd91f0053333f6ca3a4773c3c8cd6c0029c53f75a29522587c181fc97d",
+      "share_with_sheet": "1c7e72e5fdb99424e6aaacad30a174bc1deb963f4f46415dab1620c6c5cd5e95",
       "shares_sheet": "1f90b69a25f3db11d1a7c88c9bd95411984fcd2b0cc160533a8c98847db03db4",
       "shares_sheet_space": "3ead35402c43bf9521aef4334e949212981971719ab0488cd34f803b0074cff6",
       "start_error_reports": "f03c2733b087c9a7d4435cac70dea44bc1b9d78234a6294defc70413e1a21007",
@@ -1915,7 +1920,7 @@
       "thing_delete_dialog": "5fe1614aa8a0b87567c5e5802f460d4c1e1d005df174f658163a4839f7bce359",
       "update_available_dialog": "7800cbcbbf78fe8e606d1224a708cbdf27eeb7f23fdcbac87e0b9ebbb2b47f1c",
       "vault_not_opened_dialog": "f0a097a8333df9ccf13bca62459900a5f5849f30b0d51d875f1d11221088938d",
-      "vault_page": "78929adeaab511ae4472f917aa0254eab6abba37d3bcb7207bfc47a2b75d0332",
+      "vault_page": "d293e82b3c9cc108de920bc9c9e14f84bf999155ec12e75537e1cf087cf10920",
       "vault_page_shared": "738b9fae3079010ac5b0712fc98158acff3cfcab9345a8fc512973f927cd72e8",
       "vaults_sheet": "514b01f1e170161d48cb437020ff05ed05e020babccf0c5d8dd394023eb28497",
       "view_name_dialog": "b08fe073b79c28b57f671c2638efa158b0f766e0ccf0f52ffbf540a46b0bb3ca",
