@@ -11,8 +11,8 @@ import '../vault_registry.dart';
 /// a vault of their own that another device has.
 ///
 /// [showSharePage] shows the Share page of the open vault, [newSharedVault]
-/// starts a shared vault and opens it, [addPerson] makes the open vault a
-/// shared one after asking, and shows its Share page.
+/// starts a shared vault and opens it, [addPerson] opens the Add page
+/// of the open vault.
 Future<void> openShareWithSomeone(
   BuildContext context, {
   required VaultRegistry registry,

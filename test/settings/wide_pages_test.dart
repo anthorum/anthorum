@@ -1,3 +1,4 @@
+import 'package:anthorum/knowledge_screen.dart';
 import 'package:anthorum/widgets/help_page.dart';
 import 'package:anthorum/widgets/settings/settings_page.dart';
 import 'package:anthorum_ui/ds/ds.dart';
@@ -15,6 +16,15 @@ void main() {
         children: [ListTile(title: Text('Repair pages'))],
       ),
       find.byType(ListTile),
+    ),
+    (
+      'Missing pages',
+      const TriageMissingPagesScreen(
+        targets: [
+          UnresolvedTarget('Ana Costa', ['notes/trip.typ']),
+        ],
+      ),
+      find.byType(CheckboxListTile),
     ),
   ]) {
     testWidgets('$name is no wider than a list on a wide window', (

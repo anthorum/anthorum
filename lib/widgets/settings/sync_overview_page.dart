@@ -189,6 +189,7 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
           knownTags: _knownTags,
           latest: _latest,
           onChanged: _reload,
+          onAdd: widget.onAdd,
         ),
       ),
     );
@@ -253,16 +254,7 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
 
   /// Picks a box for [device], then opens its Add page.
   Future<void> _pickBox(SyncOverview data, OverviewDevice device) async {
-    final id = await showAppSheet<String>(
-      context,
-      isScrollControlled: true,
-      builder: (_) => GiveVaultSheet(
-        data: data,
-        targets: [device],
-        title: 'Give a box to ${device.name}',
-        everyone: 'It has this one',
-      ),
-    );
+    final id = await pickBoxFor(context, data, device);
     if (id != null && mounted) await _addTo(id);
   }
 

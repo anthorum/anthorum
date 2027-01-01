@@ -11,6 +11,7 @@ import 'package:anthorum/widgets/delete_vault_dialog.dart';
 import 'package:anthorum/widgets/recently_deleted_page.dart';
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum/widgets/settings/settings_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -197,6 +198,11 @@ void main() {
     await settleUntil(
       tester,
       () => find.text('Lisbon in May').evaluate().isNotEmpty,
+    );
+    // No wider than a list on a wide window, Put back near its words.
+    expect(
+      tester.widget<SettingsPage>(find.byType(SettingsPage)).asList,
+      isTrue,
     );
     expect(find.text('Removed for good in 30 days'), findsOneWidget);
     await tester.tap(find.text('Put back'));

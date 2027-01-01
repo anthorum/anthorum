@@ -566,7 +566,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.80",
   text: "A test that builds dates in this year's December fails from 1 January (Incoming frames): look for other...",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "later"),
 )
@@ -582,7 +582,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.82",
   text: "On a wide window the button of a row stands far from its words on three more pages: Recently deleted, the...",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "later"),
 )
@@ -606,7 +606,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.85",
   text: "Give a box on the device page and on a tag, and the Share with someone sheet, do not use the new Add page...",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "later"),
 )

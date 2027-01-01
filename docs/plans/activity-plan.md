@@ -4672,12 +4672,12 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.77 Preview and PDF export from the menu in Zed: Zed shows no server commands in its palette, so our preview and PDF export are out of reach there; offer them as code actions (found 2026-12-30)
 - [ ] `idea` ID.78 An offered vault that this device already has is recognised by its synced id, not by its name (SR.5 gave vaults the id) (found 2026-12-31)
 - [x] `G1` ID.79 One place for errors of Android's background sync: they reach no error report, only the app log (found 2026-12-31) (done 2026-12-31: kept for the next start, only after Agree)
-- [ ] `idea` ID.80 A test that builds dates in this year's December fails from 1 January (Incoming frames): look for other tests that need a later day of the year (found 2027-01-01)
+- [x] `idea` ID.80 A test that builds dates in this year's December fails from 1 January (Incoming frames): look for other tests that need a later day of the year (found 2027-01-01) (2027-01-01: done: every test ran on 1 January in the nightly run and passed on its dates; the other tests with a December day set their own clock)
 - [ ] `idea` ID.81 The tray of tasks without a date in the timeline builds every chip at once: measure it with a thousand tasks (lib/widgets/gantt_view.dart) (found 2027-01-01)
-- [ ] `idea` ID.82 On a wide window the button of a row stands far from its words on three more pages: Recently deleted, the pages to make, and the vault problems in Search (found by M-FAR) (found 2027-01-01)
+- [x] `idea` ID.82 On a wide window the button of a row stands far from its words on three more pages: Recently deleted, the pages to make, and the vault problems in Search (found by M-FAR) (found 2027-01-01) (2027-01-01: done: all three stop at the width of a list)
 - [ ] `idea` ID.83 Try the five new role questions (Q1-NOMATCH, Q2-COUNT, Q3-COLOUR, D3-VAGUE, D3-REPEAT) with claude:sonnet on the Mac, so that the review before a release asks them there too (found 2027-01-01)
 - [ ] `idea` ID.84 a box whose other people have all left reads Only you but still offers Delete for everyone (found 2027-01-01)
-- [ ] `idea` ID.85 Give a box on the device page and on a tag, and the Share with someone sheet, do not use the new Add page yet (found 2027-01-01)
+- [x] `idea` ID.85 Give a box on the device page and on a tag, and the Share with someone sheet, do not use the new Add page yet (found 2027-01-01) (2027-01-01: done: the device page and the Share with someone sheet open the Add page; a tag still gives a box to all its devices at once, which the Add page of one box cannot)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 
