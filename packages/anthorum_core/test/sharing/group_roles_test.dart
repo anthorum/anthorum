@@ -164,6 +164,15 @@ void main() {
     expect((await readGroupSpace(owner))!.roleOf('ana'), GroupRole.read);
   });
 
+  test('a reader makes no invitation, its pages would be refused', () async {
+    final reader = await vault(withAna(GroupRole.read), 'ana');
+    await reader.writeText('notes/a.typ', 'Lisbon');
+    await expectLater(
+      buildGroupInvite(reader, memberId: 'ana', now: now),
+      throwsStateError,
+    );
+  });
+
   test('a file of changes from a reader changes no page', () async {
     final owner = await vault(withAna(GroupRole.read), 'teo');
     final reader = await vault(withAna(GroupRole.read), 'ana');

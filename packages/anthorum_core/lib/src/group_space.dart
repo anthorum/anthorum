@@ -1207,7 +1207,8 @@ Future<String> _freeCopyPath(
 
 /// Builds an invite: a `.anthorumsync` with every file of the space as a new
 /// file, so a member who has nothing yet starts from the whole space.
-/// Changes no file of the space.
+/// Changes no file of the space. Throws [StateError] for a member who only
+/// reads: every page of their invite would be refused.
 Future<GroupBundle> buildGroupInvite(
   VaultStorage storage, {
   required String memberId,
@@ -1215,6 +1216,12 @@ Future<GroupBundle> buildGroupInvite(
 }) async {
   final space = await readGroupSpace(storage);
   if (space == null) throw StateError('Not a group space');
+  if (space.readsOnly(memberId)) {
+    throw StateError(
+      'You can only read this box. Ask someone who can edit to send the '
+      'invitation',
+    );
+  }
   final at = now.toUtc().toIso8601String();
   final copies = (await _readJson(storage, groupConflictsPath)).keys.toSet();
   final archive = Archive();
