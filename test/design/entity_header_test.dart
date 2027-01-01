@@ -137,6 +137,6 @@ void main() {
     expect(find.text('Northwind Labs'), findsNothing);
     expectStyle('Part of', 'labelMedium', scheme.onSurfaceVariant);
     expectStyle('+ add', 'bodyMedium', scheme.onSurfaceVariant);
-    expectStyle('Contains · 3', 'labelLarge', scheme.onSurfaceVariant);
+    expectStyle('3 inside', 'labelLarge', scheme.onSurfaceVariant);
   });
 }

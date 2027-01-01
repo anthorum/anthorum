@@ -33,6 +33,7 @@ their history is in the commit log and the GitHub release notes.
 - A second whiteboard is called "Whiteboard 2", so the two can be told apart when you delete one.
 - A screen reader says the name and the day of a milestone on the timeline, "1 problem" in the graph, and "2 generations up" in the family tree.
 - When a part of the app did not start, or a page could only be read in a simpler way, the message says so in plain words. The AI settings name the program that has to run on the computer.
+- A project or an area says "4 inside" for the pages that belong to it, short enough to be read whole beside its neighbour. Before, it said "Contains · 4" and was cut on a narrow phone.
 - In VS Code and Zed, links, repairs, completion and errors also work in a vault that is opened through a linked folder. Before, the editor showed nothing there.
 - A page that Typst can't compile becomes a card in Incoming also while Anthorum stays open, on the computer that repairs pages. Before, that look ran only with the app closed.
 - A task time without a time zone counts in the zone of the task, also when it repeats. A date that does not exist, such as 30 February, no longer counts as a date and is not moved.

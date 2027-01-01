@@ -764,7 +764,7 @@ void main() {
     // W67.B-27 added a one-line "Mark public" hint (13 dp) under the header.
     expect(tester.getSize(editor).height, greaterThanOrEqualTo(300));
     final editorRect = tester.getRect(editor);
-    await tester.tap(find.text('Contains · 0'));
+    await tester.tap(find.text('0 inside'));
     await tester.pumpAndSettle();
     expect(tester.getRect(editor), editorRect);
     await tester.pumpWidget(const SizedBox());

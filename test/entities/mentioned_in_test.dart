@@ -30,11 +30,13 @@ void main() {
         ),
       );
 
-  testWidgets('mentions are counted beside Contains (W68.8)', (tester) async {
+  testWidgets('mentions are counted beside what is inside (W68.8)', (
+    tester,
+  ) async {
     await pump(tester, ['daily/a.typ', 'daily/b.typ', 'notes/c.typ']);
     await tester.pumpAndSettle();
     expect(find.text('Mentioned in 3'), findsOneWidget);
-    expect(find.text('Contains · 0'), findsOneWidget);
+    expect(find.text('0 inside'), findsOneWidget);
   });
 
   testWidgets('no mentions, no label (W68.8)', (tester) async {

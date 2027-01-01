@@ -248,7 +248,7 @@ void main() {
     await job.tap('Copy text to my pages');
     await job.expectWords('6 pages in “$tripName”');
     await job.tap('Import');
-    await job.expectWords('Contains · 6');
+    await job.expectWords('6 inside');
     // The bar's Back leads to the Library the person came from.
     await job.tap('Back');
     // On the first screen, with no search and no scrolling.
@@ -359,15 +359,17 @@ void main() {
     }
   });
 
-  _job('put a page in the trip from its Contains list', taps: 10, (job) async {
+  _job('put a page in the trip from its list of pages inside', taps: 10, (
+    job,
+  ) async {
     await job.tap(tripPage, first: true);
-    await job.tap(RegExp('^Contains'));
+    await job.tap(RegExp(r'^\d+ inside$'));
     await job.tap('Add a page');
     await job.expectWords('Filter pages');
     await job.tester.enterText(find.byType(TextField).last, 'Budg');
     await job.tap('Budget');
     await job.expectWords('“Budget” is now in “$tripPage”');
-    await job.expectWords('Contains · 4');
+    await job.expectWords('4 inside');
   });
 
   _job(

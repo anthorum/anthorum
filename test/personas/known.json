@@ -469,11 +469,6 @@
     "why": "The test has no PDF engine. A real load shows pages, and a failed one shows an error message",
     "date": "2026-12-31"
   },
-  "Q1-LONG|EntityRelationships|Contains ·": {
-    "verdict": "real",
-    "why": "the chip is cut by the button beside it",
-    "date": "2026-12-24"
-  },
   "Q1-LONG|ListActionsSheet|Tap New task.": {
     "verdict": "false",
     "why": "A 4-second message with no action; covering the last row is only test timing",

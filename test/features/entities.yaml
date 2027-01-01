@@ -67,11 +67,11 @@ flows:
   - id: ENT-VIEW-CONTAINS
     verb: view
     why: "what this entity holds is a link like any other and must be visible"
-    expect: "Contains · 4"
+    expect: "4 inside"
     on: [main_entity_page]
   - id: ENT-VIEW-CONTAINS-ORG
     verb: view
-    expect: "Contains · 3"
+    expect: "3 inside"
     on: [main_entity_page_reverse]
   - id: ENT-EDIT
     verb: edit

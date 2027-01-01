@@ -96,7 +96,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.textContaining('Contains ·'));
+    await tester.tap(find.textContaining(' inside'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add a page'));
     await tester.pumpAndSettle();
@@ -123,7 +123,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Contains · ${parent == lab ? 2 : 1}'));
+      await tester.tap(find.text('${parent == lab ? 2 : 1} inside'));
       await tester.pumpAndSettle();
       expect(find.text('Person (1)'), findsOneWidget);
       expect(find.byIcon(iconForKind('person')), findsOneWidget);
@@ -186,7 +186,7 @@ void main() {
     await tester.tap(find.text('Remove from Part of'));
     await tester.pumpAndSettle();
     expect(removed, parent.id);
-    await tester.tap(find.text('Contains · 0'));
+    await tester.tap(find.text('0 inside'));
     await tester.pumpAndSettle();
     expect(find.text('Nothing in it yet'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -377,7 +377,7 @@ void main() {
       await tester.pumpWidget(
         page(note: acme, suppliedOntology: ontology, kindTitle: kindTitle),
       );
-      expect(find.text('Contains · 0'), findsOneWidget);
+      expect(find.text('0 inside'), findsOneWidget);
       expect(find.text('Papers · 1'), findsOneWidget);
       expect(find.text('People (Employer) · 1'), findsOneWidget);
       expect(find.text('People (Organization) · 3'), findsOneWidget);
@@ -387,7 +387,7 @@ void main() {
           .whereType<String>()
           .toList();
       expect(
-        labels.indexOf('Contains · 0'),
+        labels.indexOf('0 inside'),
         lessThan(labels.indexOf('People (Organization) · 3')),
       );
       expect(
@@ -645,9 +645,9 @@ void main() {
       ),
     );
     await show(1);
-    expect(find.text('Contains · 1'), findsOneWidget);
+    expect(find.text('1 inside'), findsOneWidget);
     changing.notesByPath[paper.path] = paper;
     await show(2);
-    expect(find.text('Contains · 2'), findsOneWidget);
+    expect(find.text('2 inside'), findsOneWidget);
   });
 }

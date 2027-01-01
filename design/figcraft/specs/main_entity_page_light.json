@@ -134,7 +134,7 @@
        "c": [
         {
          "t": "text",
-         "v": "Contains \u00b7 4",
+         "v": "4 inside",
          "style": "labelLarge",
          "color": "onSurfaceVariant",
          "w": "hug",
