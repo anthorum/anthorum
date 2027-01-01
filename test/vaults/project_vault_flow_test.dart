@@ -202,7 +202,7 @@ void main() {
     final before = inMain(_roof).readAsStringSync();
     await move(tester);
 
-    expect(find.textContaining('is in the vault Garden shed now'), findsOne);
+    expect(find.textContaining('is in the box Garden shed now'), findsOne);
     expect(inMain(_roof).existsSync(), isFalse);
     expect(
       File('${folder.path}/Garden shed/$_roof').readAsStringSync(),
@@ -214,7 +214,7 @@ void main() {
     final notes = workspace.index!.notesByPath;
     expect(notes['ext/$id/$_roof']?.title, 'Roof ideas');
     final things = Things(notes.values);
-    expect(things.holds(stub), 'Project · in its own vault');
+    expect(things.holds(stub), 'Project · in its own box');
     // Deleting this page would leave the vault with no way back.
     expect(canDeleteThing(stub), isFalse);
     expect(canDeletePage(stub), isFalse);
@@ -247,7 +247,7 @@ void main() {
   testWidgets('a copy leaves the pages here', (tester) async {
     await start(tester);
     await move(tester, keep: true);
-    expect(find.textContaining('is copied to the vault'), findsOne);
+    expect(find.textContaining('is copied to the box'), findsOne);
     expect(inMain(_roof).existsSync(), isTrue);
     expect(File('${folder.path}/Garden shed/$_roof').existsSync(), isTrue);
     expect(ownVaultOf(page(_shed)), isNull);
@@ -327,7 +327,7 @@ void main() {
     await move(tester);
     Directory('${folder.path}/Garden shed/notes').deleteSync(recursive: true);
     await putBack(tester);
-    expect(find.textContaining('Let the vault sync first'), findsOne);
+    expect(find.textContaining('Let the box sync first'), findsOne);
     expect(ownVaultOf(page(_shed)), isNotNull);
     expect(host.removed, isEmpty);
     await tester.pumpAndSettle();
@@ -356,7 +356,7 @@ void main() {
     final done = await begin(tester, () => flow.moveOut(page(_shed)));
     await until(tester, done);
     await tester.pump();
-    expect(find.textContaining('cannot move out of a shared vault'), findsOne);
+    expect(find.textContaining('cannot move out of a shared box'), findsOne);
     expect(registry.entries, hasLength(1));
     expect(inMain(_roof).existsSync(), isTrue);
 

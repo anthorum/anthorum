@@ -136,9 +136,7 @@ class AddToNoteFlow extends HomeFlow<AddToNoteHost> {
                         shrinkWrap: true,
                         children: [
                           if (filtered.isEmpty)
-                            const ListTile(
-                              title: Text('No bibliography entries'),
-                            ),
+                            const ListTile(title: Text('No matches')),
                           for (final entry in filtered)
                             ListTile(
                               leading: const Icon(Icons.format_quote),
@@ -201,7 +199,7 @@ class AddToNoteFlow extends HomeFlow<AddToNoteHost> {
       target = 'assets/$stem-${suffix++}$extension';
     }
     // The link would land there, and the file here.
-    if (vault != v) throw StateError('Another vault was opened meanwhile');
+    if (vault != v) throw StateError('Another box was opened meanwhile');
     if (note != page) throw StateError('Another page was opened meanwhile');
     const imageExtensions = {'.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp'};
     final lower = target.toLowerCase();

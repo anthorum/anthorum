@@ -180,10 +180,18 @@ void main() {
     final switched = (await didByItself(
       workspace,
       (_) => '',
-      (_, _) async { calls++; workspace.vault = null; return true; },
-      (_, _) async { calls++; workspace.vault = null; return true; },
+      (_, _) async {
+        calls++;
+        workspace.vault = null;
+        return true;
+      },
+      (_, _) async {
+        calls++;
+        workspace.vault = null;
+        return true;
+      },
     ).last()).single;
-    expect(await switched.takeBack(), 'Another vault is open now');
+    expect(await switched.takeBack(), 'Another box is open now');
     expect(calls, 1);
     workspace.vault = original;
     calls = 0;
@@ -197,15 +205,26 @@ void main() {
     final pending = Completer<List<LearnedRow>>();
     var calls = 0;
     final row = LearnedRow(
-      LearnedGroup.fixed, 'one', icon: Icons.tag, title: 'Tag', subtitle: '',
+      LearnedGroup.fixed,
+      'one',
+      icon: Icons.tag,
+      title: 'Tag',
+      subtitle: '',
       takeBack: () async => null,
     );
-    final learned = Learned(workspace, did: [() {
-      calls++;
-      return calls == 1 ? pending.future : Future.value([]);
-    }]);
+    final learned = Learned(
+      workspace,
+      did: [
+        () {
+          calls++;
+          return calls == 1 ? pending.future : Future.value([]);
+        },
+      ],
+    );
     // Let the first read reach the controlled callback.
-    while (calls == 0) { await tester.pump(); }
+    while (calls == 0) {
+      await tester.pump();
+    }
     learned.rows = [row];
     learned.remove(row);
     await learned.load();
@@ -249,7 +268,9 @@ void main() {
     storage.failNotes = true;
     bool? result;
     try {
-      result = await EnrichAnswersFlow(host).rejectEnrichTag('daily/a.typ', 'design');
+      result = await EnrichAnswersFlow(
+        host,
+      ).rejectEnrichTag('daily/a.typ', 'design');
     } catch (_) {
       // A refused write may propagate the storage error.
     }
@@ -581,7 +602,11 @@ void main() {
             note: 'daily/a.typ',
             contentSha: 'old',
             mentions: [
-              EnrichMention(surface: 'flowgroove.app', type: 'project', line: 1),
+              EnrichMention(
+                surface: 'flowgroove.app',
+                type: 'project',
+                line: 1,
+              ),
             ],
           ),
         },

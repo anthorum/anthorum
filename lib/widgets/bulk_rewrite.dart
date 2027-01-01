@@ -110,7 +110,7 @@ Future<void> runBulkRewrite(
       reading = path;
       if (!await workspace.mutateNote(path, transform)) {
         if (context.mounted) {
-          showSnack(context, 'Rewrite stopped because the vault changed.');
+          showSnack(context, 'Rewrite stopped because the box changed.');
         }
         return;
       }

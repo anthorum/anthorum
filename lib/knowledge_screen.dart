@@ -1069,7 +1069,16 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
             leading: Icon(
               _isSearchReady ? Icons.search_off : Icons.hourglass_top,
             ),
-            title: Text(_isSearchReady ? 'No matches' : 'Indexing search…'),
+            title: Text(
+              !_isSearchReady
+                  ? 'Indexing search…'
+                  // Nothing was asked yet: an empty vault, not a failed search.
+                  : query.trim().isEmpty &&
+                        selectedTag == null &&
+                        selectedStatus == null
+                  ? 'Nothing to search yet'
+                  : 'No matches',
+            ),
             subtitle: !_isSearchReady
                 ? const Text(
                     'Your pages are being read. A page that is slow to draw '
@@ -1241,7 +1250,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
           _repairTile(),
           const ListTile(
             leading: Icon(Icons.check_circle_outline),
-            title: Text('No vault problems'),
+            title: Text('No box problems'),
           ),
         ],
       );

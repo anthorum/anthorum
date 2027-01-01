@@ -835,7 +835,7 @@ void main() {
       'Family tree',
       'Flashcards',
       'Your year',
-      'Vaults',
+      'Boxes',
       'Settings',
     ]);
 

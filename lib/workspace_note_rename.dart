@@ -156,7 +156,7 @@ extension _NoteRename on WorkspaceController {
         '$_renameRecords/${DateTime.now().microsecondsSinceEpoch}.json';
     var result = const RenameNoteResult.failure(
       RenameNoteFailure.unavailable,
-      'The vault changed.',
+      'The box changed.',
     );
     try {
       await _queueNoteMutation(path, () async {
@@ -296,7 +296,7 @@ extension _NoteRename on WorkspaceController {
         if (!_owns(opened, generation)) {
           return const RenameNoteResult.failure(
             RenameNoteFailure.unavailable,
-            'The vault changed.',
+            'The box changed.',
           );
         }
         if (!await _followRename(other, record, title)) {

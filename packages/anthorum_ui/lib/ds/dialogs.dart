@@ -114,7 +114,7 @@ Future<bool> confirmNewVault(
   title: '$name did not open',
   message:
       '$reason\n\nNothing in $path was changed. '
-      'Make a new, empty vault beside it?',
-  confirmLabel: 'New vault',
+      'Make a new, empty box beside it?',
+  confirmLabel: 'New box',
   barrierDismissible: false,
 );

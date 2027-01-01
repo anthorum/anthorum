@@ -532,7 +532,7 @@ void main() {
           },
         ),
       );
-      await tester.tap(find.text('Vaults'));
+      await tester.tap(find.text('Boxes'));
       await tester.pumpAndSettle();
       _expectFrame(tester, 'vaults_sheet', brightness);
     });

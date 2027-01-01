@@ -111,7 +111,7 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
         opened.storage,
         Vault.settingsPath,
       );
-      if (settings == null) throw StateError('The vault has no settings file');
+      if (settings == null) throw StateError('The box has no settings file');
       final before = jsonEncode(settings);
       if (!_owns(opened, generation)) return;
       await transform(settings);
@@ -129,7 +129,7 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
   /// last reload. A damaged file throws and stays as it is.
   Future<void> _writeMounts(List<Mount> Function(List<Mount>) change) async {
     final opened = vault;
-    if (opened == null) throw StateError('No vault is open');
+    if (opened == null) throw StateError('No box is open');
     await inSettingsTurn(opened.storage, mountsSettingsPath, (path) async {
       final updated = change(await readMounts(opened.storage, path));
       await opened.storage.createDirectory('_system/settings');
@@ -283,12 +283,12 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
       if (on) {
         if (current == null) throw StateError('Notes are still loading');
         final ics = await _ownCalendar(opened, current);
-        if (!_owns(opened, generation)) throw StateError('The vault closed');
+        if (!_owns(opened, generation)) throw StateError('The box closed');
         final link = (await server.create(ics)).sent(_calendarDigest(ics));
         try {
-          if (!_owns(opened, generation)) throw StateError('The vault closed');
+          if (!_owns(opened, generation)) throw StateError('The box closed');
           await _saveCalendarLink(opened, link);
-          if (!_owns(opened, generation)) throw StateError('The vault closed');
+          if (!_owns(opened, generation)) throw StateError('The box closed');
         } catch (_) {
           // A link this device can't remember could never be switched off.
           await server.remove(link);

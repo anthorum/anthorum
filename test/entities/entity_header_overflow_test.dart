@@ -105,8 +105,8 @@ void main() {
   ) async {
     final pressed = <String>[];
     for (final (key, label) in [
-      ('entity-move-out', 'Move to its own vault'),
-      ('entity-put-back', 'Put back from its own vault'),
+      ('entity-move-out', 'Move to its own box'),
+      ('entity-put-back', 'Put back from its own box'),
     ]) {
       await tester.pumpWidget(
         MaterialApp(

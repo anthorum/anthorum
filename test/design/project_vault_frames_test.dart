@@ -133,9 +133,7 @@ void main() {
     final asked = await open(tester, devices: const [], nextcloud: true);
     expect(find.byKey(const Key('project-vault-offer')), findsNothing);
     expect(
-      find.text(
-        'The new vault is not on Nextcloud until you connect it there.',
-      ),
+      find.text('The new box is not on Nextcloud until you connect it there.'),
       findsOneWidget,
     );
     await tap(tester, 'project-vault-keep');

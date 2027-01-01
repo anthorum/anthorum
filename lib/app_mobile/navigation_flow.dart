@@ -736,7 +736,7 @@ extension _NavigationFlow on _HomeScreenState {
       if (!mounted) return false;
     }
     if (vault == null) {
-      showSnack(context, 'Open a vault first.');
+      showSnack(context, 'Open a box first.');
       return false;
     }
     _navDebounce?.cancel();

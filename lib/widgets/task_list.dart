@@ -315,7 +315,7 @@ class _TaskListState extends State<TaskList> {
           ),
       ],
       emptyTitle: 'No tasks yet',
-      emptyHint: 'A task is something to do, with a box to tick.',
+      emptyHint: 'A task is something to do that you can tick off.',
       emptyActions: [
         if (widget.onNewTask case final add?)
           ListAction('New task', Icons.add, add),

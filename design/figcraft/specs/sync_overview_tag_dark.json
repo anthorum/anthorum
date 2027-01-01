@@ -103,7 +103,7 @@
      "c": [
       {
        "t": "button",
-       "v": "Give a vault to family",
+       "v": "Give a box to family",
        "kind": "tonal",
        "icon": "folder_shared_outlined"
       }
@@ -113,7 +113,7 @@
      "t": "segmented",
      "items": [
       "Devices · 1",
-      "Vaults · 2"
+      "Boxes · 2"
      ],
      "icons": [
       "devices_outlined",

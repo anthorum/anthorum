@@ -90,7 +90,7 @@ class Things {
   /// "Trip · 8 pages", "Book · 40 chapters"; '' for a page that holds nothing.
   String holds(NoteRef note) {
     if (!isThing(note)) return '';
-    if (ownVaultOf(note) != null) return '${word(note)} · in its own vault';
+    if (ownVaultOf(note) != null) return '${word(note)} · in its own box';
     final book = isBook(note);
     final count = members(
       note,

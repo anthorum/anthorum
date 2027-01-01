@@ -40,7 +40,7 @@ Future<void> saveDetail(
       // later, and the status line says it.
       if (workspace.dirty) return;
     }
-    showSnack(context, 'Could not update that page: the vault changed.');
+    showSnack(context, 'Could not update that page: the box changed.');
   } on NoteDeletedException {
     if (context.mounted) {
       showSnack(context, 'Could not update that page: it was deleted.');

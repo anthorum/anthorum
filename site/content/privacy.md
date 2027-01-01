@@ -25,7 +25,7 @@ Apart from the update check and the technical data from ML Kit described below, 
 
 A test version asks once whether it may send error reports. It sends none before you tap **Agree**.
 
-- **What is sent:** crashes, errors, freezes and failed syncs; how long the app took to start; how often it synced, failed to sync or froze in a day; the names of the last screens and buttons you used; the app version; the model of your phone or computer and its system version; memory and free space; the size of your vault, as numbers only; and a random tester code.
+- **What is sent:** crashes, errors, freezes and failed syncs; how long the app took to start; how often it synced, failed to sync or froze in a day; the names of the last screens and buttons you used; the app version; the model of your phone or computer and its system version; memory and free space; the size of your box, as numbers only; and a random tester code.
 - **What is never sent:** your pages, the text you type, file names or sign-ins.
 - **Who stores it:** we do, on our own server. No other company gets the reports. We delete them after 90 days.
 - **Your IP address:** our server sees it when a report arrives, as with any connection. It is not part of the report.

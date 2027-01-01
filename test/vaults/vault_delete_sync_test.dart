@@ -162,7 +162,7 @@ void main() {
       expect(await flow.removeVault(trip, quiet: true), isFalse);
       expect(await Directory(trip.path).exists(), isTrue);
       expect(registry.entries, hasLength(2));
-      expect(workspace.status, contains('A sync of this vault is still'));
+      expect(workspace.status, contains('A sync of this box is still'));
       answer.complete();
       await ended;
     });

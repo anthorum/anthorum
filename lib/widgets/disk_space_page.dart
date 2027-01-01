@@ -153,7 +153,7 @@ class _DiskSpacePageState extends State<DiskSpacePage> {
     final entries = await storage.list(recursive: true);
     return (
       scan: buildDiskTree(
-        'This vault',
+        'This box',
         listerOf([
           for (final e in entries)
             if (!e.isDirectory) (path: e.path, size: e.size ?? 0),
@@ -224,7 +224,7 @@ class _DiskSpacePageState extends State<DiskSpacePage> {
           itemBuilder: (_) => [
             PopupMenuItem(
               value: () => unawaited(_scan(null)),
-              child: const Text('This vault'),
+              child: const Text('This box'),
             ),
             PopupMenuItem(
               value: () => unawaited(_appFiles()),

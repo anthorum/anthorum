@@ -74,7 +74,7 @@ void main() {
     final again = await vaultForCode(
       registry,
       code,
-      askWho: (_, _) async => fail('this vault is known'),
+      askWho: (_, _) async => fail('this box is known'),
       supportDirectory: support,
     );
     expect(again!.id, made.id);

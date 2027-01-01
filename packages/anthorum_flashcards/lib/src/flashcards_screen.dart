@@ -83,7 +83,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
     } catch (error) {
       _fail(
         'Could not read the flashcards',
-        'Check that the vault is available, then try again.',
+        'Check that the box is available, then try again.',
         error,
       );
     }
@@ -103,7 +103,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
       } catch (error) {
         _fail(
           'Could not save the answer',
-          'This vault may be read only or not available. Answers before this '
+          'This box may be read only or not available. Answers before this '
               'one are kept.',
           error,
         );

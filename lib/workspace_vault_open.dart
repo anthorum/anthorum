@@ -319,7 +319,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
         note = today;
         source = initialRead.source;
       }
-      status = _mountWarning ?? 'Vault opened — indexing…';
+      status = _mountWarning ?? 'Box opened — indexing…';
       notifyListeners();
       startupMark('fast-path-done');
       _startVaultWatch(opened, storage ?? next.storage, generation);

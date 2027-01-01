@@ -1,5 +1,5 @@
 {
- "name": "Vaults sheet \u00b7 Dark",
+ "name": "Boxes sheet \u00b7 Dark",
  "page": "Sheets & Dialogs",
  "mode": "dark",
  "source": "lib/widgets/vaults_sheet.dart",
@@ -47,7 +47,7 @@
     {
      "t": "tile",
      "lead": "folder_outlined",
-     "title": "Vaults",
+     "title": "Boxes",
      "sub": "Devices, people and backup of each"
     },
     {
@@ -86,7 +86,7 @@
     "c": [
      {
       "t": "sheet",
-      "title": "Vaults",
+      "title": "Boxes",
       "gap": 0,
       "c": [
        {
@@ -127,13 +127,13 @@
          {
           "t": "tile",
           "lead": "create_new_folder_outlined",
-          "title": "New vault",
+          "title": "New box",
           "sub": "Kept on this phone"
          },
          {
           "t": "tile",
           "lead": "group_outlined",
-          "title": "New shared vault",
+          "title": "New shared box",
           "sub": "Everyone in it can edit"
          },
          {

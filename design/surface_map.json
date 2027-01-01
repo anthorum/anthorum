@@ -17,7 +17,8 @@
     "lib/app_mobile/audio_flow.dart": "editor",
     "lib/app_mobile/document_flow.dart": "pageDocument",
     "lib/app_mobile/home_panes.dart": {
-      "About this vault": "moreVaults",
+      "About this box": "moreVaults",
+      "Boxes": "moreVaults",
       "Delete \"…\"…": "moreVaults",
       "Edit": "pageViews",
       "Graph": "moreGraph",
@@ -31,7 +32,6 @@
       "Share with someone": "moreShare",
       "Source": "pageViews",
       "Split": "pageViews",
-      "Vaults": "moreVaults",
       "Your year": "moreYear"
     },
     "lib/app_mobile/module_flow.dart": "extensionPacks",
@@ -116,8 +116,8 @@
       "Change kind icon": "entityKindIcon",
       "Edit details": "entityEditDetails",
       "Fill info": "entityFillInfo",
-      "Move to its own vault": "entityOwnVault",
-      "Put back from its own vault": "entityOwnVault"
+      "Move to its own box": "entityOwnVault",
+      "Put back from its own box": "entityOwnVault"
     },
     "lib/widgets/entity_relationships.dart": "relations",
     "lib/widgets/entity_timeline.dart": "entityTimeline",
@@ -164,7 +164,7 @@
     "lib/widgets/settings/device_only_switch.dart": "design system",
     "lib/widgets/settings/extensions_page.dart": {
       "Add GitHub repo": "settingsExtensions",
-      "Add bot vault": "settingsExtensions",
+      "Add bot box": "settingsExtensions",
       "Add folder": "settingsExtensions",
       "Allow editing (push to GitHub)": "settingsExtensions",
       "Browse extensions": "settingsExtensions",
@@ -206,10 +206,10 @@
     "lib/widgets/settings/sync_overview_page.dart": "settingsSync",
     "lib/widgets/settings/sync_parts.dart": "settingsSync",
     "lib/widgets/settings/sync_storage_page.dart": {
+      "Boxes": "moreVaults",
       "Lock and backup": "settingsSync",
       "My other devices": "settingsSync",
-      "Recently deleted": "settingsSync",
-      "Vaults": "moreVaults"
+      "Recently deleted": "settingsSync"
     },
     "lib/widgets/share_from_sheet.dart": "shareSheet",
     "lib/widgets/share_intake_sheet.dart": {
@@ -250,8 +250,8 @@
       "Send some pages": "shares"
     },
     "lib/widgets/vaults_sheet.dart": {
-      "New shared vault": "vaultsGroupSpace",
-      "New vault": "moreVaults",
+      "New box": "moreVaults",
+      "New shared box": "vaultsGroupSpace",
       "Open an invitation or a file someone sent": "shares",
       "Open the tutorial": "vaultsTutorial"
     },

@@ -287,7 +287,7 @@ class GraphFlow extends HomeFlow<GraphHost> {
         if (context.mounted && identical(vault, v)) {
           showSettingsError(
             context,
-            'Documents and vaults are missing in the graph filter',
+            'Documents and boxes are missing in the graph filter',
             error,
           );
         }

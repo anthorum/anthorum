@@ -85,7 +85,7 @@ class ShareWithSheet extends StatelessWidget {
         ),
       AppTile(
         icon: Icons.group_add_outlined,
-        title: 'A new shared vault',
+        title: 'A new shared box',
         subtitle: 'For a trip or a family. Only what you put there is shared',
         onTap: () => Navigator.pop(context, ShareWith.newVault),
       ),

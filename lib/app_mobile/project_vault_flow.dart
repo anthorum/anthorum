@@ -56,7 +56,7 @@ class ProjectVaultFlow extends HomeFlow<ProjectVaultHost> {
     if (entry != null) {
       await home.switchVault(entry);
     } else if (context.mounted) {
-      showSnack(context, 'That vault is not on this device.');
+      showSnack(context, 'That box is not on this device.');
     }
   }
 
@@ -76,8 +76,8 @@ class ProjectVaultFlow extends HomeFlow<ProjectVaultHost> {
       if (shared) {
         showSnack(
           context,
-          'Other people are in the vault ${registry.active.name}. A project '
-          'cannot move out of a shared vault.',
+          'Other people are in the box ${registry.active.name}. A project '
+          'cannot move out of a shared box.',
         );
         return;
       }
@@ -147,8 +147,8 @@ class ProjectVaultFlow extends HomeFlow<ProjectVaultHost> {
         context,
         [
           asked.keep
-              ? '${project.title} is copied to the vault ${entry.name}.'
-              : '${project.title} is in the vault ${entry.name} now.',
+              ? '${project.title} is copied to the box ${entry.name}.'
+              : '${project.title} is in the box ${entry.name} now.',
           if (offered > 0)
             'Accept it on your other device in Settings > Devices.'
           else if (asked.offer)
@@ -198,7 +198,7 @@ class ProjectVaultFlow extends HomeFlow<ProjectVaultHost> {
       if (entry == null) {
         showSnack(
           context,
-          'The vault of ${stub.title} is not on this device. Put it back on '
+          'The box of ${stub.title} is not on this device. Put it back on '
           'the device that has it.',
         );
         return;
@@ -208,7 +208,7 @@ class ProjectVaultFlow extends HomeFlow<ProjectVaultHost> {
       if (shared) {
         showSnack(
           context,
-          'Other people are in the vault ${entry.name}. Leave it or delete it '
+          'Other people are in the box ${entry.name}. Leave it or delete it '
           'for everyone, bring it back from Recently deleted, then try again.',
         );
         return;
@@ -244,10 +244,10 @@ class ProjectVaultFlow extends HomeFlow<ProjectVaultHost> {
       showSnack(
         context,
         gone
-            ? '${stub.title} is back. The vault ${entry.name} stays in '
+            ? '${stub.title} is back. The box ${entry.name} stays in '
                   'Recently deleted for $deletedKeptDays days.'
-            : '${stub.title} is back. The vault ${entry.name} could not be '
-                  'deleted and is still in your list of vaults.',
+            : '${stub.title} is back. The box ${entry.name} could not be '
+                  'deleted and is still in your list of boxes.',
       );
     } on ProjectNotAllHere catch (notHere) {
       // Its text is written for the person.

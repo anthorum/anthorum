@@ -102,7 +102,7 @@ class OpenLabTwinExtension extends AppExtension {
   @override
   ExtensionTree get boardTree => ExtensionTree(
     label: 'Add from OpenLabTwin',
-    none: 'No OpenLabTwin places or equipment in this vault yet',
+    none: 'No OpenLabTwin places or equipment in this box yet',
     has: (note) => note.properties['source'] == 'openlabtwin',
   );
 }

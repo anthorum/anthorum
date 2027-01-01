@@ -203,12 +203,12 @@ class PageRequests {
 
   /// The host works on the vault that is open now, whichever that is.
   void _stillHere() {
-    if (_stopped) throw StateError('The vault was closed');
+    if (_stopped) throw StateError('The box was closed');
   }
 
   Future<PageAnswer> _carryOut(PageRequest request) async {
     if (await _host.readOnly()) {
-      throw StateError('You can only read this vault.');
+      throw StateError('You can only read this box.');
     }
     await _host.refresh();
     _stillHere();

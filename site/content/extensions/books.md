@@ -21,7 +21,7 @@ By itself, once you keep the first book or PDF. You can switch it off, or on bef
 
 ## What it reads or sends
 
-It reads the file you choose and writes pages and pictures in your vault. Nothing is sent anywhere.
+It reads the file you choose and writes pages and pictures in your box. Nothing is sent anywhere.
 
 ## Good to know
 

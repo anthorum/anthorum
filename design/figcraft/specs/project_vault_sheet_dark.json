@@ -33,8 +33,8 @@
     "c": [
      {
       "t": "sheet",
-      "title": "Move to its own vault",
-      "sub": "You open that vault to work on it. A page here keeps the links to it working, and you can put it back.",
+      "title": "Move to its own box",
+      "sub": "You open that box to work on it. A page here keeps the links to it working, and you can put it back.",
       "gap": 0,
       "c": [
        {
@@ -49,7 +49,7 @@
         "c": [
          {
           "t": "input",
-          "label": "Name of the vault",
+          "label": "Name of the box",
           "v": "Garden shed"
          },
          {

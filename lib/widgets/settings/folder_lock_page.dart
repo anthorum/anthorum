@@ -190,7 +190,7 @@ class _FolderLockPageState extends State<FolderLockPage> {
           title: 'Use the restored folder?',
           message:
               'Restored $count files to $into. Anthorum can use it as its '
-              'folder (settings, saved passwords, vault) from the next start.',
+              'folder (settings, saved passwords, box) from the next start.',
           confirmLabel: 'Use it',
         );
         if (use) {

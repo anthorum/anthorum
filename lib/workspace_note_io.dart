@@ -31,7 +31,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
     final opened = vault;
     final path = note;
     if (opened == null) {
-      status = 'Waiting for vault…';
+      status = 'Waiting for box…';
       notifyListeners();
       return false;
     }
@@ -151,7 +151,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
   }) async {
     final opened = vault;
     final generation = _vaultGeneration;
-    if (opened == null) throw StateError('No vault is open');
+    if (opened == null) throw StateError('No box is open');
     final safe = safeNoteFileName(title.trim());
     if (title.trim().isEmpty) throw ArgumentError('Page title is empty');
     var path = event?.path ?? '${pageFolder(kind)}/$safe.typ';
@@ -173,7 +173,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
             await opened.storage.exists(path);
       } while (existed);
     }
-    if (!_owns(opened, generation)) throw StateError('Vault changed');
+    if (!_owns(opened, generation)) throw StateError('Box changed');
     // It would take no typing. The page of a calendar's event is only shown.
     if (groupReadOnly && !existed && event == null) {
       throw const ReadsOnlyVault(WorkspaceController.readsOnlyLine);
@@ -197,7 +197,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
           knownIds ?? index?.notes.map((note) => note.id).toSet() ?? <String>{},
       now: now,
     );
-    if (!_owns(opened, generation)) throw StateError('Vault changed');
+    if (!_owns(opened, generation)) throw StateError('Box changed');
     if (id != null) recentNotePaths[id] = created;
     if (!existed) await _persistCreatedNote(opened, generation, created);
     return created;
@@ -222,10 +222,10 @@ extension _WorkspaceNoteIo on WorkspaceController {
         final db = scoped
             ? await databaseForVault!(activeEntry)
             : await database;
-        if (!_owns(opened, generation)) throw StateError('Vault changed');
+        if (!_owns(opened, generation)) throw StateError('Box changed');
         if (db == null) return;
         final source = utf8.decode(await opened.storage.readBytes(path));
-        if (!_owns(opened, generation)) throw StateError('Vault changed');
+        if (!_owns(opened, generation)) throw StateError('Box changed');
         await persistNoteSource(
           database: db,
           path: path,
@@ -246,7 +246,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
       }
       rethrow;
     }
-    if (!_owns(opened, generation)) throw StateError('Vault changed');
+    if (!_owns(opened, generation)) throw StateError('Box changed');
   }
 
   /// Appends to [opened]'s ledger, not whatever vault is open by then.
@@ -641,7 +641,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
   Future<bool> _newerPageStays(Vault opened, String path, String text) async {
     final disk = await _foreignText(opened, path, text);
     if (disk == null) return false;
-    if (!identical(vault, opened)) throw StateError('Vault changed');
+    if (!identical(vault, opened)) throw StateError('Box changed');
     await createSyncConflict(
       opened,
       path,
@@ -681,7 +681,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
   ) async {
     final disk = await _foreignText(opened, path, value);
     if (disk == null) return null;
-    if (!identical(vault, opened)) throw StateError('Vault changed');
+    if (!identical(vault, opened)) throw StateError('Box changed');
     await _createForeign(opened, path, value, disk);
     return disk;
   }
@@ -719,7 +719,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
   }
 
   Future<void> _writeNote(Vault opened, String path, String? value) async {
-    if (!identical(vault, opened)) throw StateError('Vault changed');
+    if (!identical(vault, opened)) throw StateError('Box changed');
     if (value != null && path.endsWith('.typ')) {
       value = selfHealAutoEntities(value);
     }
@@ -755,7 +755,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
     final scoped = databaseForVault != null && activeEntry != null;
     final db = scoped ? await databaseForVault!(activeEntry) : await database;
     if (!identical(vault, opened) || (scoped && entry?.id != activeEntry.id)) {
-      throw StateError('Vault changed');
+      throw StateError('Box changed');
     }
     if (db == null) {
       if (value == null) {
@@ -776,7 +776,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
       } else {
         await opened.saveNote(path, value);
       }
-      if (!identical(vault, opened)) throw StateError('Vault changed');
+      if (!identical(vault, opened)) throw StateError('Box changed');
       final nowMs = _now().millisecondsSinceEpoch;
       if (await opened.storage.exists(path)) {
         await persistNoteSource(

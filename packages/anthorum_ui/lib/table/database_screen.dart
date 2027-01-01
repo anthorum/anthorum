@@ -1299,8 +1299,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
           ? const Center(child: LoadingIndicator())
           : AppEmptyState.error(
               title: 'Could not load records',
-              hint:
-                  'The records could not be read. Check the vault, then retry.',
+              hint: 'The records could not be read. Check the box, then retry.',
               details: '${_c.loadError}',
               primaryAction: FilledButton(
                 onPressed: _c.reload,

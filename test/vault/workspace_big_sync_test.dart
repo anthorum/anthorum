@@ -26,7 +26,7 @@ void main() {
     );
     addTearDown(controller.dispose);
     await controller.openVault(
-      const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
+      const VaultEntry(id: 'local', name: 'Local box', path: '/not-used'),
       storage: storage,
     );
     controller.cloud = nextcloudConfig(server);

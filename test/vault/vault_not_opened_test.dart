@@ -126,7 +126,7 @@ void main() {
   Future<void> showVaults(WidgetTester tester) async {
     await tester.tap(find.text('More').last);
     await turn(tester);
-    await tester.tap(find.text('Vaults'));
+    await tester.tap(find.text('Boxes'));
     await settle(tester, find.text('Theirs'));
     await turn(tester);
   }

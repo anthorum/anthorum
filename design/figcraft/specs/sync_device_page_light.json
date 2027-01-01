@@ -48,7 +48,7 @@
     },
     {
      "t": "section",
-     "v": "Vaults",
+     "v": "Boxes",
      "divider": false
     },
     {
@@ -56,7 +56,7 @@
      "name": "Vault",
      "lead": "share_outlined",
      "title": "Journal",
-     "sub": "Gets 1 share from this vault"
+     "sub": "Gets 1 share from this box"
     },
     {
      "t": "tile",
@@ -76,7 +76,7 @@
      "t": "tile",
      "name": "Give",
      "lead": "folder_shared_outlined",
-     "title": "Give a vault",
+     "title": "Give a box",
      "sub": "It asks to accept, then syncs"
     },
     {
@@ -113,14 +113,14 @@
      "name": "Action",
      "lead": "sync_problem_outlined",
      "title": "Pause syncing",
-     "sub": "Stops syncing in every vault until you resume"
+     "sub": "Stops syncing in every box until you resume"
     },
     {
      "t": "tile",
      "name": "Action",
      "lead": "delete_outline",
      "title": "Remove device",
-     "sub": "Unpairs it from every vault"
+     "sub": "Unpairs it from every box"
     },
     {
      "t": "section",

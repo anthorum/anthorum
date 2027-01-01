@@ -120,7 +120,7 @@ class _SyncChangesPageState extends State<SyncChangesPage> {
   }
 
   String _vault(SyncChangeEntry entry) =>
-      widget.vaultNames[entry.vaultId] ?? 'Unknown vault';
+      widget.vaultNames[entry.vaultId] ?? 'Unknown box';
 
   static String _time(SyncChangeEntry entry) =>
       shortStamp(entry.change.at.toIso8601String());
@@ -137,7 +137,7 @@ class _SyncChangesPageState extends State<SyncChangesPage> {
         FilterCondition('device', FilterOp.anyOf, [_device(nodeId)]),
       if (widget.vaultId case final vaultId?)
         FilterCondition('vault', FilterOp.anyOf, [
-          widget.vaultNames[vaultId] ?? 'Unknown vault',
+          widget.vaultNames[vaultId] ?? 'Unknown box',
         ]),
     ]);
     if (filter == null) return const {};
@@ -189,7 +189,7 @@ class _SyncChangesPageState extends State<SyncChangesPage> {
                 (entry) => _device(entry.change.remote),
               ),
               ContentField(
-                _select('vault', 'Vault', _entries.map(_vault)),
+                _select('vault', 'Box', _entries.map(_vault)),
                 _vault,
               ),
               ContentField(

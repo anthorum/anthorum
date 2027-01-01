@@ -1,6 +1,6 @@
 ---
 title: Family tree
-description: "Draw a family tree from the people in your vault."
+description: "Draw a family tree from the people in your box."
 ---
 
 ## What it adds
@@ -25,7 +25,7 @@ By itself, once a person has parents, a spouse or a partner. You can switch it o
 
 ## What it reads or sends
 
-It reads the people in this vault. A tree is saved in the vault as a board. Nothing is sent unless you share or export it.
+It reads the people in this box. A tree is saved in the box as a board. Nothing is sent unless you share or export it.
 
 ## Good to know
 

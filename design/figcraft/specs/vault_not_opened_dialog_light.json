@@ -38,11 +38,11 @@
      {
       "t": "dialog",
       "title": "Thesis did not open",
-      "action": "New vault",
+      "action": "New box",
       "c": [
        {
         "t": "text",
-        "v": "This vault marker is malformed or unsupported.\n\nNothing in /home/ada/Thesis was changed. Make a new, empty vault beside it?",
+        "v": "This box marker is malformed or unsupported.\n\nNothing in /home/ada/Thesis was changed. Make a new, empty box beside it?",
         "style": "bodyMedium",
         "w": "fill"
        }

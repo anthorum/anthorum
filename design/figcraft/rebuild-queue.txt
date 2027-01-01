@@ -28,8 +28,6 @@ scan_review_desktop_light.json	stale
 scan_review_desktop_stacked_dark.json	stale
 scan_review_desktop_stacked_light.json	stale
 scan_review_light.json	stale
-sync_conflict_differences_dark.json	stale
-sync_conflict_differences_light.json	stale
 task_edit_sheet_dark.json	stale
 task_edit_sheet_light.json	stale
 w64_family_tree_focus_dark.json	stale

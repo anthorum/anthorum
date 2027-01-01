@@ -69,7 +69,7 @@ class GroupEndDialog extends StatelessWidget {
       : GroupEndDialog(
           title: 'Leave “${space.name}”?',
           text: connected
-              ? 'The others see that you left and keep the vault. Your copy '
+              ? 'The others see that you left and keep the box. Your copy '
                     'stays in Recently deleted for 30 days.'
               : 'No other device is connected, so tell the others yourself. '
                     'Your copy stays in Recently deleted for 30 days.',

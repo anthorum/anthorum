@@ -51,9 +51,9 @@ class PairConfirmSheet extends StatelessWidget {
       children: [
         Text(
           myNotes == 0
-              ? 'This device\'s vault $myVault is empty. The pages of '
+              ? 'This device\'s box $myVault is empty. The pages of '
                     '$theirVault will come here and both stay in sync.'
-              : 'This device\'s vault $myVault${_notes(myNotes)} and '
+              : 'This device\'s box $myVault${_notes(myNotes)} and '
                     '$theirVault will become one: every page goes both ways.',
           style: theme.textTheme.bodyMedium,
         ),
@@ -61,7 +61,7 @@ class PairConfirmSheet extends StatelessWidget {
           const SizedBox(height: kSpace12),
           Text(
             '$myVault already has pages and another name. To keep them apart, '
-            'cancel, make a new empty vault here and scan again from it.',
+            'cancel, make a new empty box here and scan again from it.',
             key: const ValueKey('pair-mix-warning'),
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.error,

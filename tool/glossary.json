@@ -12,7 +12,10 @@
         "lib/widgets/entity_board.dart :: GitHub|reconciled",
         "lib/widgets/work_surface.dart :: GitHub"
       ],
-      "Board layout of a list or table": ["lib/table/*", "packages/anthorum_ui/lib/table/*"],
+      "Board layout of a list or table": [
+        "lib/table/*",
+        "packages/anthorum_ui/lib/table/*"
+      ],
       "Board of a page: its tasks as cards, table or Gantt": [
         "packages/anthorum_ui/lib/surfaces.dart :: ^Board$",
         "packages/anthorum_ui/lib/table/board_filter.dart",
@@ -20,7 +23,10 @@
         "lib/widgets/entity_header.dart",
         "lib/widgets/unified_board.dart"
       ],
-      "Boards, the Library list of whiteboards and boards": ["packages/anthorum_ui/lib/surfaces.dart :: ^Boards$", "lib/widgets/boards_tab.dart"]
+      "Boards, the Library list of whiteboards and boards": [
+        "packages/anthorum_ui/lib/surfaces.dart :: ^Boards$",
+        "lib/widgets/boards_tab.dart"
+      ]
     }
   },
   "review": {
@@ -47,14 +53,22 @@
         "lib/widgets/sync_dashboard.dart",
         "lib/sync_status.dart"
       ],
-      "Check a scanned form": ["packages/anthorum_digitisation/lib/src/*"],
-      "Find the place of a PDF highlight again": ["lib/pdf/*"],
-      "Go through duplicates": ["lib/widgets/incoming/duplicate_cards.dart"]
+      "Check a scanned form": [
+        "packages/anthorum_digitisation/lib/src/*"
+      ],
+      "Find the place of a PDF highlight again": [
+        "lib/pdf/*"
+      ],
+      "Go through duplicates": [
+        "lib/widgets/incoming/duplicate_cards.dart"
+      ]
     }
   },
   "repair": {
     "match": "repair(?:s|ed|ing)?",
-    "ignore": ["lib/widgets/settings/settings_catalog.dart"],
+    "ignore": [
+      "lib/widgets/settings/settings_catalog.dart"
+    ],
     "meanings": {
       "Mend a broken link or formatting in a note, logged and with undo": [
         "lib/review_queue.dart",
@@ -65,8 +79,13 @@
         "lib/widgets/incoming/*",
         "lib/widgets/settings/repairs_page.dart"
       ],
-      "Make a note readable for the index again": ["lib/app_mobile/knowledge_flow.dart", "lib/knowledge_screen.dart"],
-      "Files that sync put right": ["lib/widgets/sync_dashboard.dart"]
+      "Make a note readable for the index again": [
+        "lib/app_mobile/knowledge_flow.dart",
+        "lib/knowledge_screen.dart"
+      ],
+      "Files that sync put right": [
+        "lib/widgets/sync_dashboard.dart"
+      ]
     }
   },
   "note": {
@@ -75,19 +94,32 @@
       "* :: ref-note|\\bCREATE |\\bSELECT |database_metadata|note-envelope|\\$notes|^notes/",
       "lib/vault_worker.dart :: ^Native Typst did not start",
       "lib/app_mobile/vault_lifecycle.dart :: ^My notes$",
-      "lib/app_mobile/home_panes.dart :: ^My notes$"
+      "lib/app_mobile/home_panes.dart :: ^My notes$",
+      "lib/vault_registry.dart :: ^My notes$"
     ],
     "meanings": {
-      "Draft note: a remark in a chapter that the PDF leaves out": ["* :: ^Draft notes?\\b"],
-      "Note: a kind of block, beside Tip and Warning; a footnote": ["lib/rich_editor/block_palette.dart"],
-      "Remarks on a scanned form": ["packages/anthorum_digitisation/lib/src/scan_review.dart :: ^Notes$"],
-      "The name vaults carry for the plain kind of page": ["packages/anthorum_ui/lib/ds/constants.dart :: ^Note$"],
-      "To write down (a verb)": ["lib/widgets/github_project_board.dart :: ^note the move"]
+      "Draft note: a remark in a chapter that the PDF leaves out": [
+        "* :: ^Draft notes?\\b"
+      ],
+      "Note: a kind of block, beside Tip and Warning; a footnote": [
+        "lib/rich_editor/block_palette.dart"
+      ],
+      "Remarks on a scanned form": [
+        "packages/anthorum_digitisation/lib/src/scan_review.dart :: ^Notes$"
+      ],
+      "The name vaults carry for the plain kind of page": [
+        "packages/anthorum_ui/lib/ds/constants.dart :: ^Note$"
+      ],
+      "To write down (a verb)": [
+        "lib/widgets/github_project_board.dart :: ^note the move"
+      ]
     }
   },
   "module": {
     "match": "modules?",
-    "ignore": ["lib/widgets/settings/settings_catalog.dart"],
+    "ignore": [
+      "lib/widgets/settings/settings_catalog.dart"
+    ],
     "meanings": {}
   },
   "magic": {
@@ -100,14 +132,40 @@
   },
   "arrow": {
     "match": "arrows?|edges?",
-    "ignore": ["lib/database/anthorum_database.dart", "lib/rich_editor/math_view.dart"],
+    "ignore": [
+      "lib/database/anthorum_database.dart",
+      "lib/rich_editor/math_view.dart"
+    ],
     "meanings": {
-      "A way to end a line on a whiteboard": ["lib/widgets/edge_bar.dart :: ^Arrow$"],
-      "Microsoft Edge": ["lib/widgets/settings/extensions_page.dart :: Chrome"]
+      "A way to end a line on a whiteboard": [
+        "lib/widgets/edge_bar.dart :: ^Arrow$"
+      ],
+      "Microsoft Edge": [
+        "lib/widgets/settings/extensions_page.dart :: Chrome"
+      ]
     }
   },
   "devices and sync": {
     "match": "devices and (?:sync|backup)",
     "meanings": {}
+  },
+  "vault": {
+    "match": "(?<!\\$)vaults?",
+    "ignore": [
+      "lib/bot_vault/decisions.dart",
+      "lib/screenshots_host.dart",
+      "lib/screenshots_ocr.dart",
+      "lib/screenshots_pull.dart",
+      "lib/widgets/settings/settings_catalog.dart",
+      "lib/vault_registry.dart :: ^Vault$"
+    ],
+    "meanings": {
+      "A vault of Logseq or Obsidian that is brought in (our own word is box)": [
+        "lib/app_mobile/vault_import_flow.dart",
+        "lib/import/vault_import.dart",
+        "lib/widgets/settings/maintenance_page.dart",
+        "packages/anthorum_ui/lib/surfaces.dart :: ^Import vault$"
+      ]
+    }
   }
 }

@@ -611,7 +611,7 @@ class LibraryView extends StatelessWidget {
           'Task',
           Icons.check_box_outlined,
           add,
-          subtitle: 'Something to do, with a box to tick',
+          subtitle: 'Something to do that you can tick off',
         ),
       if (onNewThing case final add?)
         // Surface: createPage

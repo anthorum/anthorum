@@ -89,7 +89,7 @@
        "t": "tile",
        "lead": "devices_outlined",
        "title": "Paired devices",
-       "sub": "3 devices sync this vault directly",
+       "sub": "3 devices sync this box directly",
        "trail": "chevron_right"
       }
      ]
@@ -111,7 +111,7 @@
     },
     {
      "t": "card",
-     "name": "Vault folder",
+     "name": "Box folder",
      "pad": 0,
      "w": "fill",
      "c": [

@@ -357,7 +357,7 @@ class GroupSpace {
   GroupSpace withRole(String id, GroupRole role, {required DateTime now}) {
     final owner = ownerId;
     if (id == owner || role == GroupRole.owner) {
-      throw ArgumentError('The owner of a shared vault stays its owner');
+      throw ArgumentError('The owner of a shared box stays its owner');
     }
     return _with(
       members: [

@@ -453,7 +453,7 @@ extension _WorkspaceSync on WorkspaceController {
     // throws, but a platform channel that never *completes* would strand
     // `syncing` at true with no sync running — and every Sync-dashboard action
     // refuses to act while that flag is set.
-    final vaultName = entry?.name ?? 'Vault';
+    final vaultName = entry?.name ?? 'Box';
     // A peer poll runs every 20 s and mostly moves nothing: its notification
     // starts only once files move ("Archive · Syncing 40/113").
     final lazyForeground = !keepRunningOffscreen && config.isPeer;

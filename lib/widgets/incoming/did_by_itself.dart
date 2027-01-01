@@ -76,12 +76,12 @@ Future<List<LearnedRow>> _tagged(
         undone: 'Tag removed. It will not be added by itself again',
         takeBack: () async {
           if (!identical(workspace.vault, vault)) {
-            return 'Another vault is open now';
+            return 'Another box is open now';
           }
           var left = 0;
           for (final path in pages[tag]!) {
             if (!identical(workspace.vault, vault)) {
-              return 'Another vault is open now';
+              return 'Another box is open now';
             }
             if (!await rejectTag(path, tag)) left++;
           }
@@ -93,12 +93,12 @@ Future<List<LearnedRow>> _tagged(
         },
         restore: () async {
           if (!identical(workspace.vault, vault)) {
-            throw StateError('Another vault is open now');
+            throw StateError('Another box is open now');
           }
           var left = 0;
           for (final path in pages[tag]!) {
             if (!identical(workspace.vault, vault)) {
-              throw StateError('Another vault is open now');
+              throw StateError('Another box is open now');
             }
             if (!await restoreTag(path, tag)) left++;
           }
@@ -134,7 +134,7 @@ Future<List<LearnedRow>> _settledBySync(
           undone: 'The other copy is back',
           takeBack: () async {
             if (!identical(workspace.vault, vault)) {
-              return 'Another vault is open now';
+              return 'Another box is open now';
             }
             final back = await undoSettledPage(
               vault.storage,

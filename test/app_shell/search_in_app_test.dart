@@ -310,7 +310,7 @@ void main() {
       MaterialApp(home: _knowledgeScreen(initialView: KnowledgeView.problems)),
     );
 
-    expect(find.text('No vault problems'), findsOneWidget);
+    expect(find.text('No box problems'), findsOneWidget);
     expect(find.text('Search pages, tasks, and attachments'), findsNothing);
   });
 
@@ -474,7 +474,7 @@ void main() {
     expect(fixed, hasLength(1));
     expect(fixed.single.single.subject, 'notes/legacy.typ');
     // The list redrew from the callback's result (empty → "No vault problems").
-    expect(find.text('No vault problems'), findsOneWidget);
+    expect(find.text('No box problems'), findsOneWidget);
   });
 
   testWidgets('an ambiguous link offers Pick for that one row (GF.6)', (
@@ -598,7 +598,8 @@ void main() {
         ),
       ),
     );
-    await tester.pump();
+    await tester.enterText(find.byType(TextField), 'zebra');
+    await tester.pumpAndSettle();
     expect(find.text('No matches'), findsOneWidget);
     expect(find.text('Indexing search…'), findsNothing);
   });

@@ -509,7 +509,7 @@ class _EntityBoardState extends State<EntityBoard> {
   }
 
   void _notWritten() =>
-      showSnack(context, 'Could not update that task: the vault changed.');
+      showSnack(context, 'Could not update that task: the box changed.');
 
   /// Task writes the index has not caught up with.
   var _unindexed = 0;

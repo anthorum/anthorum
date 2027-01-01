@@ -53,7 +53,7 @@ const settingsSearchEntries = <SettingsSearchEntry>[
   SettingsSearchEntry(
     title: 'Sync',
     keywords:
-        'sync devices people deleted nextcloud vault folder storage password lock encrypted backup restore',
+        'sync devices people deleted nextcloud box vault folder storage password lock encrypted backup restore',
     path: 'Sync',
     routeName: '$kSettingsRoute/page',
     builder: _sync,
@@ -96,7 +96,7 @@ const settingsSearchEntries = <SettingsSearchEntry>[
   // Surface: settingsExtensions
   SettingsSearchEntry(
     title: 'News desk',
-    keywords: 'amadora bot vault publish posts queue channels news',
+    keywords: 'amadora bot box vault publish posts queue channels news',
     path: 'Extensions › News desk',
     routeName: '$kSettingsRoute/page',
     builder: _news,

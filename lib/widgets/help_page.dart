@@ -45,7 +45,7 @@ class _HelpPageState extends State<HelpPage> {
         FindTile(
           _tutorial,
           title: 'Learn it step by step',
-          subtitle: 'Ten short lessons in a vault of their own',
+          subtitle: 'Ten short lessons in a box of their own',
           onTap: () => _open(_tutorial),
         ),
         const Divider(),
@@ -69,15 +69,17 @@ class _HelpPageState extends State<HelpPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Help')),
       body: SafeArea(
-        child: ListView.builder(
-          padding: const EdgeInsets.fromLTRB(
-            kSpace8,
-            kSpace8,
-            kSpace8,
-            kSpace24,
+        child: LayoutBuilder(
+          builder: (context, box) => ListView.builder(
+            padding: EdgeInsets.fromLTRB(
+              kSpace8,
+              kSpace8,
+              kSpace8 + listEndInset(box.maxWidth),
+              kSpace24,
+            ),
+            itemCount: rows.length,
+            itemBuilder: (context, i) => rows[i],
           ),
-          itemCount: rows.length,
-          itemBuilder: (context, i) => rows[i],
         ),
       ),
     );

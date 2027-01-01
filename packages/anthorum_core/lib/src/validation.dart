@@ -121,7 +121,7 @@ Future<PkmsValidationReport> validatePkmsStorage(
             code: 'unsafe-attachment-path',
             severity: PkmsSeverity.error,
             subject: note.path,
-            message: 'Attachment path must stay inside the vault.',
+            message: 'Attachment path must stay inside the box.',
             fix: 'Choose a path under assets/.',
           ),
         );

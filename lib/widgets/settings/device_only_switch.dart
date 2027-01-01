@@ -72,7 +72,7 @@ class _DeviceOnlySwitchState extends State<DeviceOnlySwitch> {
   @override
   Widget build(BuildContext context) => SwitchListTile(
     title: const Text('This device only'),
-    subtitle: const Text('Off: shared across your devices through the vault'),
+    subtitle: const Text('Off: shared across your devices through the box'),
     value: _enabled ?? false,
     onChanged: _enabled == null || _busy ? null : _change,
   );

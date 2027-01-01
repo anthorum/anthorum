@@ -82,7 +82,7 @@
        "name": "Need",
        "lead": "sync_problem_outlined",
        "title": "Family tree did not sync",
-       "sub": "Nextcloud is out of storage space. Tap to see the vault."
+       "sub": "Nextcloud is out of storage space. Tap to see the box."
       },
       {
        "t": "tile",
@@ -122,7 +122,7 @@
      "t": "segmented",
      "items": [
       "Devices · 3",
-      "Vaults · 3"
+      "Boxes · 3"
      ],
      "icons": [
       "devices_outlined",

@@ -58,7 +58,7 @@ class SyncWaitingPage extends StatelessWidget {
       deviceNames[file.nodeId] ?? 'Unknown device';
 
   String _vault(SyncWaitingFile file) =>
-      vaultNames[file.vaultId] ?? 'Unknown vault';
+      vaultNames[file.vaultId] ?? 'Unknown box';
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -71,7 +71,7 @@ class SyncWaitingPage extends StatelessWidget {
       fields: [
         ContentField(_path, (file) => conflictPageName(file.path)),
         ContentField(_select('device', 'Device', files.map(_device)), _device),
-        ContentField(_select('vault', 'Vault', files.map(_vault)), _vault),
+        ContentField(_select('vault', 'Box', files.map(_vault)), _vault),
       ],
       pathOf: (file) => '${file.vaultId}/${file.nodeId}/${file.path}',
       onOpen: (_) {},

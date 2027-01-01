@@ -303,7 +303,7 @@ class _AtlasBarState extends State<AtlasBar> {
                   runSpacing: kSpace8,
                   children: [
                     LibraryFilterChip(
-                      label: 'Whole vault',
+                      label: 'Whole box',
                       selected: state.scope.isEmpty,
                       onSelected: (_) => set(state.copyWith(scope: '')),
                     ),

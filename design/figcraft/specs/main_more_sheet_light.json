@@ -2,7 +2,7 @@
  "name": "More sheet \u00b7 Light",
  "page": "Main pages",
  "mode": "light",
- "source": "lib/app_mobile/home_panes.dart _moreRows (News desk is on; without extensions: Incoming, Share with someone, Help, Graph, Your year, Vaults, Settings)",
+ "source": "lib/app_mobile/home_panes.dart _moreRows (News desk is on; without extensions: Incoming, Share with someone, Help, Graph, Your year, Boxes, Settings)",
  "slot": 10,
  "top": [
   {
@@ -212,7 +212,7 @@
        {
         "t": "tile",
         "lead": "folder",
-        "title": "Vaults",
+        "title": "Boxes",
         "minH": 48
        },
        {

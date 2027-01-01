@@ -31,7 +31,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('library-new')));
     await tester.pumpAndSettle();
-    expect(find.text('Something to do, with a box to tick'), findsOneWidget);
+    expect(find.text('Something to do that you can tick off'), findsOneWidget);
     await tester.tap(find.text('Task'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('library-add-text')), findsOneWidget);

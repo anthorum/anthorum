@@ -89,8 +89,8 @@ class _ProcessingListState extends State<ProcessingList> {
         child: AppEmptyState.error(
           title: 'Could not read jobs',
           hint:
-              'The processing queue in this vault could not be opened. '
-              'Check that the vault folder is available, then retry.',
+              'The processing queue in this box could not be opened. '
+              'Check that the box folder is available, then retry.',
           details: '${jobs.error}',
           primaryAction: FilledButton(
             onPressed: () => jobs.refresh(jobs.storage),

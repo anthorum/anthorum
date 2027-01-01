@@ -6,7 +6,7 @@ Parent issue: #23. Parts were last checked in full against Anthorum 0.33.0 (2026
 
 ## Overview: how sync works on the phone
 
-Anthorum syncs the vault over WebDAV (Nextcloud or any server) and directly with
+Anthorum syncs the box over WebDAV (Nextcloud or any server) and directly with
 paired devices. Much of this page is about the server route.
 
 | When | What runs | Typical delay |
@@ -70,11 +70,11 @@ Safety rules that look like "nothing happens" but are on purpose:
 - **Deletions need proof.** A file missing on one side is deleted on the other only
   when the sync history proves it existed and was removed there. Otherwise it is
   restored.
-- **Mass-wipe guard.** If the server folder no longer looks like an Anthorum vault, or lost
+- **Mass-wipe guard.** If the server folder no longer looks like an Anthorum box, or lost
   more than half of the files, Anthorum refuses to mirror the deletions locally and
   restores instead. This is for server incidents such as a wiped folder or a wrong mount.
 - **A big sync asks first.** When a sync would delete more than 10 files that nobody
-  deleted in the app, or rewrite at least 50 files and half of the vault, it stops before it
+  deleted in the app, or rewrite at least 50 files and half of the box, it stops before it
   moves anything. **Sync → Check this sync** lists what would be added, changed, moved and
   deleted, and on which side. "Keep the files" puts the deleted ones back where they are
   missing, "Delete" lets the sync go on, and until you choose, both sides stay as they are.
@@ -91,7 +91,7 @@ Safety rules that look like "nothing happens" but are on purpose:
 3. A sync never finishes after a change; nothing new arrives.
 4. "Resolve N conflicts" appears, e.g. "This device deleted; Nextcloud changed".
 5. A deleted note comes back.
-6. After reinstalling, the app opens the vault picker instead of the vault.
+6. After reinstalling, the app opens the box picker instead of the box.
 7. Errors appear while typing (red snack or Sync screen error).
 
 ## Root causes
@@ -99,11 +99,11 @@ Safety rules that look like "nothing happens" but are on purpose:
 | Symptom | Usual cause |
 |---|---|
 | 1 | Background job delayed by Android/battery saver; push only works while the app is open |
-| 2 | First index of a large vault. Thousands of notes take minutes of CPU and look identical to a hang. It is not a hang while the CPU is busy. |
+| 2 | First index of a large box. Thousands of notes take minutes of CPU and look identical to a hang. It is not a hang while the CPU is busy. |
 | 3 | The note is in conflict (skipped until resolved) or the server is offline (HTTP 530/1033 = the server host is down) |
 | 4 | Both sides changed the same file since the last sync. A machine rewrite on another device counts too. |
 | 5 | The deletion could not be proven (file never synced from this device), or the mass-wipe guard fired |
-| 6 | Reinstall clears the app's vault list; the files are still there |
+| 6 | Reinstall clears the app's box list; the files are still there |
 | 7 | Network drop during a save sync; the next sync retries |
 
 ## Repro steps (for a bug report)
@@ -127,7 +127,7 @@ Safety rules that look like "nothing happens" but are on purpose:
    finishes. Do not force-stop it; it resumes from checkpoints but restarts the slow part.
 5. **Index looks wrong** (missing notes that are on disk): turn on
    Settings → Extensions → Developer, then Maintenance → **Rebuild index**.
-6. **After a reinstall:** pick the same vault folder again. Nothing was lost, and the
+6. **After a reinstall:** pick the same box folder again. Nothing was lost, and the
    Nextcloud account must be entered again.
 7. **A deleted note came back:** delete it again after a successful sync. If it keeps
    returning, share diagnostics. That is a bug.
@@ -135,7 +135,7 @@ Safety rules that look like "nothing happens" but are on purpose:
    is back. Local edits are kept.
 9. **Two pages share a name.** Open **More → Incoming** and look under **Duplicates**.
    Select the page to keep and tap **Merge 2 pages** to check the files before
-   confirming. Choose **Not duplicates** to hide a match in this vault.
+   confirming. Choose **Not duplicates** to hide a match in this box.
 10. **A note is gone after a sync.** Another device deleted it. Open **Settings →
-    Sync**, then the vault, then **Older versions**, and restore it.
+    Sync**, then the box, then **Older versions**, and restore it.
     Copies of files up to 10 MB stay 30 days on this device.

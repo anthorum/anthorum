@@ -10,7 +10,7 @@ description: "Marked passages from a Kindle, KOReader or Readwise, one page per 
 
 ## When it appears
 
-By itself, once the vault has a page for a book. You can switch it off, or on before that, in More > Settings > Extensions.
+By itself, once the box has a page for a book. You can switch it off, or on before that, in More > Settings > Extensions.
 
 ## How to use it
 
@@ -20,7 +20,7 @@ By itself, once the vault has a page for a book. You can switch it off, or on be
 
 ## What it reads or sends
 
-It reads the file you choose and writes pages in your vault. Nothing is sent anywhere.
+It reads the file you choose and writes pages in your box. Nothing is sent anywhere.
 
 ## Good to know
 

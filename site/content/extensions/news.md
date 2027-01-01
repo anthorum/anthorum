@@ -11,7 +11,7 @@ description: "Decide what a news bot publishes and which channels it follows."
 
 ## When it appears
 
-By itself, once a news bot has written its first draft into your vault. You can switch it off, or on before that, in More > Settings > Extensions.
+By itself, once a news bot has written its first draft into your box. You can switch it off, or on before that, in More > Settings > Extensions.
 
 ## How to use it
 
@@ -25,10 +25,10 @@ By itself, once a news bot has written its first draft into your vault. You can 
 
 ## What it reads or sends
 
-It reads the bot's news and channel notes. Your decision is written as a small file in the vault, under `_system/outbox/`. Your sync carries it to the bot. The app does not contact the bot directly.
+It reads the bot's news and channel notes. Your decision is written as a small file in the box, under `_system/outbox/`. Your sync carries it to the bot. The app does not contact the bot directly.
 
 ## Good to know
 
 - What each choice does in the end depends on your bot.
-- On a computer you can also use **Add bot vault** on the extension's page to read another bot's folder and accept, reject or dismiss its items.
-- The publish choice is saved in the vault, so it applies to all your devices.
+- On a computer you can also use **Add bot box** on the extension's page to read another bot's folder and accept, reject or dismiss its items.
+- The publish choice is saved in the box, so it applies to all your devices.

@@ -125,7 +125,7 @@ Future<String> createAudioTextPage(
   List<String> lines,
 ) async {
   final vault = workspace.vault;
-  if (vault == null) throw StateError('No vault is open');
+  if (vault == null) throw StateError('No box is open');
   final id = '${audio.id}-text-$language';
   final existing = workspace.index?.notes
       .where((note) => note.id == id)
@@ -156,7 +156,7 @@ Future<String> createAudioTextPage(
     if (there.id == id) return fill(path);
     title = '$wanted $n'; // a page of the person's own has this name
   }
-  if (workspace.vault != vault) throw StateError('Vault changed');
+  if (workspace.vault != vault) throw StateError('Box changed');
   // Exclusive: a page whose name differs only in capitals is not this one.
   return fill(
     await workspace.createPage(title, kind: 'text', id: id, exclusive: true),

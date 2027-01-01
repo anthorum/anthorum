@@ -571,6 +571,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "ID.81",
+  text: "The tray of tasks without a date in the timeline builds every chip at once: measure it with a thousand...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
 == Goals
 
 #tylog.task(
@@ -3622,7 +3630,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "The faults of the role runs that change how a screen looks (24 Dec 2026, each with a picture and the...",
   status: "todo",
   tags: ("g8",),
-  properties: (left: "built; left: the owner's yes to the looks, and the faults without a look yet", column: "later"),
+  properties: (left: "partly built; left: the faults without a look yet", column: "later"),
 )
 
 #tylog.task(

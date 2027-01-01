@@ -994,7 +994,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _sharesForOwn.add((share, _putShareAside()));
     showSnack(
       context,
-      'You can only read this vault. What you shared is kept: open a vault of '
+      'You can only read this box. What you shared is kept: open a box of '
       'your own to save it',
       duration: const Duration(seconds: 10),
     );
@@ -1294,7 +1294,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       nextTaskId: (text) async {
         final opened = vault;
         final file = note;
-        if (opened == null) throw StateError('No vault is open');
+        if (opened == null) throw StateError('No box is open');
         final reserved = {
           ..._reservedTaskIds,
           for (final call in locateTypstCalls(
@@ -1312,7 +1312,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         );
         _reservedTaskIds.add(id);
         if (!identical(vault, opened) || note != file) {
-          throw StateError('The vault changed');
+          throw StateError('The box changed');
         }
         return id;
       },
@@ -1518,7 +1518,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           }
           if (widget.databaseOpener != null) {
             throw StateError(
-              'The test database is already bound to another vault',
+              'The test database is already bound to another box',
             );
           }
           final scoped = await openDatabaseForVault(entry.id);
@@ -2091,7 +2091,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         DateTime.parse(now),
       );
     });
-    if (!updated) throw StateError('The vault changed');
+    if (!updated) throw StateError('The box changed');
     await workspace.waitForMutationRefresh();
     if (misfire && !discard && mounted) {
       showSnack(
@@ -2109,7 +2109,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   closed,
                 ]),
               );
-              if (!restored) throw StateError('The vault changed');
+              if (!restored) throw StateError('The box changed');
             }),
           ),
         ),
@@ -2132,7 +2132,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         running.notePath,
         (source) => applyTaskStatus(source, running.id, 'todo', now),
       );
-      if (!updated) throw StateError('The vault changed');
+      if (!updated) throw StateError('The box changed');
     }
   }
 
@@ -2190,7 +2190,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ),
       );
       if (!updated && mounted) {
-        showSnack(context, 'Could not update that task: the vault changed.');
+        showSnack(context, 'Could not update that task: the box changed.');
       }
       // The task writers throw when they cannot find the call — an id the
       // index still lists but the file no longer has, or two tasks sharing an
@@ -2210,7 +2210,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         task.notePath,
         (source) => setOneTaskField(source, task.id, field, value),
       );
-      if (!updated) throw StateError('The vault changed');
+      if (!updated) throw StateError('The box changed');
     } catch (error, stack) {
       _failed('update that task', error, stack);
     }
@@ -2246,7 +2246,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           }.join(', '),
         ),
       );
-      if (!saved) throw StateError('the vault changed');
+      if (!saved) throw StateError('the box changed');
       return paths.first;
     } catch (error, stack) {
       _failed('add the picture', error, stack);
@@ -2269,7 +2269,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     try {
       final updated = await workspace.mutateNote(note.path, transform);
       if (!updated && mounted && !toldReader(context, workspace)) {
-        showSnack(context, 'Could not update that page: the vault changed.');
+        showSnack(context, 'Could not update that page: the box changed.');
       }
       return updated;
     } on NoteDeletedException {
@@ -3605,7 +3605,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 if (!updated && context.mounted) {
                   showSnack(
                     context,
-                    'Could not update that page: the vault changed.',
+                    'Could not update that page: the box changed.',
                   );
                 }
               } catch (error, stack) {

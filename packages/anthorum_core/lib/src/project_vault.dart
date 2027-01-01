@@ -364,18 +364,18 @@ Future<MovedProject> moveProject({
   void Function(int done, int total)? onProgress,
 }) async {
   if (ownVaultOf(project) != null) {
-    throw StateError('${project.title} is in its own vault already');
+    throw StateError('${project.title} is in its own box already');
   }
   if (!keep && await othersInVault(main)) {
     throw const ProjectNotMoved(
-      'Other people are in this vault. A project cannot move out of a shared '
-      'vault',
+      'Other people are in this box. A project cannot move out of a shared '
+      'box',
     );
   }
   final leaving = {...paths, project.path};
   for (final path in leaving) {
     if (!mayLeaveWithProject(path) && !path.startsWith('boards/')) {
-      throw ArgumentError.value(path, 'paths', 'cannot leave the vault');
+      throw ArgumentError.value(path, 'paths', 'cannot leave the box');
     }
   }
   // The marks a reader made on a page go with it.
@@ -429,7 +429,7 @@ Future<MovedProject> moveProject({
       final hash = _hash(bytes);
       final goes = leaving.contains(path) || alone.contains(path);
       if (await target.exists(path)) {
-        throw StateError('$path is in the new vault already');
+        throw StateError('$path is in the new box already');
       }
       await target.writeBytes(path, bytes);
       if (goes && undo != null) {
@@ -611,7 +611,7 @@ String _stubSource(
 ) => replaceNoteHeader(
   '${starterNoteSource(id: project.id, title: project.title, kind: project.kind).trimRight()}\n\n'
   'This ${project.kind == 'trip' ? 'trip' : 'project'} is in its own '
-  'vault, *${escapeMarkup(name)}*. Open that vault to read and change it.\n',
+  'box, *${escapeMarkup(name)}*. Open that box to read and change it.\n',
   NoteMetadataDraft(
     id: project.id,
     title: project.title,
@@ -1013,7 +1013,7 @@ class ProjectClash implements Exception {
 
   @override
   String toString() =>
-      'Changed in both vaults since the move: ${paths.join(', ')}. Make them '
+      'Changed in both boxes since the move: ${paths.join(', ')}. Make them '
       'the same, or remove one of the two, then put it back again.';
 }
 
@@ -1028,10 +1028,10 @@ class ProjectNotAllHere implements Exception {
 
   @override
   String toString() =>
-      'Not all of $title is in its vault on this device: '
+      'Not all of $title is in its box on this device: '
       '${missing.take(3).join(', ')}'
       '${missing.length > 3 ? ' and ${missing.length - 3} more' : ''}. Let the '
-      'vault sync first, or put it back on the device that has them. For a '
+      'box sync first, or put it back on the device that has them. For a '
       'file you deleted there yourself, put any file with that name in its '
       'place, and delete it here afterwards.';
 }
@@ -1115,11 +1115,11 @@ Future<void> putProjectBack({
   final record = await readSettingsMap(main, _recordPath(id), schema: 1);
   if (record == null) throw StateError('No project $id was moved from here');
   if (await projectVaultId(from) != id) {
-    throw StateError('That vault is not the one of ${record['title']}');
+    throw StateError('That box is not the one of ${record['title']}');
   }
   if (await othersInVault(from)) {
     throw StateError(
-      'Other people are in the vault of ${record['title']}. Leave it or '
+      'Other people are in the box of ${record['title']}. Leave it or '
       'delete it for everyone, bring it back from Recently deleted, then try '
       'again',
     );
