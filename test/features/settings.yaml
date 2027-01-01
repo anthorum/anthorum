@@ -3,7 +3,7 @@
 id: settings
 title: "General settings and maintenance"
 thing: "my own setup"
-why: "one place where this device and this vault behave the way I want them to, and where old or broken things get fixed"
+why: "one place where this device and this box behave the way I want them to, and where old or broken things get fixed"
 flows:
   - id: SET-OPEN
     verb: view
@@ -89,7 +89,7 @@ flows:
     on: [settings_maintenance]
   - id: SET-RELINK
     verb: act
-    expect: "Relink vault"
+    expect: "Relink box"
     on: [settings_maintenance]
   - id: SET-MIGRATE-TYPES
     verb: edit

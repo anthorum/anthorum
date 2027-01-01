@@ -47,7 +47,7 @@ Future<bool> confirmDeletePage(
   context,
   title: 'Delete page?',
   message: [
-    '"$title" will be removed from the vault.',
+    '"$title" will be removed from the box.',
     if (linking > 0)
       '$linking ${linking == 1 ? 'page links' : 'pages link'} to it; '
           'those links will no longer open anything.',
@@ -97,9 +97,9 @@ Future<bool> confirmDeleteLibraryItem(
   title: 'Delete ${screenshot ? 'screenshot' : title}?',
   message: screenshot
       // Another page or a whiteboard may show the picture.
-      ? '"$title" and its picture will be removed from the vault. The picture '
+      ? '"$title" and its picture will be removed from the box. The picture '
             'stays if a page or a whiteboard shows it.'
-      : '"$title" will be removed from the vault. ${_kept(keptDays)}',
+      : '"$title" will be removed from the box. ${_kept(keptDays)}',
   confirmLabel: 'Delete',
   destructive: true,
 );
@@ -172,7 +172,7 @@ Future<bool> confirmQuitUnsaved(BuildContext context) => showConfirmDialog(
   context,
   title: 'Quit without saving?',
   message:
-      'Your last changes could not be saved in the vault. They are kept on '
+      'Your last changes could not be saved in the box. They are kept on '
       'this device, and Anthorum writes them the next time it opens.',
   confirmLabel: 'Quit',
 );
@@ -187,7 +187,7 @@ Future<bool> confirmPutProjectBack(
   context,
   title: 'Put $title back?',
   message:
-      'Everything in the vault $vault, also what you changed there, goes back '
-      'to $place. The vault $vault then goes to Recently deleted.',
+      'Everything in the box $vault, also what you changed there, goes back '
+      'to $place. The box $vault then goes to Recently deleted.',
   confirmLabel: 'Put back',
 );

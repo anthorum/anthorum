@@ -325,7 +325,7 @@ class _CalendarsPageState extends State<CalendarsPage> {
 
 const _linkNote =
     'Whoever has this link can read the calendar. It is kept as plain text in '
-    'your vault and syncs with it; "This device only" keeps it here.';
+    'your box and syncs with it; "This device only" keeps it here.';
 
 // Frame: calendar_editor
 class _CalendarEditor extends StatefulWidget {

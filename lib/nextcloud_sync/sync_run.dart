@@ -664,24 +664,24 @@ class _SyncRun {
         (remoteUserCount > 0 ||
             remote.isNotEmpty && !remote.containsKey('_system/tylog.typ'))) {
       throw StateError(
-        'The cloud folder changed and is no longer an empty Anthorum vault.',
+        'The cloud folder changed and is no longer an empty Anthorum box.',
       );
     }
     if (initialMode == InitialSyncMode.downloadRemote &&
         (!remote.containsKey('_system/tylog.typ') || remoteUserCount == 0)) {
       throw StateError(
-        'The cloud folder changed and is not a populated Anthorum vault.',
+        'The cloud folder changed and is not a populated Anthorum box.',
       );
     }
     if (initialMode == InitialSyncMode.safeMerge &&
         remote.isNotEmpty &&
         !remote.containsKey('_system/tylog.typ')) {
-      throw StateError('The cloud folder is not an Anthorum vault.');
+      throw StateError('The cloud folder is not an Anthorum box.');
     }
     if (initialMode == InitialSyncMode.downloadRemote) {
       final local = await inspectLocalSync(vault);
       if (local.hasUserContent) {
-        throw StateError('The local vault changed and is no longer empty.');
+        throw StateError('The local box changed and is no longer empty.');
       }
       pristineStarterPaths = local.pristineStarterPaths;
     }
@@ -788,7 +788,7 @@ class _SyncRun {
     }
     if (syncState.isNotEmpty && remote.isNotEmpty && localEntries.isEmpty) {
       throw StateError(
-        'Local vault listed no syncable files; refusing to propagate deletions.',
+        'Local box listed no syncable files; refusing to propagate deletions.',
       );
     }
   }

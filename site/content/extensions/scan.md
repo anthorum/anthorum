@@ -25,7 +25,7 @@ Open More > Settings > Extensions and switch on **Digitisation**.
 
 ## What it reads or sends
 
-It uses the camera and writes photos, pages and notes into this vault. From your other pictures it takes only the ones you pick.
+It uses the camera and writes photos, pages and notes into this box. From your other pictures it takes only the ones you pick.
 
 ## Good to know
 

@@ -103,7 +103,7 @@ const _named = <Surface, Find>{
   ),
   Surface.shares: Find(
     Surface.shares,
-    'About this vault › Send some pages',
+    'About this box › Send some pages',
     keys: 'share',
     words: 'invite send other people family class',
   ),
@@ -206,10 +206,10 @@ const _more = <Find>[
   _deleteThing,
   Find(
     Surface.moreVaults,
-    'Delete a vault',
+    'Delete a box',
     keys: 'delete',
     words: 'remove erase space',
-    hint: 'Open the menu beside a vault, then choose Delete.',
+    hint: 'Open the menu beside a box, then choose Delete.',
   ),
   Find(
     Surface.settingsGeneral,

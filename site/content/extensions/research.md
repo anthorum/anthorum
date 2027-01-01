@@ -26,9 +26,9 @@ By itself, once you save the first link, for example with Share in the browser o
 
 ## What it reads or sends
 
-It reads and writes notes in this vault. A saved link waits until your computer has fetched the article.
+It reads and writes notes in this box. A saved link waits until your computer has fetched the article.
 
 ## Good to know
 
-- Templates come from the `templates/` folder of your vault. With none there, the list says **No templates yet**.
+- Templates come from the `templates/` folder of your box. With none there, the list says **No templates yet**.
 - Turning Research off hides these entries. Your notes stay, and search still finds them.

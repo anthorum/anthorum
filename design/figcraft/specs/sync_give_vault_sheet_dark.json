@@ -1,5 +1,5 @@
 {
- "name": "Give a vault sheet · Dark",
+ "name": "Give a box sheet · Dark",
  "page": "Sheets & Dialogs",
  "mode": "dark",
  "source": "lib/widgets/settings/sync_overview_page.dart",
@@ -33,7 +33,7 @@
     "c": [
      {
       "t": "sheet",
-      "title": "Give a vault to family",
+      "title": "Give a box to family",
       "sub": "Each device gets it once it accepts.",
       "gap": 0,
       "c": [

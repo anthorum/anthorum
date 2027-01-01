@@ -2,7 +2,7 @@
 
 Anthorum is a journal and research notebook that keeps your writing on your own devices. You write today's page, keep notes, tasks, events, people, articles and recordings, and search or graph them. Every note is an ordinary Typst `.typ` file in a folder you choose. It runs on Android, macOS, Windows and Linux, and can sync through Nextcloud, any WebDAV server, or directly between your own devices. No account is needed.
 
-Anthorum was called TyLog until version 0.41. It has a new app ID, so install it by hand once: on desktop it takes over TyLog's local data on first start (quit TyLog first); on phones it installs beside TyLog, so sync TyLog, then open the same vault folder in Anthorum and sign in to Nextcloud again. Vaults and notes are unchanged. New notes call the Typst helper `anthorum`; notes written before 0.49.1 say `tylog`, which still works.
+Anthorum was called TyLog until version 0.41. It has a new app ID, so install it by hand once: on desktop it takes over TyLog's local data on first start (quit TyLog first); on phones it installs beside TyLog, so sync TyLog, then open the same box folder in Anthorum and sign in to Nextcloud again. Boxes and notes are unchanged. New notes call the Typst helper `anthorum`; notes written before 0.49.1 say `tylog`, which still works.
 
 ## Install
 
@@ -51,7 +51,7 @@ upgrade automatically; a customized `_system/theme.typ` is not overwritten
 and keeps its own layout unless adapted to the preview/export inputs.
 
 On macOS, Windows and Linux, closing the window keeps Anthorum running in the
-menu bar or tray (sync, vault watcher, AI processing); quit from the tray
+menu bar or tray (sync, box watcher, AI processing); quit from the tray
 icon. On a Linux desktop without a tray (for example GNOME), closing the window
 quits. Settings > General > **Start at login** starts it there at login, with no window.
 
@@ -63,11 +63,11 @@ typing instead of 0.4 s, and semantic search catches up later.
 
 ## How it is built
 
-Android vaults live in app storage or in a folder you pick (Storage Access Framework). Notes, projects, articles, tasks, dates, citations, attachments and reports are `.typ` files. JSON carries settings, sync state, conflict records, diagnostics, rebuildable indexes and revision envelopes in `_system/revisions`. Private SQLite stores note projections, revisions, annotations and search data; a successful note-file write survives a failed projection (see [save recovery](USER_MANUAL.md#backup-and-troubleshooting)).
+Android boxes live in app storage or in a folder you pick (Storage Access Framework). Notes, projects, articles, tasks, dates, citations, attachments and reports are `.typ` files. JSON carries settings, sync state, conflict records, diagnostics, rebuildable indexes and revision envelopes in `_system/revisions`. Private SQLite stores note projections, revisions, annotations and search data; a successful note-file write survives a failed projection (see [save recovery](USER_MANUAL.md#backup-and-troubleshooting)).
 
 Anthorum is also a small ecosystem: a versioned Typst package defines semantics,
 `anthorum_core` provides Flutter-independent indexing and validation, the
-repository CLI supports headless vault work, and the Flutter app is the
+repository CLI supports headless box work, and the Flutter app is the
 interactive workspace. The shared metadata contract is
 [Anthorum Format v1](spec/tylog-format-v1.md); the boundary and
 compatibility guide is [Anthorum ecosystem](docs/tylog-ecosystem.md).
@@ -110,8 +110,8 @@ Anthorum is free and open source under the [GNU AGPL-3.0](LICENSE). The Typst pa
 - [Anthorum Format v1](spec/tylog-format-v1.md)
 - [Typst package](typst/anthorum/README.md)
 - [Anthorum in your editor (`anthorum lsp`)](docs/editors.md)
-- [Where Anthorum keeps files outside the vault](docs/app-folders.md)
-- [A project in its own vault](docs/project-vaults.md)
+- [Where Anthorum keeps files outside the box](docs/app-folders.md)
+- [A project in its own box](docs/project-vaults.md)
 - [CLI vs Tinymist: comparison and plan](docs/research/2026-12-15-tinymist-comparison.md)
 - [Name and logo (brand note)](docs/brand/name-and-logo.md)
 - [Comparison with InkyCap, Logseq, Obsidian, Zettlr and article drafts](docs/research/2026-12-15-pkm-comparison.md)
@@ -121,7 +121,7 @@ Anthorum is free and open source under the [GNU AGPL-3.0](LICENSE). The Typst pa
 - [Start here for agents](AGENTS.md)
 - [What is in `docs/`](docs/README.md)
 
-Vault generation remains `5`. Existing v5 vaults open without note rewrites,
+Box generation remains `5`. Existing v5 vaults open without note rewrites,
 and their stable `/_system/tylog.typ` import continues to work. Anthorum does not
 automatically migrate pre-v5 vaults; back one up and initialize a clean v5
-vault instead.
+box instead.

@@ -565,7 +565,7 @@ void main() {
     );
     addTearDown(controller.dispose);
     await controller.openVault(
-      const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
+      const VaultEntry(id: 'local', name: 'Local box', path: '/not-used'),
       storage: MemoryVault(),
     );
     final draft = NextcloudConfig(
@@ -602,7 +602,7 @@ void main() {
       );
       addTearDown(controller.dispose);
       await controller.openVault(
-        const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
+        const VaultEntry(id: 'local', name: 'Local box', path: '/not-used'),
         storage: MemoryVault(),
       );
       await waitUntil(() => controller.index != null);
@@ -752,7 +752,7 @@ void main() {
       addTearDown(controller.dispose);
       controller.deviceId = 'test-device';
       await controller.openVault(
-        const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
+        const VaultEntry(id: 'local', name: 'Local box', path: '/not-used'),
         storage: storage,
       );
       await waitUntil(() => controller.index != null);
@@ -1045,7 +1045,7 @@ void main() {
     );
     addTearDown(controller.dispose);
     await controller.openVault(
-      const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
+      const VaultEntry(id: 'local', name: 'Local box', path: '/not-used'),
       storage: MemoryVault(),
     );
     await waitUntil(() => controller.index != null);
@@ -1102,7 +1102,7 @@ void main() {
       );
       addTearDown(controller.dispose);
       await controller.openVault(
-        const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
+        const VaultEntry(id: 'local', name: 'Local box', path: '/not-used'),
         storage: MemoryVault(),
       );
       await waitUntil(() => controller.index != null);
@@ -1175,7 +1175,7 @@ void main() {
     );
     addTearDown(controller.dispose);
     await controller.openVault(
-      const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
+      const VaultEntry(id: 'local', name: 'Local box', path: '/not-used'),
       storage: storage,
     );
     await waitUntil(() => controller.index != null);
@@ -1216,7 +1216,7 @@ void main() {
     );
     addTearDown(controller.dispose);
     await controller.openVault(
-      const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
+      const VaultEntry(id: 'local', name: 'Local box', path: '/not-used'),
       storage: MemoryVault(),
     );
     await waitUntil(() => controller.index != null);

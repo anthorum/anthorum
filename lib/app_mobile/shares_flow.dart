@@ -560,7 +560,7 @@ class SharesFlow extends HomeFlow<SharesHost> {
     final v = vault;
     if (v == null) return false;
     if (workspace.shareSpace != null) {
-      showSnack(context, 'Open your own vault to add a review');
+      showSnack(context, 'Open your own box to add a review');
       return false;
     }
     try {

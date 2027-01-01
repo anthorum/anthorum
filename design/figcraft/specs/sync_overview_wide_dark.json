@@ -287,13 +287,13 @@
       },
       {
        "t": "col",
-       "name": "Vaults",
+       "name": "Boxes",
        "gap": "s8",
        "w": "fill",
        "c": [
         {
          "t": "text",
-         "v": "Vaults · 3",
+         "v": "Boxes · 3",
          "style": "titleMedium"
         },
         {

@@ -783,7 +783,7 @@ void main() {
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(
-      find.textContaining('kept and belongs to the other vault'),
+      find.textContaining('kept and belongs to the other box'),
       findsOneWidget,
     );
     expect(await other.exists(note), isFalse);

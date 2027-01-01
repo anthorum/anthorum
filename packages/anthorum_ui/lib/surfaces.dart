@@ -17,7 +17,7 @@ enum SurfacePlace {
   settingsGroup('Settings'),
   settingsRow('Inside the groups of Settings'),
   maintenance('Settings > Maintenance'),
-  vaults('More > Vaults'),
+  vaults('More > Boxes'),
   entityAction('The page of a person, place or thing'),
   boardView('Boards'),
   inPage('In a page'),
@@ -80,7 +80,7 @@ enum Surface {
   moreFamilyTree(SurfacePlace.more, 'Family tree', 'family'),
   moreFlashcards(SurfacePlace.more, 'Flashcards', 'flashcards'),
   moreYear(SurfacePlace.more, 'Your year'),
-  moreVaults(SurfacePlace.more, 'Vaults'),
+  moreVaults(SurfacePlace.more, 'Boxes'),
   moreSettings(SurfacePlace.more, 'Settings'),
 
   // App bar of the open page: the star and the ⋮ menu.
@@ -119,7 +119,7 @@ enum Surface {
   maintenanceImport(SurfacePlace.maintenance, 'Import vault'),
   maintenanceDisk(SurfacePlace.maintenance, 'Disk space', 'dev'),
   maintenanceIndex(SurfacePlace.maintenance, 'Rebuild index', 'dev'),
-  maintenanceRelink(SurfacePlace.maintenance, 'Relink vault', 'dev'),
+  maintenanceRelink(SurfacePlace.maintenance, 'Relink box', 'dev'),
   maintenanceKinds(SurfacePlace.maintenance, 'Update old kinds', 'dev'),
   maintenanceTitles(
     SurfacePlace.maintenance,
@@ -129,7 +129,7 @@ enum Surface {
 
   // More > Vaults.
   vaultsTutorial(SurfacePlace.vaults, 'Open the tutorial'),
-  vaultsGroupSpace(SurfacePlace.vaults, 'New shared vault'),
+  vaultsGroupSpace(SurfacePlace.vaults, 'New shared box'),
   shares(SurfacePlace.vaults, 'Send some pages'),
 
   // Entity page header actions.
@@ -140,7 +140,7 @@ enum Surface {
   entityKindIcon(SurfacePlace.entityAction, 'Change kind icon'),
   entityLoans(SurfacePlace.entityAction, 'Loans', 'olt'),
   entityFillInfo(SurfacePlace.entityAction, 'Fill info', 'ai'),
-  entityOwnVault(SurfacePlace.entityAction, 'Move to its own vault'),
+  entityOwnVault(SurfacePlace.entityAction, 'Move to its own box'),
   entityFamilyTree(SurfacePlace.entityAction, 'Family tree', 'family'),
 
   // The views of a board.

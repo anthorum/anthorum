@@ -79,7 +79,7 @@ class WebSaveFlow extends HomeFlow<WebSaveHost> {
 
   Future<WebClipResult> _saveClippedPage(WebPage page, String title) async {
     final v = vault;
-    if (v == null) throw StateError('No vault is open');
+    if (v == null) throw StateError('No box is open');
     final saved = await _saveWebPage(v, page, address: page.url, title: title);
     _sayPage('${saved.isNew ? 'Saved' : 'Saved already'}: ${saved.title}');
     return (status: saved.isNew ? 'saved' : 'exists', title: saved.title);
@@ -102,7 +102,7 @@ class WebSaveFlow extends HomeFlow<WebSaveHost> {
       sourceName: Uri.parse(address).host,
     );
     if (!mounted || !identical(vault, v)) {
-      throw StateError('The vault was closed');
+      throw StateError('The box was closed');
     }
     // The page may have changed since; the note may have the reader's own
     // words in it, so it stays as it is.
@@ -119,7 +119,7 @@ class WebSaveFlow extends HomeFlow<WebSaveHost> {
       storage: v.storage,
     );
     if (!mounted || !identical(vault, v)) {
-      throw StateError('The vault was closed');
+      throw StateError('The box was closed');
     }
     final path = await nextMarkdownArticlePath(v.storage, draft.title);
     await v.saveNote(path, assets.typst);

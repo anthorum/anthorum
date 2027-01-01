@@ -57,7 +57,7 @@
      "name": "Device",
      "lead": "devices_outlined",
      "title": "Mama's phone",
-     "sub": "Gets 1 share from this vault",
+     "sub": "Gets 1 share from this box",
      "trail": "chevron_right"
     },
     {
@@ -89,7 +89,7 @@
     },
     {
      "t": "section",
-     "v": "Vault"
+     "v": "Box"
     },
     {
      "t": "tile",

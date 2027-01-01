@@ -166,9 +166,7 @@ class VaultEntry {
     peers: peers ?? this.peers,
     shareRecipients: shareRecipients ?? this.shareRecipients,
     shareSource: shareSource ?? this.shareSource,
-    cloudSyncedAt: forgetCloudSync
-        ? null
-        : cloudSyncedAt ?? this.cloudSyncedAt,
+    cloudSyncedAt: forgetCloudSync ? null : cloudSyncedAt ?? this.cloudSyncedAt,
   );
 
   Map<String, Object?> toJson() => {
@@ -197,8 +195,7 @@ class VaultEntry {
             'path': json['path'] as String? ?? '',
           };
     final kind = storage['kind'] as String? ?? 'local-path';
-    final name =
-        json['name'] as String? ?? storage['name'] as String? ?? 'Vault';
+    final name = json['name'] as String? ?? storage['name'] as String? ?? 'Box';
     return VaultEntry(
       id: json['id'] as String,
       name: name,
@@ -419,8 +416,8 @@ class VaultRegistry {
       return _load(
         file,
         documents,
-        'The list of vaults could not be read. No vault was changed. Add your '
-        'other vaults again under Vaults, with New vault. The old '
+        'The list of boxes could not be read. No box was changed. Add your '
+        'other boxes again under Boxes, with New box. The old '
         'list is kept as ${kept.uri.pathSegments.last}.',
       );
     }
@@ -449,15 +446,15 @@ class VaultRegistry {
       }
     }
     if (parsed.isEmpty && unreadable > 0) {
-      throw const FormatException('No vault in it can be read');
+      throw const FormatException('No box in it can be read');
     }
     if (unreadable > 0) {
       final kept = corruptCopyOf(file);
       await file.copy(kept.path);
       loadWarning =
-          '$unreadable of ${parsed.length + unreadable} vaults could not be '
+          '$unreadable of ${parsed.length + unreadable} boxes could not be '
           'read. The list is kept as ${kept.uri.pathSegments.last}; add the '
-          'folder again under Vaults.';
+          'folder again under Boxes.';
     }
     final home = anthorumFolder();
     final savedHome = switch (json['folder']) {
@@ -700,10 +697,10 @@ class VaultRegistry {
     Future<void> Function(VaultEntry entry)? onOpen,
   }) async {
     if (entry.storageKind != 'android-tree') {
-      throw ArgumentError('Only external vaults can be moved');
+      throw ArgumentError('Only external boxes can be moved');
     }
     final index = entries.indexWhere((item) => item.id == entry.id);
-    if (index < 0) throw StateError('Vault is no longer registered');
+    if (index < 0) throw StateError('Box is no longer registered');
     final source = entry.storage as AndroidTreeVaultStorage;
     Directory? directory;
     final previousActive = activeId;
@@ -723,7 +720,7 @@ class VaultRegistry {
             // block background sync for a day.
             validFor: const Duration(hours: 2),
           )) {
-        throw StateError('Vault is busy; try again after sync finishes');
+        throw StateError('Box is busy; try again after sync finishes');
       }
       lockAcquired = true;
       directory = await _newAppDirectory(entry.name, supportDirectory);
@@ -1332,7 +1329,7 @@ Future<void> verifyMatchingVaultStorage(
     recursive: true,
   )).where(_copyableVaultFile).map((item) => item.path).toSet();
   if (!destinationFiles.containsAll(sourceFiles)) {
-    throw StateError('Selected folder is not the existing vault');
+    throw StateError('Selected folder is not the existing box');
   }
   for (final path in sourceFiles) {
     if (await source.hash(path) != await destination.hash(path)) {
@@ -1341,8 +1338,15 @@ Future<void> verifyMatchingVaultStorage(
   }
 }
 
-String _name(String path) =>
-    path.replaceAll(RegExp(r'[/\\]+$'), '').split(RegExp(r'[/\\]')).last;
+/// The folder's own name; the folder Anthorum makes at the first start gets the
+/// name a phone gives its first box.
+String _name(String path) {
+  final folder = path
+      .replaceAll(RegExp(r'[/\\]+$'), '')
+      .split(RegExp(r'[/\\]'))
+      .last;
+  return folder == 'Vault' ? 'My notes' : folder;
+}
 
 String _id(String path) =>
     base64Url.encode(utf8.encode(path)).replaceAll('=', '');

@@ -210,7 +210,7 @@ void main() {
       await _pumpUntilText(tester, 'Meu português');
       expect(find.text('Meu português'), findsOneWidget);
       expect(find.text('Version 1 · personal'), findsOneWidget);
-      expect(find.text('In this vault'), findsOneWidget);
+      expect(find.text('In this box'), findsOneWidget);
       expect(find.text('Not used yet'), findsOneWidget);
       // OpenLabTwin starts off; its sign-in lives on its own page.
       expect(find.text('OpenLabTwin'), findsOneWidget);
@@ -832,7 +832,7 @@ void main() {
       ),
     );
     await tester.runAsync(() async {
-      await tester.tap(find.text('Add bot vault'));
+      await tester.tap(find.text('Add bot box'));
       final deadline = DateTime.now().add(const Duration(seconds: 10));
       while (workspace.index?.notesByPath['ext/bot/item.typ'] == null) {
         if (DateTime.now().isAfter(deadline)) {
@@ -915,7 +915,7 @@ void main() {
       ),
     );
     await tester.runAsync(() async {
-      await tester.tap(find.text('Add bot vault'));
+      await tester.tap(find.text('Add bot box'));
       while (workspace.index?.notesByPath['ext/bot/items/item-123.typ'] ==
           null) {
         await Future<void>.delayed(const Duration(milliseconds: 20));
@@ -1025,7 +1025,7 @@ void main() {
       ),
     );
     await tester.runAsync(() async {
-      await tester.tap(find.text('Add bot vault'));
+      await tester.tap(find.text('Add bot box'));
       while (workspace.mounts.isEmpty) {
         await Future<void>.delayed(const Duration(milliseconds: 20));
       }
@@ -1136,7 +1136,7 @@ void main() {
         ),
       ),
     );
-    await tester.runAsync(() => tester.tap(find.text('Add bot vault')));
+    await tester.runAsync(() => tester.tap(find.text('Add bot box')));
     await settleUntil(
       tester,
       () => find.textContaining('needs newer Anthorum').evaluate().isNotEmpty,

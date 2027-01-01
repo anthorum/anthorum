@@ -127,12 +127,12 @@ void main() {
     addTearDown(() => deleteTempDir(base));
     final registry = VaultRegistry(File('${base.path}/vaults.json'), [], '');
     final entry = await registry.createAppLocal(
-      '../My vault',
+      '../My box',
       supportDirectory: base,
     );
-    expect(entry.name, '../My vault');
+    expect(entry.name, '../My box');
     expect(entry.storageKind, 'app-local');
-    expect(entry.path, startsWith('${base.path}/vaults/___My_vault-'));
+    expect(entry.path, startsWith('${base.path}/vaults/___My_box-'));
     expect(await entry.storage.exists('.anthorum/settings.json'), isTrue);
   });
 
@@ -256,7 +256,7 @@ void main() {
       );
       final entry = VaultEntry(
         id: 'same-id',
-        name: '../My vault',
+        name: '../My box',
         path: '',
         storageKind: 'android-tree',
         treeUri: 'content://test/tree',
@@ -613,10 +613,10 @@ void main() {
   for (final contents in [
     'garbage',
     '',
-    '{"vaults":[{"id":"a"',
+    '{"boxes":[{"id":"a"',
     '[]',
-    '{"vaults":{}}',
-    '{"readingNightMode":true,"vaults":[{"id":7}]}',
+    '{"boxes":{}}',
+    '{"readingNightMode":true,"boxes":[{"id":7}]}',
   ]) {
     test('corrupt registry is quarantined: $contents', () async {
       final base = await Directory.systemTemp.createTemp('anthorum_corrupt_');
@@ -646,9 +646,9 @@ void main() {
       expect(
         registry.loadWarning,
         allOf(
-          contains('The list of vaults could not be read'),
-          contains('No vault was changed'),
-          contains('New vault'),
+          contains('The list of boxes could not be read'),
+          contains('No box was changed'),
+          contains('New box'),
           isNot(contains('Exception')),
           isNot(contains('type ')),
         ),

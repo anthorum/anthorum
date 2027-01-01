@@ -431,7 +431,7 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
             // settings; the switch turns it on or off.
             if (hasHere || _failed != null)
               AppSection(
-                title: 'In this vault',
+                title: 'In this box',
                 divider: false,
                 children: [
                   for (final id in here) ?_extensionRow(id, enabled),
@@ -657,7 +657,7 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
           // Surface: settingsExtensions
           AppTile(
             icon: Icons.smart_toy_outlined,
-            title: 'Add bot vault',
+            title: 'Add bot box',
             onTap: workspace == null || _busy
                 ? null
                 : () => _addFolder(bot: true),

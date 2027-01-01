@@ -3,7 +3,7 @@
 id: nextcloud
 title: "Nextcloud sync"
 thing: "a Nextcloud account connection"
-why: "sync this vault to my own server instead of a third-party service"
+why: "sync this box to my own server instead of a third-party service"
 flows:
   - id: NC-OPEN
     verb: act
@@ -38,7 +38,7 @@ flows:
   - id: NC-VIEW-NOT-SETUP
     verb: view
     why: "the dashboard must say the account is not connected, not just show nothing"
-    expect: "Connect Nextcloud to sync this vault."
+    expect: "Connect Nextcloud to sync this box."
     on: [sync_dashboard_page]
   - id: NC-VIEW-PATH
     verb: view
@@ -92,7 +92,7 @@ flows:
   - id: NC-EMPTY-NOT-SETUP
     verb: empty
     why: "an unconnected vault must say so and offer the way in, not look broken"
-    expect: "Connect Nextcloud to sync this vault."
+    expect: "Connect Nextcloud to sync this box."
     on: [sync_dashboard_page]
   - id: NC-EMPTY-EVENTS
     verb: empty

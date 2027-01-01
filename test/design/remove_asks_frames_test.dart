@@ -50,7 +50,7 @@ void main() {
       c,
       name: 'Thesis',
       path: '/home/ada/Thesis',
-      reason: 'This vault marker is malformed or unsupported.',
+      reason: 'This box marker is malformed or unsupported.',
     ),
     'share_remove_dialog': (c) =>
         confirmRemoveShare(c, 'Family tree', liveDevices: 2),

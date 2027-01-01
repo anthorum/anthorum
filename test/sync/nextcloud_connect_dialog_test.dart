@@ -21,7 +21,7 @@ void main() {
     for (final line in [
       'Start with https://',
       'An app password works too.',
-      "Created if new, or an existing vault's folder.",
+      "Created if new, or an existing box's folder.",
     ]) {
       final text = tester.renderObject<RenderParagraph>(
         find.descendant(

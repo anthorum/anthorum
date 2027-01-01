@@ -91,7 +91,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     final dynamic home = tester.state(find.byType(HomeScreen));
-    home.workspace.close('Choose a vault folder to continue');
+    home.workspace.close('Choose a box folder to continue');
     await tester.pumpAndSettle();
     expect(find.byType(AnthorumRichEditor), findsNothing);
     expect(find.byType(TextField), findsNothing);
@@ -337,7 +337,7 @@ void main() {
     for (final title in [
       'Disk space',
       'Rebuild index',
-      'Relink vault',
+      'Relink box',
       'Update old kinds',
     ]) {
       expect(find.text(title), findsNothing);

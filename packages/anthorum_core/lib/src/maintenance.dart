@@ -921,7 +921,7 @@ class VaultMaintenance {
           message:
               'The last scan found far fewer pages than before, so the saved index was kept.',
           fix:
-              'Check that the vault folder is fully synced and mounted; a deliberate mass delete is accepted by a forced rebuild.',
+              'Check that the box folder is fully synced and mounted; a deliberate mass delete is accepted by a forced rebuild.',
         ),
       );
     }
@@ -936,7 +936,7 @@ class VaultMaintenance {
               'This device could not share its index with your other devices, '
               'so they will each rebuild it from scratch.',
           fix:
-              'Usually a full disk or a vault folder this app cannot write to. '
+              'Usually a full disk or a box folder this app cannot write to. '
               'Check free space and the folder permission.',
           detail: '$publishError',
         ),

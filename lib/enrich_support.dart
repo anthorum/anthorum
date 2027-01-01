@@ -18,7 +18,7 @@ const repairOutdatedText =
 
 /// Incoming says this while an answer waits to be written.
 const answerWaitsText =
-    'Your answer is not saved in the vault yet. Anthorum keeps it and tries '
+    'Your answer is not saved in the box yet. Anthorum keeps it and tries '
     'again.';
 
 /// The ledger rows of what was linked and tagged without asking.

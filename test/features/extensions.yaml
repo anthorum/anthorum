@@ -17,8 +17,8 @@ flows:
     on: [extensions_browse]
   - id: EXT-INSTALLED
     verb: view
-    why: "what is already on this vault must be visible in its own place"
-    expect: "In this vault"
+    why: "what is already on this box must be visible in its own place"
+    expect: "In this box"
     on: [settings_extensions]
   - id: EXT-VIEW
     verb: view
@@ -37,8 +37,8 @@ flows:
     on: [extension_detail]
   - id: EXT-SCOPE
     verb: scope
-    why: "installing joins the extension to this vault; the screen must say what it can touch"
-    expect: "Reads people in this vault"
+    why: "installing joins the extension to this box; the screen must say what it can touch"
+    expect: "Reads people in this box"
     on: [extension_detail]
   - id: EXT-ADD
     verb: add

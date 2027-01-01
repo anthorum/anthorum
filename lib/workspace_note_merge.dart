@@ -76,9 +76,7 @@ String? _lineInTheWay(String path, String text) {
     final empty = switch (key) {
       'id' || 'title' || 'kind' => true,
       'tags' => RegExp(r'^tags:\s*\(\s*\),?$').hasMatch(line),
-      'properties' => RegExp(
-        r'^properties:\s*\(\s*:?\s*\),?$',
-      ).hasMatch(line),
+      'properties' => RegExp(r'^properties:\s*\(\s*:?\s*\),?$').hasMatch(line),
       _ => false,
     };
     if (!empty) return named(i);
@@ -396,7 +394,7 @@ extension _DuplicateMerge on WorkspaceController {
   Future<void> _mergeDuplicate(DuplicateMergePreview preview) async {
     final opened = vault;
     if (opened == null || note == preview.loser) {
-      throw StateError('The vault or open page changed.');
+      throw StateError('The box or open page changed.');
     }
     for (final entry in preview.before.entries) {
       final current = entry.key == note ? source : await readNote(entry.key);

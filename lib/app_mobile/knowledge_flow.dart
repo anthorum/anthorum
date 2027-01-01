@@ -600,7 +600,7 @@ class KnowledgeFlow extends HomeFlow<KnowledgeHost> {
     for (final problem in problems) {
       if (!await workspace.mutateNote(problem.subject, repairArticleTypst)) {
         if (context.mounted) {
-          showSnack(context, 'Repair stopped because the vault changed.');
+          showSnack(context, 'Repair stopped because the box changed.');
         }
         return null;
       }
@@ -652,7 +652,7 @@ class KnowledgeFlow extends HomeFlow<KnowledgeHost> {
         return updated;
       })) {
         if (context.mounted) {
-          showSnack(context, 'Conversion stopped because the vault changed.');
+          showSnack(context, 'Conversion stopped because the box changed.');
         }
         return null;
       }

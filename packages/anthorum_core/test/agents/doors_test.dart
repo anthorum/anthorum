@@ -149,7 +149,7 @@ final List<Feature> features = [
       'link_resolver.dart',
     ],
     cli: 'index',
-    noMcp: 'no agent needs it: tools read the vault themselves',
+    noMcp: 'no agent needs it: tools read the box themselves',
   ),
   _feature(
     'learning report',
@@ -548,7 +548,7 @@ final List<Feature> features = [
     noMcp: 'no agent needs it: the server runs in one vault',
   ),
   _feature(
-    'links to other vaults',
+    'links to other boxes',
     files: ['mounts.dart'],
     noCli: _missing,
     noMcp: _missing,

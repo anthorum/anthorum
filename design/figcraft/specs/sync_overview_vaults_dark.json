@@ -1,5 +1,5 @@
 {
- "name": "Sync overview vaults · Dark",
+ "name": "Sync overview boxes · Dark",
  "page": "Main pages",
  "mode": "dark",
  "source": "lib/widgets/settings/sync_overview_page.dart",
@@ -91,7 +91,7 @@
      "t": "segmented",
      "items": [
       "Devices · 3",
-      "Vaults · 3"
+      "Boxes · 3"
      ],
      "icons": [
       "devices_outlined",

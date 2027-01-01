@@ -49,7 +49,7 @@ $ R(theta) = mat(cos theta, -sin theta; sin theta, cos theta), quad
 
 Type `@` and the key of a source to cite it, as in @fisher1936. Preview and the PDF number the citations and add the list of sources at the end. Tap a citation in the text to open the page of that paper, with your thoughts and the passages you marked: #anthorum.ref-note("fisher-iris-1936")[this one] is the paper the chart below comes from.
 
-The sources are in one file of the vault, `_system/bibliography.yml`. The four on this page are real papers.
+The sources are in one file of the box, `_system/bibliography.yml`. The four on this page are real papers.
 
 == A chart from your data
 

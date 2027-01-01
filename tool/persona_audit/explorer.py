@@ -94,7 +94,7 @@ def main(words):
                 break
             time.sleep(1)
         else:
-            sys.exit(f"the app does not have {run.PHONE_VAULT} open: choose it in More, Vaults, then start again")
+            sys.exit(f"the app does not have {run.PHONE_VAULT} open: choose it in More, Boxes, then start again")
     device.upright()  # after the app is open and the first dump is done, so nothing at the start can undo it
     here, els = device.look()
     run.cov["states"][here]["quits"] = True

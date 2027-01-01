@@ -79,7 +79,7 @@ def test_another_tab_a_sheet_and_another_heading_are_other_screens(explorer):
         screen(*DAY, *tabs("Journal")),
         screen(("Edit", (600, 200, 900, 300)), ("Read", (600, 300, 900, 400)), ("Dismiss menu", (0, 0, 1080, 2340))),
         screen(("Sync", (200, 100, 400, 180), "text"), ("Back", (0, 100, 100, 200))),
-        screen(("Vaults", (200, 100, 400, 180), "text"), ("Back", (0, 100, 100, 200))))]
+        screen(("Boxes", (200, 100, 400, 180), "text"), ("Back", (0, 100, 100, 200))))]
     assert len(set(found)) == 5
 
 
@@ -303,7 +303,7 @@ def test_buttons_that_take_the_test_vault_away_are_never_pressed(explorer):
     for label in ("Move to app storage", "Delete permanently…", "Disconnect (keep files)", "Publish posts at once Off", "Publish", "Save and publish",
                   "TyLogPersonaVault\nApp storage"):
         assert explorer.pages.SKIP.search(label), label
-    for label in ("Delete", "Vaults", "TyLogPersonaVault\nPaused", "New vault\nKept on this phone"):
+    for label in ("Delete", "Boxes", "TyLogPersonaVault\nPaused", "New box\nKept on this phone"):
         assert not explorer.pages.SKIP.search(label), label
 
 

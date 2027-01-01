@@ -1241,7 +1241,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
           _repairTile(),
           const ListTile(
             leading: Icon(Icons.check_circle_outline),
-            title: Text('No vault problems'),
+            title: Text('No box problems'),
           ),
         ],
       );

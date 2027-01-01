@@ -204,7 +204,7 @@ class NewerVaultFormat extends StateError {
       );
 
   /// How the text begins, for a place that has the text only.
-  static const said = 'A newer version of Anthorum changed this vault';
+  static const said = 'A newer version of Anthorum changed this box';
 
   /// Without "Bad state": the text is for the person.
   @override

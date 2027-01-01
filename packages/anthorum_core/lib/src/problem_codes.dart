@@ -23,7 +23,7 @@ const problemTitles = <String, String>{
   'ontology-file': 'Ontology file problem',
   // Files.
   'missing-attachment': 'A linked file or image is missing',
-  'unsafe-attachment-path': 'An attachment path points outside the vault',
+  'unsafe-attachment-path': 'An attachment path points outside the box',
   'sync-conflict': 'Sync conflict: two versions of this page',
   'custom-typst-helper': 'Custom Typst helper problem',
   'custom-typst-theme': 'Custom Typst theme problem',

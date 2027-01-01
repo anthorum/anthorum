@@ -180,14 +180,14 @@ class VaultPage extends StatelessWidget {
               if (_readsOnly)
                 const AppTile(
                   icon: AppIcons.edit,
-                  title: 'You can read this vault',
+                  title: 'You can read this box',
                   subtitle: 'What you change stays on this device',
                 ),
               if (share != null)
                 AppTile(
                   icon: Icons.person_outline,
                   title: share.owner.isEmpty ? 'Someone else' : share.owner,
-                  subtitle: 'Keeps this vault. You can only read it',
+                  subtitle: 'Keeps this box. You can only read it',
                 )
               else if (group == null)
                 const AppTile(icon: Icons.person_outline, title: 'Only you')
@@ -283,7 +283,7 @@ class VaultPage extends StatelessWidget {
             ],
           ),
           AppSection(
-            title: 'This vault',
+            title: 'This box',
             children: [
               if (actions.backup != null)
                 AppTile(

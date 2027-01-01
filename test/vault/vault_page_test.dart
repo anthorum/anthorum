@@ -160,7 +160,7 @@ void main() {
 
     await tester.tap(find.text('More').last);
     await turn(tester);
-    await tester.tap(find.text('Vaults'));
+    await tester.tap(find.text('Boxes'));
     await settle(tester, find.text('Theirs'));
     await tester.tap(find.text('Theirs'));
     await turn(tester);
@@ -334,7 +334,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('You can read this vault'), findsOneWidget);
+    expect(find.text('You can read this box'), findsOneWidget);
     expect(find.text('What you change stays on this device'), findsOneWidget);
     expect(find.text('Send changes'), findsNothing);
     expect(find.text('Send last changes again'), findsNothing);

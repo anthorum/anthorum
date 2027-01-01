@@ -122,7 +122,7 @@ class MarkdownImportFlow extends HomeFlow<MarkdownImportHost> {
   ) async {
     void checkVault() {
       if (vault != opened) {
-        throw StateError('Another vault was opened. Import this file again.');
+        throw StateError('Another box was opened. Import this file again.');
       }
     }
 
@@ -413,7 +413,7 @@ class MarkdownImportFlow extends HomeFlow<MarkdownImportHost> {
     // follows the block, but the block's own contents are still overwritten.
     final confirmed = await showConfirmDialog(
       context,
-      title: 'Relink vault',
+      title: 'Relink box',
       message:
           'Rescan ${articles.length} article'
           '${articles.length == 1 ? '' : 's'} and replace the '
@@ -460,7 +460,7 @@ class MarkdownImportFlow extends HomeFlow<MarkdownImportHost> {
       }
       await opened.snapshotNotes(pending.keys);
       for (final MapEntry(key: path, value: targets) in pending.entries) {
-        if (vault != opened) throw StateError('Another vault was opened');
+        if (vault != opened) throw StateError('Another box was opened');
         try {
           await _appendRelatedSection(path, targets);
           done++;

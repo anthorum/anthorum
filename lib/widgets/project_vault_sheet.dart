@@ -25,8 +25,8 @@ class OwnVaultLine extends StatelessWidget {
         Expanded(
           child: Text(
             onOpen == null
-                ? 'In its own vault, $name. It is not on this device.'
-                : 'In its own vault, $name',
+                ? 'In its own box, $name. It is not on this device.'
+                : 'In its own box, $name',
             style: Theme.of(context).textTheme.labelMedium,
           ),
         ),
@@ -35,7 +35,7 @@ class OwnVaultLine extends StatelessWidget {
           TextButton(
             key: const Key('open-own-vault'),
             onPressed: onOpen,
-            child: const Text('Open vault'),
+            child: const Text('Open box'),
           ),
       ],
     ),
@@ -129,16 +129,16 @@ class _ProjectVaultSheetState extends State<ProjectVaultSheet> {
     final pages = choice.pages.where((p) => _paths.contains(p.path)).length;
     final small = Theme.of(context).textTheme.bodyMedium;
     return AppSheet(
-      title: 'Move to its own vault',
+      title: 'Move to its own box',
       subtitle:
-          'You open that vault to work on it. A page here keeps the links to '
+          'You open that box to work on it. A page here keeps the links to '
           'it working, and you can put it back.',
       children: [
         TextField(
           key: const Key('project-vault-name'),
           controller: _name,
           decoration: const InputDecoration(
-            labelText: 'Name of the vault',
+            labelText: 'Name of the box',
             border: kFieldBorder,
           ),
           onChanged: (_) => setState(() {}),
@@ -168,7 +168,7 @@ class _ProjectVaultSheetState extends State<ProjectVaultSheet> {
           ),
         if (widget.nextcloud)
           Text(
-            'The new vault is not on Nextcloud until you connect it there.',
+            'The new box is not on Nextcloud until you connect it there.',
             style: small,
           ),
         SwitchListTile(

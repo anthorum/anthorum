@@ -57,7 +57,7 @@
           },
           {
            "t": "text",
-           "v": "Connect Nextcloud to sync this vault.",
+           "v": "Connect Nextcloud to sync this box.",
            "style": "bodySmall"
           }
          ]
@@ -68,7 +68,7 @@
     },
     {
      "t": "card",
-     "name": "Vault folder",
+     "name": "Box folder",
      "pad": 0,
      "w": "fill",
      "c": [

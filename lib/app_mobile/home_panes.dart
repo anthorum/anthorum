@@ -132,9 +132,9 @@ extension _HomePanes on _HomeScreenState {
       ),
       // Surface: moreVaults
       ListAction(
-        'About this vault',
+        'About this box',
         Icons.info_outline,
-        () => unawaited(guarded(context, 'show the vault', _group.showPeople)),
+        () => unawaited(guarded(context, 'show the box', _group.showPeople)),
       ),
       // Surface: moreVaults
       ListAction(
@@ -227,7 +227,7 @@ extension _HomePanes on _HomeScreenState {
       if (shown.isNotEmpty) ...[null, ...shown],
       null,
       // Surface: moreVaults
-      act(AppIcons.folder, 'Vaults', _ShellAction.vaults),
+      act(AppIcons.folder, 'Boxes', _ShellAction.vaults),
       // Surface: moreSettings
       act(AppIcons.settings, 'Settings', _ShellAction.settings),
     ];
@@ -767,7 +767,7 @@ extension _HomePanes on _HomeScreenState {
         id: id,
         create: () async {
           if (existing != null) return;
-          if (!identical(vault, v)) throw StateError('Vault changed');
+          if (!identical(vault, v)) throw StateError('Box changed');
           await workspace.createPage(title, kind: kind, id: id);
           if (mounted) showSnack(context, 'Created $title');
           unawaited(workspace.refreshIndex(always: true));
@@ -829,7 +829,7 @@ extension _HomePanes on _HomeScreenState {
                     ? 'Could not save your page. Your edits are still here.'
                     : status.contains(NewerVaultFormat.said)
                     ? status.substring('$kOpenFailed: '.length)
-                    : 'Could not open this vault. Nothing in it was changed.',
+                    : 'Could not open this box. Nothing in it was changed.',
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onErrorContainer,
                 ),
@@ -840,7 +840,7 @@ extension _HomePanes on _HomeScreenState {
                     onPressed: () => unawaited(
                       showErrorDetails(
                         context,
-                        'Could not open this vault.',
+                        'Could not open this box.',
                         status,
                       ),
                     ),

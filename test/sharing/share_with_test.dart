@@ -67,7 +67,7 @@ void main() {
   testWidgets('a paired vault of your own asks too', (tester) async {
     final (_, did) = await open(tester, paired: true);
     expect(did, isEmpty);
-    await tester.tap(find.text('A new shared vault'));
+    await tester.tap(find.text('A new shared box'));
     await tester.pumpAndSettle();
     expect(did, ['new']);
   });
@@ -76,7 +76,7 @@ void main() {
     tester,
   ) async {
     final (_, did) = await open(tester);
-    await tester.tap(find.text('A new shared vault'));
+    await tester.tap(find.text('A new shared box'));
     await tester.pumpAndSettle();
     expect(did, ['new']);
   });

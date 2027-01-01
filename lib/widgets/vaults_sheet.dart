@@ -43,7 +43,7 @@ class VaultsSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AppSheet(
-    title: 'Vaults',
+    title: 'Boxes',
     children: [
       for (final vault in vaults)
         AppTile(
@@ -65,7 +65,7 @@ class VaultsSheet extends StatelessWidget {
       // Surface: moreVaults
       AppTile(
         icon: AppIcons.folderAdd,
-        title: 'New vault',
+        title: 'New box',
         subtitle: 'Kept on this ${_device(context)}',
         onTap: () {
           Navigator.pop(context);
@@ -76,7 +76,7 @@ class VaultsSheet extends StatelessWidget {
         // Surface: vaultsGroupSpace
         AppTile(
           icon: Icons.group_outlined,
-          title: 'New shared vault',
+          title: 'New shared box',
           subtitle: 'Everyone in it can edit',
           onTap: () {
             Navigator.pop(context);

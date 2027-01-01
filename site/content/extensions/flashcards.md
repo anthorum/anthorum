@@ -22,10 +22,10 @@ By itself, once a page has the tag `flashcards`. You can switch it off, or on be
 
 ## What it reads or sends
 
-It reads pages with the tag `flashcards` and writes your answers into this vault. Nothing is sent.
+It reads pages with the tag `flashcards` and writes your answers into this box. Nothing is sent.
 
 ## Good to know
 
 - Up to 20 new cards start each day.
-- Your devices share one schedule when the vault is synced.
+- Your devices share one schedule when the box is synced.
 - Correcting the back of a card keeps its progress. Changing the front makes a new card.

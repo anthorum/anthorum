@@ -232,7 +232,7 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
     context,
     data: data,
     targets: [device],
-    title: 'Give a vault to $_name',
+    title: 'Give a box to $_name',
     everyone: '$_name has it',
     give: actions.giveVault!,
   );
@@ -241,8 +241,8 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
     switch (link.kind) {
       case DeviceLinkKind.shareTo:
         return link.shares.length == 1
-            ? 'Gets 1 share from this vault'
-            : 'Gets ${link.shares.length} shares from this vault';
+            ? 'Gets 1 share from this box'
+            : 'Gets ${link.shares.length} shares from this box';
       case DeviceLinkKind.shareFrom:
         return 'Sends you this shared space';
       case DeviceLinkKind.sync:
@@ -313,7 +313,7 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
             ),
           ),
           AppSection(
-            title: 'Vaults',
+            title: 'Boxes',
             divider: false,
             children: [
               for (final link in device.links)
@@ -335,7 +335,7 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
                   device.missing.isNotEmpty)
                 AppTile(
                   icon: Icons.folder_shared_outlined,
-                  title: 'Give a vault',
+                  title: 'Give a box',
                   subtitle: 'It asks to accept, then syncs',
                   enabled: !_busy && !_paused,
                   onTap: () => unawaited(_give()),
@@ -389,8 +389,8 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
                   icon: _paused ? AppIcons.sync : AppIcons.syncPaused,
                   title: _paused ? 'Resume syncing' : 'Pause syncing',
                   subtitle: _paused
-                      ? 'Syncs again in every vault'
-                      : 'Stops syncing in every vault until you resume',
+                      ? 'Syncs again in every box'
+                      : 'Stops syncing in every box until you resume',
                   enabled: !_busy,
                   onTap: () => unawaited(_pause()),
                 ),
@@ -398,7 +398,7 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
                 AppTile(
                   icon: AppIcons.delete,
                   title: 'Remove device',
-                  subtitle: 'Unpairs it from every vault',
+                  subtitle: 'Unpairs it from every box',
                   enabled: !_busy,
                   onTap: () => unawaited(_remove()),
                 ),
@@ -790,7 +790,7 @@ class _SyncVaultPageState extends State<SyncVaultPage> {
               ],
             ),
           if (vaultTiles.isNotEmpty)
-            AppSection(title: 'Vault', children: vaultTiles),
+            AppSection(title: 'Box', children: vaultTiles),
         ],
       ),
     );

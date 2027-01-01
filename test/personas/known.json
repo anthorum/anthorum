@@ -236,7 +236,7 @@
   },
   "D4-WHO|SyncDevicePage|Not on Kitchen tablet Reading": {
     "verdict": "kept",
-    "why": "Deliberate summary row: its title states the status, and the line below lists all missing vaults",
+    "why": "Deliberate summary row: its title states the status, and the line below lists all missing boxes",
     "date": "2026-12-31"
   },
   "D4-WHO|Whiteboard|Could not print the whiteboard. Invalid argument(s): Failed to load dynamic library 'typst_flutter.framework/typst_flutter': dlopen(typst_flutter.framework/typst_flutter, x): tried: 'typst_flutter.framework/typst_flutter' (no such file), '/System/Volumes/Preboot/Cryptexes/OStypst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/./typst_flutter.framework/typst_flutter' (no such file), '/usr/local/lib/./typst_flutter.framework/typst_flutter' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/usr/local/lib/./typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/../../../typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/Frameworks/typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/./typst_flutter.framework/typst_flutter' (no such file), '/usr/local/lib/./typst_flutter.framework/typst_flutter' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/usr/local/lib/./typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/../../../typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/Frameworks/typst_flutter.framework/typst_flutter' (no such file), '/usr/lib/typst_flutter.framework/typst_flutter' (no such file, not in dyld cache), 'typst_flutter.framework/typst_flutter' (no such file)": {
@@ -274,7 +274,7 @@
     "why": "Every button is the name of the vault in the test",
     "date": "2026-12-24"
   },
-  "D4-WHY|VaultPage|This vault": {
+  "D4-WHY|VaultPage|This box": {
     "verdict": "false",
     "why": "The app always supplies actions such as Take off this list; only the test setup leaves the section empty",
     "date": "2026-12-31"
@@ -425,11 +425,6 @@
     "date": "2026-12-24"
   },
   "M-WORD||typst": {
-    "verdict": "real",
-    "why": "a word that a beginner does not know",
-    "date": "2026-12-24"
-  },
-  "M-WORD||vault": {
     "verdict": "real",
     "why": "a word that a beginner does not know",
     "date": "2026-12-24"

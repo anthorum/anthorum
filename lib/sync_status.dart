@@ -76,7 +76,7 @@ String syncStatusTitle(
   int conflicts = 0,
   int waiting = 0,
 }) => switch (kind) {
-  SyncStatusKind.vaultClosed => 'Vault not open',
+  SyncStatusKind.vaultClosed => 'Box not open',
   SyncStatusKind.storageUnavailable => 'Folder access unavailable',
   SyncStatusKind.desktopManaged => 'Nextcloud Desktop',
   SyncStatusKind.notConfigured => 'Only on this device',

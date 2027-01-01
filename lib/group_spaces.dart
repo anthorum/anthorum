@@ -109,7 +109,7 @@ Future<VaultEntry?> vaultForCode(
   for (final entry in registry.entries) {
     if (spaces[entry.id]?.id == id) return entry;
   }
-  final name = code.vaultName ?? 'Shared vault';
+  final name = code.vaultName ?? 'Shared box';
   final you = await askWho(name, [
     for (final p in code.people) GroupMember(id: p.id, name: p.name),
   ]);

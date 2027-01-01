@@ -421,7 +421,7 @@ void main() {
       await job.tester.runAsync(friend.sync);
       expect(await rosaLeft(), isFalse);
       await job.tap(tripName);
-      await job.tap('About this vault');
+      await job.tap('About this box');
       // The page opens before its people and devices are read.
       await job.expectWords('People');
       // Leaving is the last row of the vault's page: a swipe up.
@@ -501,7 +501,7 @@ void main() {
         await friend.sync();
       });
       await job.tap('Days', first: true);
-      await job.expectWords('You can read this vault');
+      await job.expectWords('You can read this box');
     } finally {
       await job.tester.runAsync(friend.close);
     }
@@ -510,7 +510,7 @@ void main() {
   _job('choose what the trip opens on', taps: 9, (job) async {
     await job.tap('Days', first: true);
     await job.tap('Page actions');
-    await job.tap('Open this vault here');
+    await job.tap('Open this box here');
     await job.expectWords('$tripName now opens on “Days”');
     await job.back();
     await job.tap(tripName);

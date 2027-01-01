@@ -657,10 +657,10 @@ class WorkspaceController extends ChangeNotifier {
 
   /// What someone who only reads a shared vault is told on its pages.
   static const readsOnlyLine =
-      'You can read this vault. What you change stays on this device.';
+      'You can read this box. What you change stays on this device.';
 
   String source = '';
-  String status = 'Opening vault...';
+  String status = 'Opening box...';
   bool dirty = false;
 
   /// Mirrors [dirty] so the title bar's "•" indicator can rebuild on its
@@ -1656,7 +1656,7 @@ class WorkspaceController extends ChangeNotifier {
   /// Opens today's journal without writing until the first edit.
   Future<String> ensureTodayNote([DateTime? day]) async {
     final opened = vault;
-    if (opened == null) throw StateError('No vault is open');
+    if (opened == null) throw StateError('No box is open');
     return opened.todayNote(day ?? _now());
   }
 
@@ -1665,11 +1665,11 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> persistCreatedNote(String path) async {
     final opened = vault;
     final generation = _vaultGeneration;
-    if (opened == null) throw StateError('No vault is open');
+    if (opened == null) throw StateError('No box is open');
     if (!await opened.storage.exists(path)) {
       throw StateError('Created note is missing: $path');
     }
-    if (!_owns(opened, generation)) throw StateError('Vault changed');
+    if (!_owns(opened, generation)) throw StateError('Box changed');
     await _persistCreatedNote(opened, generation, path);
   }
 
@@ -1870,12 +1870,12 @@ class WorkspaceController extends ChangeNotifier {
   readNoteSnapshot(String path) async {
     final opened = vault;
     final generation = _vaultGeneration;
-    if (opened == null) throw StateError('No vault is open');
+    if (opened == null) throw StateError('No box is open');
     final requestedRevision = editRevision;
     // Text kept from a closed app comes back first: a page opened before it
     // would write its older text over it.
     await (path.startsWith('ext/') ? _mountedTextBack : _textBack);
-    if (!_owns(opened, generation)) throw StateError('Vault changed');
+    if (!_owns(opened, generation)) throw StateError('Box changed');
     while (true) {
       final version = _noteMutationVersions[path] ?? 0;
       final pending = _noteMutations[path];
@@ -1885,16 +1885,16 @@ class WorkspaceController extends ChangeNotifier {
         } catch (_) {
           // The caller still needs the last bytes that reached storage.
         }
-        if (!_owns(opened, generation)) throw StateError('Vault changed');
+        if (!_owns(opened, generation)) throw StateError('Box changed');
         continue;
       }
       // Locked read on purpose: an unlocked one can land in a sync write's
       // rename window and load an empty template over a real note.
       final value = await opened.readText(path);
-      if (!_owns(opened, generation)) throw StateError('Vault changed');
+      if (!_owns(opened, generation)) throw StateError('Box changed');
       if (emptyDailyTemplate(path) != null && !hasNoteHeader(value)) {
         await _queueNoteMutation(path, () async {
-          if (!_owns(opened, generation)) throw StateError('Vault changed');
+          if (!_owns(opened, generation)) throw StateError('Box changed');
           final current = await opened.readText(path);
           if (!hasNoteHeader(current)) {
             try {
@@ -2851,7 +2851,7 @@ String friendlySyncError(
         : 'Nextcloud security certificate could not be verified.';
   }
   if (error is FileSystemException) {
-    return 'Anthorum could not update the local vault: '
+    return 'Anthorum could not update the local box: '
         '${error.osError?.message ?? error.message}';
   }
   if (error is FormatException) return 'Sync data could not be read.';
@@ -2874,7 +2874,7 @@ String friendlySyncError(
   }
   if (code == 404) {
     return peer
-        ? 'The vault was not found on the other device.'
+        ? 'The box was not found on the other device.'
         : webDav
         ? 'The folder in the WebDAV address was not found.'
         : 'The configured Nextcloud folder was not found.';
@@ -2936,7 +2936,7 @@ String syncStageLabel(String stage) {
     'push-first': 'Uploading changes',
     'push-local': 'Uploading changes',
     'detect-renames': 'Matching renamed pages',
-    'download-archive': 'Downloading vault',
+    'download-archive': 'Downloading box',
     'validate-archive': 'Checking download',
     'extract-archive': 'Unpacking download',
     'save-local-state': 'Finishing sync',

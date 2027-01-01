@@ -47,7 +47,7 @@
     {
      "t": "tile",
      "lead": "folder_outlined",
-     "title": "Vaults",
+     "title": "Boxes",
      "sub": "Devices, people and backup of each"
     },
     {
@@ -136,7 +136,7 @@
        },
        {
         "t": "text",
-        "v": "Created if new, or an existing vault's folder.",
+        "v": "Created if new, or an existing box's folder.",
         "style": "bodySmall",
         "color": "onSurfaceVariant",
         "w": "fill"
