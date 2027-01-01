@@ -23,7 +23,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Use the Anthorum MCP from Claude and ChatGPT on the web",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "later"),
+  properties: (column: "now"),
 )
 
 #tylog.task(
