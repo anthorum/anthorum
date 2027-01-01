@@ -300,7 +300,7 @@ Crop offers free, 1:1, 4:3 and 16:9 selections. It saves a new PNG beside the or
 
 ## Whiteboards
 
-Library > Boards > **New whiteboard** opens a whiteboard. The bar has Undo, Redo, Paste and **Add** (cards, shapes, frames, connections). Draw with a pen, highlighter or eraser, save pens you like, and pick colours from a palette. Selected items can be locked and moved to the front or back; pictures can be shown grey, flipped or cropped. Each device remembers where you last looked on a whiteboard; moving around or zooming does not change it for your other devices. **Find on whiteboard** searches it, **Export as picture** saves it as an image, and **Print or export PDF** prints it. A page that holds only a link to a whiteboard (`#link("board:...")`) shows a small picture of it that opens the whiteboard.
+Library > Boards > **New whiteboard** opens a whiteboard. The bar has Undo, Redo, Paste and **Add** (cards, shapes, frames, connections). Draw with a pen, highlighter or eraser, save pens you like, and pick colours from a palette. Selected items can be locked and moved to the front or back; pictures can be shown grey, flipped or cropped (**Crop** shows the picture with a frame around the part that stays). Each device remembers where you last looked on a whiteboard; moving around or zooming does not change it for your other devices. **Find on whiteboard** searches it, **Export as picture** saves it as an image, and **Print or export PDF** prints it. A page that holds only a link to a whiteboard (`#link("board:...")`) shows a small picture of it that opens the whiteboard.
 
 ## Screenshot pages
 
