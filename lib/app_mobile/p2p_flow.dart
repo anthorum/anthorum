@@ -16,6 +16,7 @@ import '../live/live_setting.dart';
 import '../live/live_text.dart';
 import '../nextcloud_sync.dart';
 import '../sync_review.dart';
+import '../thing_delete.dart' show deletionHalfDone;
 import '../p2p/live_share.dart' show readLivePackage;
 import '../p2p/p2p_node.dart';
 import '../p2p/p2p_service.dart';
@@ -183,6 +184,8 @@ class P2pFlow extends HomeFlow<P2pHost> {
     final registry = vaultRegistry;
     final opened = workspace.vault;
     if (registry == null || opened == null) return;
+    // It would serve the missing files to a device that leads the sync.
+    if (deletionHalfDone(opened.storage)) return _stopP2pNow();
     final entry = registry.active;
     final current = p2pService;
     if (current != null &&
