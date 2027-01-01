@@ -152,7 +152,7 @@ CLI: `anthorum group-sync-build <space-dir> <member-id> <out.anthorumsync>`, `an
 
 ### Boxes and devices
 
-One screen says where every box is and who has it. The list of boxes (**Boxes and devices**) and Settings > Devices both open it, and what needs you stays on top. A switch gives two views of the same facts:
+One screen says where every box is and who has it. The list of boxes (**Boxes and devices**) and Settings > Sync > My other devices both open it, and what needs you stays on top. A switch gives two views of the same facts:
 
 - **Boxes**: a card per box with one line of state, the devices it is on and the people it is with, each with when it was last seen and what waits. Its last row adds a device or a person (for a box you only read, a device of yours) on the Add page.
 - **Devices**: a card per device with whose it is, when it was last seen, its boxes and the ones of yours it does not have (**Give it a box**). This phone is first, and the Nextcloud backup counts as a device. **Add a device** is at the end.
