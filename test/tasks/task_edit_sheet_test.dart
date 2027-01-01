@@ -270,7 +270,7 @@ void main() {
     expect(picker.initialDate, DateTime(2027, 1, 2));
     await tester.tap(find.text('3'));
     await tester.pump();
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text('Choose'));
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(due).controller!.text, '2027-01-03');
     expect(calls.field, isEmpty);

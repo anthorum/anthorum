@@ -30,6 +30,7 @@ their history is in the commit log and the GitHub release notes.
 - A board without a GitHub repository says where to choose one. The fields for a GitHub address keep their example in view. The field a board asks with says "GitHub address" and shows an example too.
 - A board without a task has the button **Add task** above its columns, with one line on how tasks get there. Before, the line stood small in one column.
 - A photo you take of a page has **Save page** as a wide button at the bottom, instead of a small tick in the top bar.
+- Choosing a day opens a month over the whole width of the phone, with larger days and the buttons **Cancel** and **Choose** at the bottom. Before, it was a small dialog. Tap the month to jump to another year.
 - A scan you check has **Mark reviewed** as a wide button at the bottom of the screen, instead of a small tick in the top bar.
 - A second whiteboard is called "Whiteboard 2", so the two can be told apart when you delete one.
 - New document in a vault without templates has **Add a template**, which puts a simple one in the vault. Before, it named a folder and a file to make by hand.

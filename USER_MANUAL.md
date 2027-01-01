@@ -339,7 +339,7 @@ While you write a line on a page, **Make this a task** above the toolbar turns i
 
 **Save links as articles** queues the bare links of the selection, or of the whole page, for saving as articles.
 
-General date and file actions use native pickers; task dates also accept typed words. Citations come from `_system/bibliography.yml`. Generated text is escaped Typst.
+Choosing a day opens a month as wide as the phone: tap a day, then **Choose**; tap the month to jump to another year. Files use the native picker. Task dates also accept typed words. Citations come from `_system/bibliography.yml`. Generated text is escaped Typst.
 
 A page's own Typst code can read a table of the vault, for example `#let rows = csv("/assets/data/iris.csv", row-type: dictionary)`, and draw a chart from it. Preview and Send this page as PDF read the table again each time you open the page. The tutorial's lesson 8 has a chart to copy. Code that needs too much memory or runs longer than a minute (a loop over millions of items, for example) is stopped: Preview and Send this page as PDF say so, and the text stays as it is.
 

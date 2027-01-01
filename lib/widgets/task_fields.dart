@@ -10,6 +10,7 @@ import '../controlled_editor.dart' show localTime;
 import 'package:anthorum_ui/date_format.dart';
 import 'package:anthorum_ui/ds/app_search_field.dart';
 import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/day_picker.dart';
 
 export '../task_source.dart';
 
@@ -215,8 +216,8 @@ class _TaskFieldPopupState extends State<TaskFieldPopup> {
       onCalendar: () async {
         final page = Navigator.of(context).context;
         widget.onCalendar?.call();
-        final date = await showDatePicker(
-          context: page,
+        final date = await pickDay(
+          page,
           firstDate: DateTime(2000),
           lastDate: DateTime(2100),
           initialDate: dates.firstOrNull ?? _now,

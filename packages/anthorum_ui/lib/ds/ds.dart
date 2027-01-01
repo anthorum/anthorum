@@ -71,6 +71,7 @@ export 'app_search_field.dart';
 export 'app_section.dart';
 export 'app_sheet.dart';
 export 'app_tile.dart';
+export 'day_picker.dart';
 export 'edge_fade.dart';
 export 'field_type_icons.dart';
 export 'kanban.dart';

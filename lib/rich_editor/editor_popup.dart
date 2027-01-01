@@ -406,18 +406,15 @@ extension _EditorPopup on _AnthorumRichEditorState {
 
   Future<void> _calendarTaskDate() async {
     _pickingDate = true;
-    final date = await showDatePicker(
-      context: context,
+    final date = await pickDay(
+      context,
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
       initialDate: _dateCandidates.firstOrNull ?? DateTime.now(),
     ).whenComplete(() => _pickingDate = false);
     if (!mounted || _taskField == null) return;
-    if (date != null) {
-      _pickDate(date);
-    } else {
-      _dateFocus.requestFocus();
-    }
+    if (date == null) return _dateFocus.requestFocus();
+    _pickDate(date);
   }
 
   Widget _taskFieldList(_AutocompleteState state) => TaskFieldList(

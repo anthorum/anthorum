@@ -135,7 +135,7 @@ void main() {
 
     await _tap(tester, _cell(1, 6));
     await _tap(tester, find.text('15'));
-    await _tap(tester, find.text('OK'));
+    await _tap(tester, find.text('Choose'));
     expect(written.source.last, contains('due: "2026-12-15T09:00"'));
 
     await _tap(tester, _cell(1, 3));

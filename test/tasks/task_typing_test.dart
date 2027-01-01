@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:anthorum_ui/ds/day_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:anthorum/widgets/task_fields.dart' show taskWord;
@@ -1190,7 +1191,7 @@ void main() {
     await tester.tap(find.byTooltip('Calendar'));
     await tester.pumpAndSettle();
     expect(find.byType(CalendarDatePicker), findsOneWidget);
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text('Choose'));
     await tester.pumpAndSettle();
     expect(taskField(c.document.toSource(), 'due'), isoDay(DateTime.now()));
     check(c);
@@ -1275,7 +1276,7 @@ void main() {
     expect(popup, findsOneWidget);
     await tester.tap(find.byTooltip('Calendar'));
     await tester.pumpAndSettle();
-    expect(find.byType(DatePickerDialog), findsOneWidget);
+    expect(find.byType(DayPickerSheet), findsOneWidget);
     expect(popup, findsNothing);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();

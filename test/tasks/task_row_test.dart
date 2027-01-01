@@ -290,7 +290,7 @@ void main() {
     // The popup must not lie on the days.
     expect(find.byKey(const Key('task-field-popup')), findsNothing);
     await tester.tap(find.text('20'));
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text('Choose'));
     await tester.pumpAndSettle();
     expect(set.single, matches(RegExp(r'^due \d{4}-\d\d-20$')));
   });

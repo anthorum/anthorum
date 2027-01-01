@@ -25,6 +25,7 @@ import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/dialogs.dart';
 import 'package:anthorum_ui/ds/progress_dialog.dart';
 import 'package:anthorum_ui/ds/snack.dart';
+import 'package:anthorum_ui/ds/day_picker.dart';
 import '../first_page.dart';
 import '../github/module_updates.dart';
 import '../module_pack_io.dart';
@@ -206,13 +207,13 @@ class ModuleFlow extends HomeFlow<ModuleHost> {
       String message;
       if (choice.action == 'reschedule') {
         final oldStart = module.start!;
-        final start = await showDatePicker(
-          context: context,
+        final start = await pickDay(
+          context,
           initialDate: oldStart,
           firstDate: DateTime(oldStart.year - 1),
           lastDate: DateTime(oldStart.year + 3),
-          helpText: 'First lesson on',
-          confirmText: 'Reschedule',
+          title: 'First lesson on',
+          confirmLabel: 'Reschedule',
         );
         if (start == null || !context.mounted) return;
         await _withModuleProgress(
@@ -393,13 +394,13 @@ class ModuleFlow extends HomeFlow<ModuleHost> {
     final now = DateTime.now();
     final start = !pack.hasDates
         ? now
-        : await showDatePicker(
-            context: context,
+        : await pickDay(
+            context,
             initialDate: now,
             firstDate: now.subtract(const Duration(days: 365)),
             lastDate: now.add(const Duration(days: 365 * 2)),
-            helpText: 'Starts on',
-            confirmText: confirmLabel,
+            title: 'Starts on',
+            confirmLabel: confirmLabel,
           );
     if (start == null || !context.mounted) return;
     String message;

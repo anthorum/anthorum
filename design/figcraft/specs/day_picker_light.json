@@ -1,0 +1,837 @@
+{
+ "name": "Choose a day · Light",
+ "page": "Sheets & Dialogs",
+ "mode": "light",
+ "source": "packages/anthorum_ui/lib/ds/day_picker.dart",
+ "slot": 985,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Choose a day",
+      "gap": 0,
+      "c": [
+       {
+        "t": "row",
+        "name": "Month",
+        "h": 52,
+        "w": "fill",
+        "cross": "center",
+        "gap": "s4",
+        "c": [
+         {
+          "t": "text",
+          "v": "March 2026",
+          "style": "titleSmall",
+          "color": "onSurfaceVariant",
+          "w": "hug"
+         },
+         {
+          "t": "icon",
+          "v": "arrow_drop_down",
+          "color": "onSurfaceVariant"
+         },
+         {
+          "t": "spacer"
+         },
+         {
+          "t": "iconbtn",
+          "v": "chevron_left"
+         },
+         {
+          "t": "iconbtn",
+          "v": "chevron_right"
+         }
+        ]
+       },
+       {
+        "t": "row",
+        "name": "Week",
+        "w": "fill",
+        "gap": 0,
+        "c": [
+         {
+          "t": "row",
+          "name": "Weekday",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "S",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Weekday",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "M",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Weekday",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "T",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Weekday",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "W",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Weekday",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "T",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Weekday",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "F",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Weekday",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "S",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "t": "row",
+        "name": "Week",
+        "w": "fill",
+        "gap": 0,
+        "c": [
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "1",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "2",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "3",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "4",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "5",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "6",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "7",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "t": "row",
+        "name": "Week",
+        "w": "fill",
+        "gap": 0,
+        "c": [
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "8",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "9",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "10",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "11",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "row",
+            "name": "Selected day",
+            "w": 40,
+            "h": 40,
+            "radius": "full",
+            "bg": "primary",
+            "main": "center",
+            "cross": "center",
+            "c": [
+             {
+              "t": "text",
+              "v": "12",
+              "style": "bodyLarge",
+              "color": "onPrimary",
+              "align": "center"
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "13",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "14",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "t": "row",
+        "name": "Week",
+        "w": "fill",
+        "gap": 0,
+        "c": [
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "15",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "16",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "17",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "18",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "19",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "20",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "21",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "t": "row",
+        "name": "Week",
+        "w": "fill",
+        "gap": 0,
+        "c": [
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "22",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "23",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "24",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "25",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "26",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "27",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "28",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "t": "row",
+        "name": "Week",
+        "w": "fill",
+        "gap": 0,
+        "c": [
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "29",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "30",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Day",
+          "w": "fill",
+          "h": 42,
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {
+            "t": "text",
+            "v": "31",
+            "style": "bodyLarge",
+            "color": "onSurface",
+            "align": "center"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "No day",
+          "w": "fill",
+          "h": 42,
+          "c": []
+         },
+         {
+          "t": "row",
+          "name": "No day",
+          "w": "fill",
+          "h": 42,
+          "c": []
+         },
+         {
+          "t": "row",
+          "name": "No day",
+          "w": "fill",
+          "h": 42,
+          "c": []
+         },
+         {
+          "t": "row",
+          "name": "No day",
+          "w": "fill",
+          "h": 42,
+          "c": []
+         }
+        ]
+       },
+       {
+        "t": "row",
+        "name": "Actions",
+        "w": "fill",
+        "main": "end",
+        "gap": "s8",
+        "pad": [
+         "s8",
+         0,
+         0,
+         0
+        ],
+        "c": [
+         {
+          "t": "button",
+          "v": "Cancel",
+          "kind": "text"
+         },
+         {
+          "t": "button",
+          "v": "Choose",
+          "kind": "filled"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

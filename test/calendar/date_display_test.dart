@@ -63,7 +63,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pumpWidget(field('2026-03-12, 2026-03-14'));
     await tester.tap(find.text('20').last);
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text('Choose'));
     await tester.pumpAndSettle();
     expect(changes.single, contains('2026-03-14'));
     expect(changes.single, isNot(contains('2026-03-13')));
@@ -87,7 +87,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pumpWidget(field('2026-03-01, 2026-03-12, 2026-03-13'));
     await tester.tap(find.text('20').last);
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text('Choose'));
     await tester.pumpAndSettle();
     expect(changes, isEmpty);
   });
@@ -106,7 +106,7 @@ void main() {
     await tester.tap(find.text('0000-03-12'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.byType(DatePickerDialog), findsOneWidget);
+    expect(find.byType(DayPickerSheet), findsOneWidget);
   });
 
   testWidgets('date picker ignores a removed line', (tester) async {
@@ -125,7 +125,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pumpWidget(field('2026-03-12'));
     await tester.tap(find.text('20').last);
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text('Choose'));
     await tester.pumpAndSettle();
     expect(changes, isEmpty);
   });
@@ -245,9 +245,9 @@ void main() {
     );
     await tester.tap(find.text('12 Mar 2026'));
     await tester.pumpAndSettle();
-    expect(find.byType(DatePickerDialog), findsOneWidget);
+    expect(find.byType(DayPickerSheet), findsOneWidget);
     await tester.tap(find.text('20').last);
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text('Choose'));
     await tester.pumpAndSettle();
     expect(find.text('20 Mar 2026'), findsOneWidget);
     expect(parseTableDate(changes.single), DateTime(2026, 3, 20));

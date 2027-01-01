@@ -61,6 +61,10 @@
       "status": "manual",
       "reason": "needs the whole app shell; compared by eye at the release pass"
     },
+    "day_picker": {
+      "status": "covered",
+      "test": "test/design/day_picker_frames_test.dart"
+    },
     "db_add_field": {
       "status": "covered",
       "knownDrift": [
@@ -1689,7 +1693,7 @@
     }
   },
   "baseline": {
-    "covered": 247,
+    "covered": 248,
     "manual": 11,
     "drift": 259,
     "hashes": {
@@ -1705,6 +1709,7 @@
       "calendar_editor": "112c4b4ee851204956709252b6defc82c906184ae91a4413c949925cc5328979",
       "channel_peek": "8b306043c91906e8d8819a8b86083c781ed34b43936ed2189ce218e2499fbf69",
       "channel_peek_removed": "5b3a531faaf25adce2bfa8d3f6e01f0841c53e5662fad75834d41f9c334483c0",
+      "day_picker": "fd3b2078e028b35b326ff7a75166961648294546128cdf75a0732c692e3d4aa9",
       "db_add_field": "71b5aa195603534c943e66700bb95dedd032f71185e29d7d068c420a304a86d5",
       "db_board": "33ed936c9ee867590c39b32b5db962d34f542e437f1876ccba3202be10fb3696",
       "db_board_chips": "e2b0dc521527cd3996578e26f457785be050bf4f89d7d91f4207591f71f8b037",

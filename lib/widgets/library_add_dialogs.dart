@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/date_format.dart';
+import 'package:anthorum_ui/ds/day_picker.dart';
 
 /// Library > Articles > Save link: the text typed, or null.
 Future<String?> askArticleLink(BuildContext context) => showDialog<String>(
@@ -93,11 +94,11 @@ class _LibraryAddDialogState extends State<LibraryAddDialog> {
   }
 
   Future<void> _pickDay() async {
-    final day = await showDatePicker(
-      context: context,
+    final day = await pickDay(
+      context,
       firstDate: DateTime(1900),
       lastDate: DateTime(2200),
-      initialDate: _day,
+      initialDate: _day ?? DateTime.now(),
     );
     if (day != null && mounted) setState(() => _day = day);
   }

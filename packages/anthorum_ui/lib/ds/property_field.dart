@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart' show detailDate, isDateName;
 import 'package:anthorum_core/table.dart';
+import 'package:anthorum_ui/ds/day_picker.dart';
 
 import 'app_icons.dart';
 import 'constants.dart';
@@ -261,23 +262,12 @@ Future<String?> pickDateValue(
   String current, {
   Iterable<String>? columnValues,
 }) async {
-  final date = await showDatePicker(
-    context: context,
+  final date = await pickDay(
+    context,
     initialDate:
         detailDate(current) ?? parseTableDate(current) ?? DateTime.now(),
     firstDate: DateTime(1),
     lastDate: DateTime(9999),
-    builder: (context, child) {
-      final theme = Theme.of(context);
-      return Theme(
-        data: theme.copyWith(
-          datePickerTheme: theme.datePickerTheme.copyWith(
-            subHeaderForegroundColor: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        child: child!,
-      );
-    },
   );
   if (date == null) return null;
   return columnValues == null

@@ -89,7 +89,8 @@ class AppSheet extends StatelessWidget {
     required this.children,
     this.subtitle,
     this.trailing,
-  }) : body = null;
+  }) : body = null,
+       edgeToEdge = false;
 
   /// Keeps a scrolling or flex-based body bounded by the sheet height.
   const AppSheet.body({
@@ -98,6 +99,7 @@ class AppSheet extends StatelessWidget {
     required Widget child,
     this.subtitle,
     this.trailing,
+    this.edgeToEdge = false,
   }) : body = child,
        children = const [];
 
@@ -111,6 +113,9 @@ class AppSheet extends StatelessWidget {
   final Widget? trailing;
   final List<Widget> children;
   final Widget? body;
+
+  /// The body takes the whole width and keeps its own gutters.
+  final bool edgeToEdge;
 
   @override
   Widget build(BuildContext context) {
@@ -201,11 +206,12 @@ class AppSheet extends StatelessWidget {
       ],
       SizedBox(height: popover ? kSpace8 : kSpace12),
     ];
+    final side = edgeToEdge ? 0.0 : kSpace16;
     return SafeArea(
       child: Padding(
         padding: popover
-            ? const EdgeInsets.all(kSpace16)
-            : const EdgeInsets.fromLTRB(kSpace16, 0, kSpace16, kSpace24),
+            ? EdgeInsets.symmetric(vertical: kSpace16, horizontal: side)
+            : EdgeInsets.fromLTRB(side, 0, side, kSpace24),
         // The sheet already supplies the 16dp gutter, so rows inside it take
         // no inset of their own: their text lines up with the title.
         child: ListTileTheme.merge(
@@ -221,7 +227,16 @@ class AppSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ...content,
+            if (edgeToEdge)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: kSpace16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: content,
+                ),
+              )
+            else
+              ...content,
             Flexible(child: body!),
           ],
         )

@@ -502,9 +502,9 @@ void main() {
       );
       await tester.tap(find.text('12 Mar 2026'));
       await tester.pumpAndSettle();
-      expect(find.byType(DatePickerDialog), findsOneWidget);
+      expect(find.byType(DayPickerSheet), findsOneWidget);
       await tester.tap(find.text('20').last);
-      await tester.tap(find.text('OK'));
+      await tester.tap(find.text('Choose'));
       await tester.pumpAndSettle();
       final picked = parseTableDate(changes.single);
       expect(picked, DateTime(2026, 3, 20));

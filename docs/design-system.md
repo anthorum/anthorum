@@ -95,6 +95,7 @@ Every bottom sheet opens with `showAppSheet` and returns an `AppSheet`.
 | `trailing` | `Widget?` | Action on the title row, such as Skip. |
 | `children` | `List<Widget>` | Default constructor; scrolls when tall. |
 | `AppSheet.body(child:)` | `Widget` | A child that scrolls or flexes itself. |
+| `edgeToEdge` | `bool` | Only `AppSheet.body`: the child takes the whole width and keeps its own gutters. |
 
 As in Material 3, a sheet has no X on a phone: a swipe, a tap outside, Back or a
 tap on the drag handle (48 dp, read out as "Close") closes it. On a desktop the
@@ -118,6 +119,11 @@ horizontal padding.
 
 Do not call `showModalBottomSheet` directly, and do not open a sheet without a
 title.
+
+### `DayPickerSheet` and `pickDay`
+Choosing a day opens `pickDay`, never Flutter's `showDatePicker`: a month over
+the whole width of a phone, so a day is 48 dp wide, with Cancel and Choose
+(`confirmLabel`) at the bottom. It returns the day, or null.
 
 ### `AppEmptyState`
 For a tab, page or pane with nothing to show: `icon`, `title`, `hint`, optional

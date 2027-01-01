@@ -406,6 +406,9 @@
       "BookChaptersSheet": [
         "book_chapters_sheet"
       ],
+      "DayPickerSheet": [
+        "day_picker"
+      ],
       "_decide": [
         "incoming_day_choice"
       ],

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/date_format.dart';
+import 'package:anthorum_ui/ds/day_picker.dart';
 
 /// The habits of a note (a ```habits block): per habit a tick for today and
 /// the last year as a heatmap, one square a day, one column a week.
@@ -27,9 +28,9 @@ class HabitChart extends StatelessWidget {
 
   Future<void> _pickDay(BuildContext context, Habit habit, DateTime day) async {
     DateTime local(DateTime d) => DateTime(d.year, d.month, d.day);
-    final picked = await showDatePicker(
-      context: context,
-      helpText: 'Tick or untick a day',
+    final picked = await pickDay(
+      context,
+      title: 'Tick or untick a day',
       initialDate: local(day),
       firstDate: local(habitYearStart(day)),
       lastDate: local(day),
