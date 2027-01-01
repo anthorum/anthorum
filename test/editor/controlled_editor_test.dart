@@ -427,6 +427,18 @@ unrelated @someone else''';
     );
   });
 
+  test('a new empty list in source leaves the caret in it', () {
+    final list = applyMagicEdit(
+      '',
+      const TextSelection.collapsed(offset: 0),
+      const MagicRequest(action: MagicAction.list),
+    );
+    expect(
+      list.text.replaceRange(list.selection.start, list.selection.end, 'Milk'),
+      '- Milk\n\n',
+    );
+  });
+
   test('taskSnippet escapes quotes and backslashes', () {
     final result = taskSnippet(id: 't1', text: 'say "hi" \\ done');
     expect(result, contains(r'text: "say \"hi\" \\ done"'));

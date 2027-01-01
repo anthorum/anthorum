@@ -632,13 +632,15 @@ SourceEdit applyMagicEdit(
         ? '\n'
         : '\n\n';
     final inserted = '$prefix$replacement\n\n';
+    // A heading and a list item are typed on in their own line.
+    final stays = const {
+      MagicAction.heading,
+      MagicAction.list,
+    }.contains(request.action);
     return SourceEdit(
       text: '$before$inserted$after',
       selection: TextSelection.collapsed(
-        offset:
-            start +
-            inserted.length -
-            (request.action == MagicAction.heading ? 2 : 0),
+        offset: start + inserted.length - (stays ? 2 : 0),
       ),
     );
   }
