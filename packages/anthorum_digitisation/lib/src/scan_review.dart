@@ -562,7 +562,10 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
           'in this scan, mark it again.',
         );
       }
-      if (mounted) _next();
+      if (mounted) {
+        _tellOutdatedNote();
+        _next();
+      }
     } catch (error, stack) {
       if (mounted) {
         setState(() => _saving = false);
@@ -576,12 +579,26 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
     }
   }
 
+  /// The record is saved; its note may have been left as it was.
+  void _tellOutdatedNote() {
+    final note = scanNotePath(record.collection, record.id);
+    if (!widget.archive.outdated.contains(note)) return;
+    showSnack(
+      context,
+      'Saved, but the page of this scan is not updated: its collection '
+      'cannot be read.',
+    );
+  }
+
   Future<void> _skip(String reason) async {
     if (_saving) return;
     setState(() => _saving = true);
     try {
       record = await widget.archive.setSkip(record, reason);
-      if (mounted) _next();
+      if (mounted) {
+        _tellOutdatedNote();
+        _next();
+      }
     } catch (error, stack) {
       if (mounted) {
         setState(() => _saving = false);
