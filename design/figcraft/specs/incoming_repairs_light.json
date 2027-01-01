@@ -56,9 +56,20 @@
      ],
      "c": [
       {
-       "t": "text",
-       "v": "Remove a dead link",
-       "style": "titleSmall"
+       "t": "row",
+       "w": "fill",
+       "c": [
+        {
+         "t": "text",
+         "v": "Remove a dead link",
+         "style": "titleSmall",
+         "w": "fill"
+        },
+        {
+         "t": "icon",
+         "v": "more_horiz"
+        }
+       ]
       },
       {
        "t": "text",
@@ -277,9 +288,20 @@
      ],
      "c": [
       {
-       "t": "text",
-       "v": "Make it a list",
-       "style": "titleSmall"
+       "t": "row",
+       "w": "fill",
+       "c": [
+        {
+         "t": "text",
+         "v": "Make it a list",
+         "style": "titleSmall",
+         "w": "fill"
+        },
+        {
+         "t": "icon",
+         "v": "more_horiz"
+        }
+       ]
       },
       {
        "t": "text",

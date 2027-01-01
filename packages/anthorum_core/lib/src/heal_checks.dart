@@ -10,8 +10,8 @@ import 'storage.dart';
 /// Declines in a row after which a check stops making cards.
 const healDeclineLimit = 3;
 
-/// [Decision.source] of "turn this check on again"; [Decision.item] is the
-/// check's name.
+/// [Decision.source] of "turn this check on again" (`accepted`) and "never ask
+/// this here" (`rejected`); [Decision.item] is the check's name.
 const healCheckSource = 'heal-check';
 
 class HealCheck {
@@ -22,7 +22,10 @@ class HealCheck {
 
   /// Declines since the last accept, or since it was turned on again.
   int inARow = 0;
-  bool get stopped => inARow >= healDeclineLimit;
+
+  /// The owner said never to ask this kind.
+  bool never = false;
+  bool get stopped => never || inARow >= healDeclineLimit;
 }
 
 /// Every check that [ledger] knows an answer or a repair of. [decisions] holds
@@ -32,9 +35,15 @@ Map<String, HealCheck> healChecks(
   Iterable<Decision> decisions,
 ) {
   final turnedOn = <String, DateTime>{};
+  final latest = <String, (DateTime, String)>{};
   for (final row in decisions) {
     final at = DateTime.tryParse(row.at);
     if (row.source != healCheckSource || at == null) continue;
+    final last = latest[row.item];
+    if (last == null || at.isAfter(last.$1)) {
+      latest[row.item] = (at, row.action);
+    }
+    if (row.action != 'accepted') continue;
     final known = turnedOn[row.item];
     if (known == null || at.isAfter(known)) turnedOn[row.item] = at;
   }
@@ -64,8 +73,19 @@ Map<String, HealCheck> healChecks(
         if (!sameAnswer && (on == null || at.isAfter(on))) check().inARow++;
     }
   }
+  for (final MapEntry(key: name, value: (_, action)) in latest.entries) {
+    if (action == 'rejected') {
+      checks.putIfAbsent(name, HealCheck.new).never = true;
+    }
+  }
   return checks;
 }
+
+/// The checks that make no cards now.
+Set<String> stoppedHealChecks(Map<String, HealCheck> checks) => {
+  for (final MapEntry(:key, :value) in checks.entries)
+    if (value.stopped) key,
+};
 
 Future<Map<String, HealCheck>> loadHealChecks(VaultStorage storage) async =>
     healChecks(
@@ -79,13 +99,29 @@ Future<void> resumeHealCheck(
   String detector, {
   required String device,
   required DateTime now,
-}) => appendDecisions(storage, device, [
+}) => _answerHealCheck(storage, detector, 'accepted', device, now);
+
+/// Ends the questions of a check, on every device, until [resumeHealCheck].
+Future<void> silenceHealCheck(
+  VaultStorage storage,
+  String detector, {
+  required String device,
+  required DateTime now,
+}) => _answerHealCheck(storage, detector, 'rejected', device, now);
+
+Future<void> _answerHealCheck(
+  VaultStorage storage,
+  String detector,
+  String action,
+  String device,
+  DateTime now,
+) => appendDecisions(storage, device, [
   Decision(
     at: now.toIso8601String(),
     device: device,
     item: detector,
     source: healCheckSource,
-    action: 'accepted',
+    action: action,
   ),
 ]);
 
@@ -119,7 +155,8 @@ Future<List<Map<String, Object?>>> learnCheckWeeks(
   // The same answer can be logged on two devices.
   final dismissed = <(String, String)>{};
   for (final row in await loadDecisions(storage, includeEnrichment: false)) {
-    if (!const {'rejected', 'dismissed'}.contains(row.action) ||
+    if (row.source == healCheckSource ||
+        !const {'rejected', 'dismissed'}.contains(row.action) ||
         !dismissed.add((row.source, row.item))) {
       continue;
     }

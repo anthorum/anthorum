@@ -352,3 +352,81 @@ def test_an_agents_own_words_about_what_is_left_stay_in_the_vault():
     mine = COPY.replace(B, roadmap.with_left(B, "ask Mira"))
     r = sync.compare(mine, COPY, TRACKER, COPY)
     assert r.vault == mine and r.copy == COPY and "Mira" not in r.copy + r.tracker
+
+
+@pytest.fixture
+def decisions(tmp_path, monkeypatch):
+    """A vault, a stand-in for the program and for GitHub, and a checkout with a real git remote."""
+    monkeypatch.setattr(sync, "JOB", tmp_path / "job")
+    folder, remote, note = sync.JOB / "decisions", tmp_path / "remote.git", tmp_path / "vault/projects/b.typ"
+    (tmp_path / "vault/_system").mkdir(parents=True)
+    note.parent.mkdir()
+    note.write_text(COPY)
+    for key in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{key}_NAME", "t")
+        monkeypatch.setenv(f"GIT_{key}_EMAIL", "t@example.org")
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(remote)], check=True)
+    subprocess.run(["git", "clone", "-q", str(remote), str(folder)], check=True, capture_output=True)
+    hub = {"private": True, "statement": "Retries stay at 3", "broken": False}
+    real = sync.run
+
+    def run(*words, cwd=None):
+        if words[0].endswith("anthorum"):
+            if hub["broken"]:
+                raise RuntimeError(f"no export: {hub['statement']}")
+            assert words[1:] == ("facts", str(tmp_path / "vault"), "export", str(folder), "--repo", sync.DECIDED)
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / "fact.typ").write_text(hub["statement"])
+            return "fact-1\n1 decisions copied"
+        if words[0] == "gh":
+            assert words == ("gh", "api", "repos/example/decisions")
+            if hub["private"] is None:
+                raise RuntimeError("no answer")
+            return json.dumps({"private": hub["private"]})
+        if "get-url" in words:
+            return "https://github.com/example/decisions.git"
+        if "push" in words:  # the remote takes the commit itself: a test never pushes
+            assert words[-5:] == ("push", "-q", "-u", "origin", "HEAD")
+            real("git", "fetch", "-q", str(folder), "+HEAD:refs/heads/main", cwd=remote)
+            return real("git", "fetch", "-q", "origin", cwd=folder)
+        return real(*words, cwd=cwd)
+    monkeypatch.setattr(sync, "run", run)
+
+    def pushed():
+        return subprocess.run(["git", "log", "--all", "--format=%s"], cwd=remote, capture_output=True,
+                              text=True, check=True).stdout.splitlines()
+    return note, folder, hub, pushed
+
+
+def test_decisions_are_exported_and_pushed_to_a_private_repository(decisions):
+    note, folder, hub, pushed = decisions
+    assert sync.export_decisions(note) == ["1 decisions copied; pushed"]
+    assert sync.export_decisions(note) == ["1 decisions copied"] and len(pushed()) == 1
+    hub["statement"] = "Retries stay at 4"
+    assert sync.export_decisions(note) == ["1 decisions copied; pushed"] and len(pushed()) == 2
+
+
+@pytest.mark.parametrize("private", [False, None, "true"])
+def test_nothing_is_pushed_unless_github_says_private(decisions, private):
+    note, folder, hub, pushed = decisions
+    hub["private"] = private
+    (said,) = sync.export_decisions(note)
+    assert "not pushed" in said and (folder / "fact.typ").exists() and pushed() == []
+
+
+def test_without_a_checkout_the_decisions_are_only_exported(decisions):
+    note, folder, hub, pushed = decisions
+    sync.shutil.rmtree(folder)
+    assert sync.export_decisions(note) == ["1 decisions copied"] and (folder / "fact.typ").exists()
+
+
+def test_a_failed_export_is_one_line_and_the_pass_goes_on(decisions, monkeypatch, capsys):
+    note, folder, hub, pushed = decisions
+    hub["broken"] = True
+    monkeypatch.setattr(sync, "one_pass", lambda *a: ("equal", []))
+    for name in ("development_note", "workers_note", "old_reports"):
+        monkeypatch.setattr(sync, name, lambda *a: [])
+    assert sync.main([str(note), "--dry-run"]) == 0 and "decisions" not in capsys.readouterr().out
+    assert sync.main([str(note)]) == 0
+    said = capsys.readouterr().out
+    assert said.count("decisions: the export failed") == 1 and "Retries" not in said and pushed() == []

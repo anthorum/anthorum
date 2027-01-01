@@ -2925,6 +2925,25 @@ mod tests {
         convert_logseq_note("pages/Note.md", markdown).unwrap()
     }
 
+    /// The `.typ` files are also what anthorum_core's Mermaid reader is tested
+    /// on (`test/diagram/mermaid_import_test.dart`).
+    #[test]
+    fn a_mermaid_block_keeps_its_lines() {
+        for (note, expected) in [
+            (
+                obsidian(include_str!("../../../spec/fixtures/mermaid/obsidian.md")),
+                include_str!("../../../spec/fixtures/mermaid/obsidian.typ"),
+            ),
+            (
+                logseq(include_str!("../../../spec/fixtures/mermaid/logseq.md")),
+                include_str!("../../../spec/fixtures/mermaid/logseq.typ"),
+            ),
+        ] {
+            let (_, body) = note.typst.split_once(",),\n)\n\n").unwrap();
+            assert_eq!(body, expected);
+        }
+    }
+
     #[test]
     fn asset_keys_keep_folders_apart() {
         assert_eq!(asset_key("./a//b\\..\\c.png"), "a/b/_up/c.png");

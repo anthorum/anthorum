@@ -83,6 +83,7 @@ void main() {
               onDecline: (c) async =>
                   declined.addAll(c.map((c) => c.record.subject)),
               onLater: (_) async {},
+              onNever: (_) async {},
             ),
           ),
         ),
@@ -118,6 +119,7 @@ void main() {
               onAccept: (_) async {},
               onDecline: (_) async {},
               onLater: (_) async {},
+              onNever: (_) async {},
             ),
           ),
         ),
