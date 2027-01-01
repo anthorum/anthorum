@@ -583,7 +583,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "7", column: "later",),
+  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "8", column: "later",),
 )
 
 #tylog.task(
@@ -1758,6 +1758,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   status: "done",
   tags: ("g1",),
   properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "AC.12",
+  text: "two phones that share a vault and list each other do sync, or say why not (owner, 2027-01-01, 0.54.0)...",
+  status: "todo",
+  tags: ("g1",),
+  properties: (left: "built; left: the cause on the two phones is not known yet", column: "now"),
 )
 
 == G2 Plan in the app

@@ -144,7 +144,7 @@ fn unpaired_node_is_refused() {
         let id = introduce(&a, &b).await;
         let port = a.node.open_peer_port(&id).await.unwrap();
         assert!(round_trip(port, b"secret").await.is_empty());
-        assert_eq!(a.node.peer_route(&id).await, "offline");
+        assert_eq!(a.node.peer_route(&id).await, "refused");
 
         b.node.set_paired_peers(vec![a.node.id()]).unwrap();
         assert_eq!(round_trip(port, b"now").await, b"now");

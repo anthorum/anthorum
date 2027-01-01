@@ -266,7 +266,7 @@ class VaultPage extends StatelessWidget {
                   icon: AppIcons.syncManaged,
                   title: peer.name,
                   subtitle: switch (peer.lastSyncAt) {
-                    null => 'Not seen yet',
+                    null => 'Not synced yet',
                     final at => 'Last seen ${syncAgo(at)}',
                   },
                   chevron: actions.openDevice != null,

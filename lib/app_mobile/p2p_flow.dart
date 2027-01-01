@@ -361,6 +361,7 @@ class P2pFlow extends HomeFlow<P2pHost> {
         ),
       ),
     );
+    await service.pairingEnds;
     // Pairing opened the node; keep it only if a device is now paired.
     final active = vaultRegistry?.active;
     if (p2pService == service &&
@@ -513,7 +514,7 @@ class P2pFlow extends HomeFlow<P2pHost> {
           if (!P2pNode.instance.running) return 'offline';
           final route = await P2pNode.instance.peerRoute(nodeId);
           // A line full of a big file has no room for the question.
-          return route == 'offline' &&
+          return (route == 'offline' || route == 'refused') &&
                   _p2pServices.any((s) => s.movesBigFile(nodeId))
               ? 'online'
               : route;
@@ -535,44 +536,58 @@ class P2pFlow extends HomeFlow<P2pHost> {
     return entry == null ? null : Vault.withStorage(entry.storage);
   }
 
-  /// Every vault shared with [nodeId]; true when all of them synced.
-  Future<bool> _syncDeviceNow(String nodeId) async {
+  /// Syncs every vault shared with [nodeId]. Returns why one did not, or null.
+  Future<String?> _syncDeviceNow(String nodeId) async {
     await startP2p();
+    String? why;
     var tried = false;
-    var ok = true;
     for (final service in _p2pServices) {
-      if (!service.peers().any((peer) => peer.nodeId == nodeId)) continue;
-      tried = true;
-      try {
-        ok = await service.syncWith(nodeId) && ok;
-      } on Object {
-        ok = false;
+      for (final peer in service.peers()) {
+        if (peer.nodeId != nodeId) continue;
+        tried = true;
+        final failed = await _syncWith(service, peer);
+        why ??= failed;
       }
     }
-    return tried && ok;
+    return tried ? why : P2pNode.instance.unavailable ?? _noSync;
   }
 
-  /// [vaultId] with each of its devices that is not paused.
-  Future<bool> _syncVaultNow(String vaultId) async {
+  static const _noSync =
+      'Direct device sync is not running. Close Anthorum and open it again.';
+
+  Future<String?> _syncWith(P2pService service, PeerEntry peer) async {
+    try {
+      if (await service.syncWith(peer.nodeId)) return null;
+    } on Object catch (error, stack) {
+      unawaited(AppLog.instance?.record('sync now', error, stack));
+    }
+    final errors = service.vaultId == vaultRegistry?.activeId
+        ? workspace.peerSyncErrors
+        : _p2pClosedErrors[service.vaultId];
+    return errors?[peer.nodeId] ?? await service.whyNot(peer);
+  }
+
+  /// Syncs [vaultId] with each of its devices that is not paused. Returns why
+  /// one did not, or null.
+  Future<String?> _syncVaultNow(String vaultId) async {
     final registry = vaultRegistry;
-    if (registry == null) return false;
+    if (registry == null) return _noSync;
     if (vaultId == registry.activeId) await startP2p();
     final service = vaultId == registry.activeId
         ? p2pService
         : _p2pClosed[vaultId];
-    if (service == null || !service.running) return false;
+    if (service == null || !service.running) {
+      return P2pNode.instance.unavailable ?? _noSync;
+    }
+    String? why;
     var tried = false;
-    var ok = true;
     for (final peer in service.peers()) {
       if (_devicePaused(peer.nodeId)) continue;
       tried = true;
-      try {
-        ok = await service.syncWith(peer.nodeId) && ok;
-      } on Object {
-        ok = false;
-      }
+      final failed = await _syncWith(service, peer);
+      why ??= failed;
     }
-    return tried && ok;
+    return tried ? why : 'Syncing with its devices is paused';
   }
 
   Future<void> _openVaultFolder(String vaultId) async {

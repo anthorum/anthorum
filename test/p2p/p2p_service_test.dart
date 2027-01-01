@@ -28,6 +28,11 @@ class _Node implements P2pNode {
   @override
   String? unavailable;
 
+  String route = 'offline';
+
+  @override
+  Future<String> peerRoute(String peerId) async => route;
+
   @override
   Future<String?> attach(P2pVaultHost host) async => 'a';
 
@@ -64,6 +69,7 @@ void main() {
   late P2pService service;
   late List<bool> bigFiles;
   Future<void> Function()? onSavePeers;
+  final paused = <String>{};
 
   PeerEntry peer(String id) =>
       PeerEntry(nodeId: id, name: 'Device $id', pairedAt: DateTime.utc(2026));
@@ -82,6 +88,7 @@ void main() {
     synced = [];
     bigFiles = [];
     onSavePeers = null;
+    paused.clear();
     service = P2pService(
       vaultId: 'v1',
       vault: vault,
@@ -178,6 +185,8 @@ void main() {
         synced.add(config.peerId!);
         return true;
       },
+      isPaused: paused.contains,
+      onConnected: (id) async => paused.remove(id),
       node: node,
       pairNative:
           answers ??
@@ -247,10 +256,37 @@ void main() {
     );
     expect(peers, isEmpty);
     answer.complete(const PairedPeer(nodeId: 'b', name: 'Phone', code: 'code'));
-    for (var i = 0; i < 200 && peers.isEmpty; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-    }
+    // The Share page closes this service only after that.
+    await scanner.pairingEnds;
     expect(peers.map((p) => p.nodeId), ['b']);
+  });
+
+  test('connecting a paused device again ends the pause', () async {
+    await other((_) => true);
+    final scanner = await scanning();
+    paused.add('b');
+    await scanner.pair('code');
+    expect(paused, isEmpty);
+    paused.add('c');
+    await scanner.paired(
+      const PairedPeer(nodeId: 'c', name: 'Tablet', code: 'mine'),
+    );
+    expect(paused, isEmpty);
+  });
+
+  test('a sync that did not start says why', () async {
+    final scanner = await scanning();
+    peers = [peer('b')];
+    Future<String> why(String route) {
+      node.route = route;
+      return scanner.whyNot(peers.single);
+    }
+
+    expect(await why('offline'), contains('can’t be reached'));
+    expect(await why('refused'), contains('does not let this device in'));
+    expect(await why('lan'), contains('is connected'));
+    paused.add('b');
+    expect(await why('lan'), 'Syncing with Device b is paused');
   });
 
   test('what the node says of a failed code is said in plain words', () async {

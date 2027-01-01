@@ -69,14 +69,14 @@ SyncActions _actions(
   setTags: (_, _) async {},
   syncNow: (id) async {
     log.add('sync $id');
-    return true;
+    return null;
   },
   openActivity: ({nodeId, vaultId}) async =>
       log.add('activity $nodeId $vaultId'),
   waiting: () => waiting,
   syncVault: (id) async {
     log.add('sync vault $id');
-    return false;
+    return 'Pixel 8 can’t be reached.';
   },
   openVersions: (id) async => log.add('versions $id'),
   openFolder: (id) async => log.add('folder $id'),
@@ -229,7 +229,7 @@ void main() {
       'folder v2',
       'sync vault v2',
     ]);
-    expect(find.text('Sync failed'), findsOneWidget);
+    expect(find.text('Pixel 8 can’t be reached.'), findsOneWidget);
   });
 
   testWidgets('a choice that waits on another device opens nothing here', (
@@ -249,7 +249,7 @@ void main() {
         ),
         actions: SyncActions(
           setTags: (_, _) async {},
-          syncNow: (_) async => true,
+          syncNow: (_) async => null,
           openSync: () async => opened++,
         ),
       ),
@@ -277,7 +277,7 @@ void main() {
               ], activeId: 'v2'),
         actions: SyncActions(
           setTags: (_, _) async {},
-          syncNow: (_) async => true,
+          syncNow: (_) async => null,
           probe: (_) async => 'relay',
         ),
       ),
@@ -309,7 +309,7 @@ void main() {
         activity: activity,
         actions: SyncActions(
           setTags: (_, _) async {},
-          syncNow: (_) async => true,
+          syncNow: (_) async => null,
           remove: (_) async => paired = false,
         ),
       ),

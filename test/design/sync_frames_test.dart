@@ -217,7 +217,8 @@ void main() {
     await tester.tap(find.text('Connect'));
     await tester.pumpAndSettle();
     expect(service.pairedWith, ['TYLOGother']);
-    expect(find.text('Connected: Tablet'), findsOneWidget);
+    // Connected is only said once the two have synced.
+    expect(find.text('Tablet'), findsOneWidget);
     // It was their code that was used, so this page's own stays.
     expect(_qr, findsOneWidget);
   });
@@ -261,9 +262,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Join Journal'));
     await tester.pumpAndSettle();
-    expect(find.text('Connected: Tablet'), findsOneWidget);
+    expect(find.text('Connected: Tablet'), findsNothing);
     expect(
-      find.text('Shares only "Journal" · not up to date yet'),
+      find.text(
+        'Shares only "Journal" · not synced yet. Keep Anthorum open on both '
+        'devices.',
+      ),
       findsOneWidget,
     );
   });

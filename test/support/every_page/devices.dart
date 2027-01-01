@@ -305,7 +305,7 @@ SyncOverview _overview() {
 final _actions = SyncActions(
   setTags: (_, _) async {},
   addDevice: () async {},
-  syncNow: (_) async => true,
+  syncNow: (_) async => null,
   giveVault: (_, nodes) async => nodes.length,
   answerOffer: (_, _) async => true,
   remove: (_) async {},

@@ -27,6 +27,7 @@ String _routeWords(String? route) => switch (route) {
   'relay' => 'Via relay',
   'bluetooth' => 'Over Bluetooth',
   'offline' => 'Not reachable',
+  'refused' => 'Does not let this device in',
   'online' => 'Online',
   _ => 'Not checked',
 };
@@ -171,9 +172,9 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
   Future<void> _syncNow() async {
     setState(() => _busy = true);
     await guarded(context, 'sync with $_name', () async {
-      final ok = await actions.syncNow!(device.nodeId);
+      final why = await actions.syncNow!(device.nodeId);
       if (mounted) {
-        showSnack(context, ok ? 'Sync with $_name finished' : 'Sync failed');
+        showSnack(context, why ?? 'Sync with $_name finished');
       }
       return true;
     });
@@ -473,7 +474,7 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
                 icon: Icons.visibility_outlined,
                 title: 'Last seen',
                 subtitle: lastSeen == null
-                    ? 'Not seen yet'
+                    ? 'Not synced yet'
                     : deviceSinceLabel(lastSeen),
               ),
               if (pairedAt != null)
@@ -579,12 +580,9 @@ class _SyncVaultPageState extends State<SyncVaultPage> {
   Future<void> _syncNow() async {
     setState(() => _busy = true);
     await guarded(context, 'sync ${vault.name}', () async {
-      final ok = await widget.actions.syncVault!(vault.id);
+      final why = await widget.actions.syncVault!(vault.id);
       if (mounted) {
-        showSnack(
-          context,
-          ok ? 'Sync of ${vault.name} finished' : 'Sync failed',
-        );
+        showSnack(context, why ?? 'Sync of ${vault.name} finished');
       }
       return true;
     });

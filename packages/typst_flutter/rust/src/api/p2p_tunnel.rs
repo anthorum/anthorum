@@ -99,7 +99,8 @@ pub async fn close_peer_port(peer: String) {
     node::close_peer_port(peer).await
 }
 
-/// `direct`, `relay` or `offline`; dials the peer if no connection is open.
+/// `lan`, `direct`, `relay`, `bluetooth`, `offline`, or `refused` by a device
+/// that is there and does not let this one in; dials the peer if no connection is open.
 pub async fn peer_route(peer: String) -> String {
     node::peer_route(peer).await
 }

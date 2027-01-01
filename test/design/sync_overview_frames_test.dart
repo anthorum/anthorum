@@ -131,7 +131,7 @@ SyncActions _actions({
   bluetooth: bluetooth,
   setTags: (id, tags) async => log?.add('tags $id ${tags.join(',')}'),
   addDevice: () async => log?.add('add'),
-  syncNow: (_) async => true,
+  syncNow: (_) async => null,
   giveVault: (vault, nodes) async {
     given?.add((vault, nodes));
     return nodes.length;
@@ -145,7 +145,7 @@ SyncActions _actions({
   openSync: () async {},
   openActivity: ({nodeId, vaultId}) async =>
       log?.add('activity ${nodeId ?? vaultId}'),
-  syncVault: (_) async => true,
+  syncVault: (_) async => null,
   openVersions: (id) async => log?.add('versions $id'),
   openFolder: (_) async {},
   waiting: () => const [
