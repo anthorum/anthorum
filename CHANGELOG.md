@@ -21,6 +21,7 @@ their history is in the commit log and the GitHub release notes.
 ### Fixed
 
 - Files that wait on Sync, and pages with a problem in Knowledge, are named by their title or day instead of a file path. A suggestion in Incoming says the page and the day in words.
+- When connecting devices does not start, the message says what to do, in plain words.
 - Joining another vault says on the button which vault you join.
 - A board without a GitHub repository says where to choose one. The fields for a GitHub address keep their example in view.
 - A second whiteboard is called "Whiteboard 2", so the two can be told apart when you delete one.

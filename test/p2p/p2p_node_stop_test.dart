@@ -34,6 +34,9 @@ class _Native implements RustLibApi {
   /// While set, the node does not come up until it completes.
   Completer<void>? slow;
 
+  /// While set, the node does not start and says this.
+  Object? fault;
+
   /// While set, the node does not go down until it completes.
   Completer<void>? slowStop;
   StreamController<PairedPeer>? _messages;
@@ -49,6 +52,7 @@ class _Native implements RustLibApi {
     final name = '${call.memberName}';
     if (name.contains('StartNode')) {
       starts++;
+      if (fault case final fault?) return Future<String>.error(fault);
       _messages = StreamController<PairedPeer>();
       return slow == null
           ? Future.value('node')
@@ -126,6 +130,20 @@ void main() {
       await node.detach(host);
     },
   );
+
+  test('a node that does not start says in plain words what to do', () async {
+    final node = P2pNode.instance;
+    final host = _Host();
+    native.fault = ArgumentError('no library');
+    addTearDown(() => native.fault = null);
+    expect(await node.attach(host), isNull);
+    expect(
+      node.unavailable,
+      'Connecting devices did not start. Close Anthorum completely and open '
+      'it, then try again.',
+    );
+    await node.detach(host);
+  });
 
   test('a node that does not go down keeps nobody waiting', () async {
     final node = P2pNode.instance;
