@@ -782,7 +782,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.107",
   text: "On the Network map from afar the zones of topics lie on each other, because a zone reaches to its farthest...",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "later"),
 )
@@ -790,7 +790,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.108",
   text: "On a computer the Timeline map fits all days into one thin row and nothing can be read: list the days like...",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "later"),
 )
@@ -798,7 +798,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.109",
   text: "On a computer the Structure map fits all trees into one thin row and nothing can be read: an outline like...",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "later"),
 )

@@ -188,7 +188,7 @@ class _GraphViewState extends State<GraphView>
   void _ensureLayout(NoteGraph graph, Size viewport) {
     if ((_positions != null && !_stale) || _laying) return;
     final canvas = graphCanvasSize(graph, viewport, layout: _layout);
-    final instant = instantPositions(_layout, graph, canvas);
+    final instant = instantPositions(_layout, graph);
     if (instant != null) {
       _stale = false;
       _positions = instant;
@@ -199,9 +199,10 @@ class _GraphViewState extends State<GraphView>
     void land(Map<String, Offset> pos) {
       _stale = false;
       // Network draws zones from afar: loose members would widen them.
-      _positions = _zoneCommunities == null
+      final zones = _zoneCommunities;
+      _positions = zones == null
           ? spreadDots(pos, graph, _free(viewport))
-          : pos;
+          : separateZones(pos, graph, zones);
       _positionsCanvas = boundsCanvas(_positions!);
       _refreshClusters(graph);
     }
@@ -657,9 +658,8 @@ class _GraphViewState extends State<GraphView>
   void _fit(Size viewport, Size canvas, {bool animate = false}) {
     void apply(Matrix4 end) =>
         animate ? _animateTo(end) : _transform.value = end;
-    if ((_layout == GraphLayout.timeline || _layout == GraphLayout.tree) &&
-        canvas.height > canvas.width) {
-      // Vertical timeline or outline: fit the width, start at the top, the
+    if (_layout == GraphLayout.timeline || _layout == GraphLayout.tree) {
+      // A list: fit the width, start at the top, the
       // first line below the fit button.
       final scale = math.min(1.0, viewport.width / canvas.width);
       apply(
@@ -1015,12 +1015,10 @@ class GraphPainter extends CustomPainter {
     final activeLayout = layout ?? sniffLayout(graph);
     final timeline = activeLayout == GraphLayout.timeline;
     final alwaysLabel = timeline || activeLayout == GraphLayout.tree;
-    final sideLabels = timeline && size.height > size.width;
-    final treeColumn =
-        activeLayout == GraphLayout.tree && size.height > size.width;
+    final treeColumn = activeLayout == GraphLayout.tree;
     final rowDay = <String, String>{};
     final dayNotes = <String, List<String>>{};
-    if (sideLabels) {
+    if (timeline) {
       for (final e in graph.edges) {
         if (!e.from.startsWith('day:')) continue;
         final current = rowDay[e.to];
@@ -1043,7 +1041,7 @@ class GraphPainter extends CustomPainter {
     };
     for (final edge in graph.edges) {
       if (!visibleEdgeKinds.contains(edge.kind)) continue;
-      if (sideLabels && rowDay[edge.to] != edge.from) continue;
+      if (timeline && rowDay[edge.to] != edge.from) continue;
       final from = positions[edge.from];
       final to = positions[edge.to];
       if (from == null || to == null) continue;
@@ -1200,7 +1198,7 @@ class GraphPainter extends CustomPainter {
         maxLines: 1,
         ellipsis: '…',
       );
-      if ((sideLabels && !isEntity) || treeColumn) {
+      if ((timeline && !isEntity) || treeColumn) {
         final maxWidth = math.max(40.0, size.width - center.dx - radius - 12);
         final days = (dayNotes[node.path] ?? <String>[])..sort();
         if (days.isEmpty) {
