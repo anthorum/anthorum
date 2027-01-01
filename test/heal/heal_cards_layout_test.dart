@@ -44,6 +44,7 @@ Future<void> _pump(
             onAccept: (_) async => accepted?.add(record.id),
             onDecline: (_) async {},
             onLater: (_) async {},
+            onNever: (_) async {},
             onOpen: (path) => opened?.add(path),
             titleOf: (path) => 'Alpha note',
             titleOfTarget: (target) => target == 'abc' ? 'Harbour' : null,

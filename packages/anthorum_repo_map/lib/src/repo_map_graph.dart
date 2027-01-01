@@ -11,12 +11,16 @@ const repoGraphRepo = 'repo:';
 /// Areas drawn on their own before the rest collapse into groups.
 const repoGraphMainAreas = 18;
 
+/// The same on a narrow screen, where more dots would lie on each other.
+const repoGraphMainAreasNarrow = 8;
+
 /// Files an expanded area shows, most imported first.
 const repoGraphFilesPerArea = 12;
 
 /// The areas a repo map graph draws one by one, and the groups the rest fold
 /// into: by top folder (`lib (6 more)`), and one group for folders with no
-/// code (screenshots, audits, assets).
+/// code (screenshots, audits, assets) and, on a narrow screen, for the small
+/// folders that are alone in theirs.
 class RepoGraphPlan {
   RepoGraphPlan(this.main, this.groups);
   final List<RepoArea> main;
@@ -38,8 +42,9 @@ class RepoGraphPlan {
 
 const _noCodeGroup = 'Other folders';
 
-RepoGraphPlan planRepoGraph(RepoMap map) {
-  if (map.areas.length <= repoGraphMainAreas + 1) {
+RepoGraphPlan planRepoGraph(RepoMap map, {bool narrow = false}) {
+  final most = narrow ? repoGraphMainAreasNarrow : repoGraphMainAreas;
+  if (map.areas.length <= most + 1) {
     return RepoGraphPlan(map.areas, const {});
   }
   final degree = <String, int>{};
@@ -57,17 +62,22 @@ RepoGraphPlan planRepoGraph(RepoMap map) {
         final sb = b.files + 2 * (degree[b.id] ?? 0);
         return sb != sa ? sb.compareTo(sa) : a.id.compareTo(b.id);
       });
-  final main = ranked.take(repoGraphMainAreas).toSet();
+  final main = ranked.take(most).toSet();
   final groups = <String, List<RepoArea>>{};
   for (final a in map.areas) {
     if (main.contains(a)) continue;
     final name = a.langs.isEmpty ? _noCodeGroup : a.id.split('/').first;
     (groups[name] ??= []).add(a);
   }
-  // A group of one is just that area.
+  // A group of one is just that area; on a narrow screen it joins the others.
   for (final name in [...groups.keys]) {
     if (groups[name]!.length == 1 && name != _noCodeGroup) {
-      main.add(groups.remove(name)!.single);
+      final alone = groups.remove(name)!.single;
+      if (narrow) {
+        (groups[_noCodeGroup] ??= []).add(alone);
+      } else {
+        main.add(alone);
+      }
     }
   }
   return RepoGraphPlan([
@@ -91,8 +101,9 @@ NoteGraph repoMapGraph(
   List<NoteRef> notes = const [],
   NoteRef? namedBy,
   List<String> named = const [],
+  bool narrow = false,
 }) {
-  final plan = planRepoGraph(map);
+  final plan = planRepoGraph(map, narrow: narrow);
   final nodes = <String, GraphNode>{};
   final shown = <RepoArea>[
     ...plan.main,

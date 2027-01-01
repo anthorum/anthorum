@@ -62,6 +62,35 @@ void main() {
     expect(line, contains('has not run for two days'));
   });
 
+  test('a file written before `by` still reads', () async {
+    final later = now.add(const Duration(hours: 1));
+    await storage.createDirectory('_system/heal');
+    await storage.writeText(
+      healLastRunPath,
+      jsonEncode({
+        'at': later.toIso8601String(),
+        'host': 'mac.local',
+        'found': 0,
+        'applied': 0,
+        'undone': 0,
+        'refused': 'Anthorum is running',
+        'completed_at': now.toIso8601String(),
+      }),
+    );
+    final line = (await healRunLine(storage, now: later))!;
+    expect(line, isNot(contains('found')));
+    expect(line, isNot(contains(' by ')));
+    expect(line, contains('refused: Anthorum is running'));
+    await writeHealRun(
+      storage,
+      host: 'mac.local',
+      now: later,
+      refused: 'Anthorum is running',
+      by: 'job',
+    );
+    expect(await healRunLine(storage, now: later), isNot(contains('found')));
+  });
+
   setUp(() async {
     temp = await Directory.systemTemp.createTemp('heal-run-');
     vault = Directory('${temp.path}/vault')..createSync();

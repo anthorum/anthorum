@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:test/test.dart';
 import 'package:anthorum_core/src/attention.dart';
 import 'package:anthorum_core/src/heal_checks.dart';
+import 'package:anthorum_core/src/heal_page_cards.dart';
 import 'package:anthorum_core/src/heal_record.dart';
 import 'package:anthorum_core/src/storage.dart';
 
@@ -73,6 +74,47 @@ void main() {
       for (var i = 11; i <= 13; i++) _row(i, 'rejected'),
     ]);
     expect((await loadHealChecks(storage))['markdown-table']!.stopped, isTrue);
+  });
+
+  test('"never" stops a kind and its new page cards until turned on', () async {
+    final dir = await Directory.systemTemp.createTemp('heal-never');
+    addTearDown(() => dir.delete(recursive: true));
+    final storage = LocalVaultStorage(dir);
+    await silenceHealCheck(
+      storage,
+      'missing-note-header',
+      device: 'phone',
+      now: _start,
+    );
+    final never = (await loadHealChecks(storage))['missing-note-header']!;
+    expect((never.never, never.stopped), (true, true));
+    await recordPageCards(
+      storage,
+      'd',
+      [
+        for (var i = 0; i < 52; i++)
+          pageCard(
+            check: 'missing-note-header',
+            path: 'notes/n$i.typ',
+            source: 'No header',
+            now: _start,
+            device: 'd',
+          ),
+      ],
+      now: _start,
+      lookedAt: (_) => true,
+    );
+    expect((await loadHealLedger(storage)).latest, isEmpty);
+    await resumeHealCheck(
+      storage,
+      'missing-note-header',
+      device: 'd',
+      now: _start.add(const Duration(minutes: 1)),
+    );
+    expect(
+      (await loadHealChecks(storage))['missing-note-header']?.stopped,
+      isNot(true),
+    );
   });
 
   test(

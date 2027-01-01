@@ -307,4 +307,29 @@ void main() {
       'Zed clip',
     ]);
   });
+
+  testWidgets('Layers opens on its top area, also when it is wider than the '
+      'screen', (tester) async {
+    // One entry point above six areas in a row.
+    final map = buildRepoMap(
+      {
+        'app/main.dart': utf8.encode(
+          [for (var i = 0; i < 6; i++) "import '../part$i/m.dart';"].join('\n'),
+        ),
+        for (var i = 0; i < 6; i++)
+          'part$i/m.dart': utf8.encode('class M {}\n'),
+      },
+      repo: _repo.slug,
+      commit: 'abcdef0123456789',
+    );
+    await _pump(tester, map: map);
+    await tester.tap(find.byTooltip('Layers'));
+    await tester.pumpAndSettle();
+    final drawing = tester.getRect(find.byKey(const Key('repo-area-layers')));
+    final top = tester.getRect(
+      find.byKey(const ValueKey('repo-layer-area:app')),
+    );
+    expect(top.center.dx, closeTo(drawing.center.dx, 1));
+    expect(top.top, greaterThanOrEqualTo(drawing.top));
+  });
 }

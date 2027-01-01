@@ -13,6 +13,8 @@ on main goes into the vault note; what changed in the vault goes into one pull
 request, merged on a later pass once its checks are green. When both sides
 changed the same field, nothing is written and the Mac says so.
 
+Every pass also exports the owner's accepted decisions (export_decisions).
+
 Only known fields of tasks that the public tracker names leave the vault. Other
 tasks, other fields and new text around the tasks stay there.
 """
@@ -24,6 +26,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -42,6 +45,7 @@ REPO = "anthorum/anthorum"
 BRANCH = roadmap.VAULT_BRANCH
 TRACKER = "docs/plans/activity-plan.md"
 COPY = "docs/roadmap/anthorum-roadmap-board.typ"
+DECIDED = "berlogabob/TypstSeq"  # the id the vault knows this repository by
 JOB = Path(os.environ.get("ANTHORUM_ROADMAP_JOB")
            or Path.home() / "Library/Application Support/org.anthorum.app/jobs/roadmap-sync")
 QUIET = 300  # seconds without an edit before the note is read
@@ -574,6 +578,56 @@ def workers_note():
     return [said] if said else []
 
 
+def private_origin(folder):
+    """Does git push from this folder to one place, and does GitHub say that it is private?
+    Whatever is unknown counts as public."""
+    try:
+        urls = run("git", "remote", "get-url", "--push", "--all", "origin", cwd=folder).split("\n")
+        at = len(urls) == 1 and re.fullmatch(
+            r"(?:https://(?:[^@/]+@)?github\.com/|git@github\.com:|ssh://git@github\.com/)"
+            r"([\w.-]+/[\w.-]+?)(?:\.git)?/?", urls[0])
+        return bool(at) and json.loads(run("gh", "api", f"repos/{at[1]}"))["private"] is True
+    except (RuntimeError, OSError, ValueError, KeyError, TypeError):
+        return False
+
+
+def export_decisions(note):
+    """The accepted decisions, copied to JOB/decisions and, when that is a checkout of a private
+    repository, pushed. The log gets counts only. A failure never stops the sync."""
+    vault = vault_files.vault_of(note)
+    if not vault:
+        return []
+    folder, step = JOB / "decisions", "the export"
+    try:
+        program = shutil.which("anthorum") or str(Path.home() / ".local/bin/anthorum")
+        out = run(program, "facts", str(vault), "export", str(folder), "--repo", DECIDED)
+        count = re.search(r"^\d+ decisions copied(?:; \d+ private, kept)?\Z", out, re.M)
+        said = count[0] if count else "decisions exported"
+        step = "git"
+        if not (folder / ".git").exists() or not run("git", "remote", cwd=folder):
+            return [said]
+        if not private_origin(folder):
+            return [f"{said}; not pushed, the repository is not known to be private"]
+        git = ("git", "-c", "credential.https://github.com.helper=!gh auth git-credential")
+        run("git", "add", "-A", cwd=folder)
+        if run("git", "status", "--porcelain", cwd=folder):
+            run("git", "commit", "-q", "-m", said, cwd=folder)
+        # Also a commit that an earlier pass could not push.
+        if run("git", "rev-list", "--count", "HEAD", "--not", "--remotes=origin", cwd=folder) == "0":
+            return [said]
+        if run("git", "for-each-ref", "refs/remotes/origin", cwd=folder):
+            try:
+                run(*git, "pull", "-q", "--rebase", cwd=folder)  # a session may have pushed a proposal
+            except RuntimeError:
+                with contextlib.suppress(RuntimeError):
+                    run("git", "rebase", "--abort", cwd=folder)
+                raise
+        run(*git, "push", "-q", "-u", "origin", "HEAD", cwd=folder)
+        return [f"{said}; pushed"]
+    except Exception as error:  # whatever it is, the roadmap goes on; its words may quote a decision
+        return [f"decisions: {step} failed ({type(error).__name__})"]
+
+
 def old_reports():
     """Clears testers' error reports of more than 90 days. A failure never stops the sync."""
     try:
@@ -614,7 +668,8 @@ def main(argv):
     except (Stop, RuntimeError) as error:
         said = stopped = str(error)
     if not args.dry_run:
-        notes = [*notes, *development_note(args.note), *workers_note(), *old_reports()]
+        notes = [*notes, *export_decisions(args.note), *development_note(args.note),
+                 *workers_note(), *old_reports()]
     now = time.strftime("%Y-%m-%d %H:%M")
     print(now, "STOPPED:" if stopped else "", said)
     for note in notes:

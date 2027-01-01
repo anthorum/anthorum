@@ -726,7 +726,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.100",
   text: "On the Network map zoomed out on a phone about 20 dots pile up and some are cut at the edge, since dots...",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "later"),
 )
@@ -781,6 +781,62 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "ID.107",
+  text: "On the Network map from afar the zones of topics lie on each other, because a zone reaches to its farthest...",
+  status: "done",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.108",
+  text: "On a computer the Timeline map fits all days into one thin row and nothing can be read: list the days like...",
+  status: "done",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.109",
+  text: "On a computer the Structure map fits all trees into one thin row and nothing can be read: an outline like...",
+  status: "done",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.110",
+  text: "On a phone the topic names of the Territory map lie over page names in small cells (lib/voronoi_view.dart)...",
+  status: "done",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.111",
+  text: "On a phone the graph of the repo map has more folders than fit: about 27 dots still touch and hide names",
+  status: "done",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.112",
+  text: "On a phone the Timeline map shows a day with a count and no page beside it, when its pages are listed...",
+  status: "done",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.113",
+  text: "flutter analyze at the repository root passes in a fresh work tree: today it fails until...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.114",
   text: "seven features had two names on screens (Backlinks, Digitisation, Audio, Semantic search, Convert...",
   status: "todo",
   tags: ("idea",),
@@ -903,7 +959,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g7",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "51", column: "later",),
+  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "47", column: "later",),
 )
 
 #tylog.task(
@@ -942,7 +998,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "10", column: "later",),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "8", column: "later",),
 )
 
 #tylog.task(
@@ -4052,7 +4108,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "WT.2",
   text: "Our own coding sessions change pages of the box only as suggestions: the session guide says so and the...",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
   properties: (column: "now"),
 )
@@ -4060,7 +4116,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "WT.3",
   text: "Repair questions do not flood: one kind of question shows at most five cards with \"and N more\", one answer...",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
   properties: (column: "now"),
 )
@@ -4068,7 +4124,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "WT.4",
   text: "\"Last repair run\" says who repaired last and when: the open app writes its own finished run, and a refusal...",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
   properties: (column: "now"),
 )
@@ -4076,7 +4132,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "WT.5",
   text: "Learning is measured honestly: a yes given with \"accept all\" is counted apart from a yes on one card in...",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
   properties: (column: "now"),
 )
@@ -5197,7 +5253,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "The owner's accepted decisions reach every session by themselves: the Mac job that syncs the roadmap also...",
   status: "todo",
   tags: ("g11",),
-  properties: (column: "now"),
+  properties: (left: "built; left: the owner makes a private repository for the copy and connects it to the cloud sessions, docs/dev/roadmap-sync.md", column: "now"),
 )
 
 #tylog.task(
@@ -5211,7 +5267,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "WT.8",
   text: "A Mermaid block in an imported Markdown, Logseq or Obsidian page draws after the import, and the guide...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
   properties: (column: "later"),
 )
@@ -5219,7 +5275,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "WT.9",
   text: "Every graph and map is looked at once with 20 and more made-up pages, light and dark, and each gets works,...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
   properties: (column: "later"),
 )
@@ -5337,7 +5393,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RM-OA.6",
   text: "Check every graph and map",
-  status: "todo",
+  status: "done",
   tags: ("later",),
   properties: (column: "later"),
 )

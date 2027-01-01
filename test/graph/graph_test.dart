@@ -947,7 +947,7 @@ void main() {
     );
   });
 
-  test('portrait timeline lists the newest day first', () {
+  test('timeline lists the newest day first', () {
     const graph = NoteGraph(
       nodes: [
         GraphNode(
@@ -960,49 +960,23 @@ void main() {
           title: '2026-07-01',
           kind: GraphNodeKind.day,
         ),
+        GraphNode(path: 'b.typ', title: 'B'),
         GraphNode(path: 'a.typ', title: 'A'),
       ],
-      edges: [GraphEdge(from: 'day:2026-07-01', to: 'a.typ')],
+      edges: [
+        GraphEdge(from: 'day:2026-07-01', to: 'a.typ'),
+        GraphEdge(from: 'day:2026-07-02', to: 'b.typ'),
+      ],
     );
     final canvas = graphCanvasSize(graph, const Size(400, 800));
     expect(canvas.height, greaterThan(canvas.width));
-    final pos = timelinePositions(graph, canvas);
+    final pos = timelinePositions(graph);
     expect(pos['day:2026-07-02']!.dy, lessThan(pos['day:2026-07-01']!.dy));
     expect(pos['day:2026-07-01']!.dx, pos['day:2026-07-02']!.dx);
     // The note sits on its own line to the right of its day.
     expect(pos['a.typ']!.dx, greaterThan(pos['day:2026-07-01']!.dx));
     expect(pos['a.typ']!.dy, pos['day:2026-07-01']!.dy);
     expect(canvas.height, greaterThanOrEqualTo(timelineColumnHeight(graph)));
-  });
-
-  test('timelinePositions orders day nodes chronologically on the x-axis', () {
-    const graph = NoteGraph(
-      nodes: [
-        GraphNode(
-          path: 'day:2026-07-11',
-          title: '2026-07-11',
-          kind: GraphNodeKind.day,
-        ),
-        GraphNode(
-          path: 'day:2026-07-09',
-          title: '2026-07-09',
-          kind: GraphNodeKind.day,
-        ),
-        GraphNode(path: 'articles/a.typ', title: 'A'),
-      ],
-      edges: [GraphEdge(from: 'day:2026-07-09', to: 'articles/a.typ')],
-    );
-
-    expect(isTimelineGraph(graph), isTrue);
-    final pos = timelinePositions(graph, const Size(1000, 900));
-    // Earlier day is left of the later day, both on the centre line.
-    expect(pos['day:2026-07-09']!.dx, lessThan(pos['day:2026-07-11']!.dx));
-    expect(pos['day:2026-07-09']!.dy, pos['day:2026-07-11']!.dy);
-    // The article sits at its connected day's x.
-    expect(
-      (pos['articles/a.typ']!.dx - pos['day:2026-07-09']!.dx).abs(),
-      lessThan(1),
-    );
   });
 
   testWidgets('graph selects before opening and resets its viewport', (

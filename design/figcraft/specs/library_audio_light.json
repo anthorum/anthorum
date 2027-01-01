@@ -55,7 +55,7 @@
     },
     {
      "t": "text",
-     "v": "Audio",
+     "v": "Recordings",
      "style": "labelLarge",
      "w": "hug",
      "color": "onSecondaryContainer"

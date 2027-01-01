@@ -8,10 +8,24 @@ their history is in the commit log and the GitHub release notes.
 ### Changed
 
 - One name for seven features that had two: **Pages that link here** (was Backlinks), **Scans** (was Digitisation), **Recordings** in Library (was Audio), **Search by meaning** (was Semantic search), **Make part of another page** (was Convert namespace) and **Packs** (was Extension packs). **Review** now only means comments on a text: for two versions after a sync you **Choose one by one**, a scan is **Checked**, and Incoming says **Decide**. Only the words changed.
+- Graph: on a computer Timeline is a list of days and Structure an outline, as on a phone; before, both shrank to one thin row. On Network seen from afar, no topic lies on another.
 - The tutorial follows today's app: Library > Pages, the filters Type and Shelf, **Send this page as PDF**, and how to delete the tutorial.
 - One name where there were two: **Send this page as PDF** also in Search, **Details** on a recording, **Person or place** when you mark text, and shared box instead of shared space.
 - Tap a person in a box card or on the box's page to see their right and, for the owner of the box, change it: **Can edit**, **Can comment** or **Reads only**. It works on a box that is not open. It replaces the "can edit" switch.
 - A third right in a shared box, **Can comment**: the person reads every page, highlights and comments, and no page changes through them. Their comments reach the others by a sync between connected devices, or as a file (**Send changes** on the box's page). A device with an older version treats them as someone who only reads.
+- A third right in a shared box, **Can comment**: the person reads every page, highlights and comments, and no page changes through them. Their comments reach the others as a file (**Send changes** on the box's page), not yet by a sync between devices. A device with an older version treats them as someone who only reads.
+- Repair questions of one kind show five cards and "and N more". **Never ask this here** in the menu of such a card ends that kind for the box, and Settings > Repairs turns it on again.
+- "Last repair run" says when pages were last repaired and whether the app or the background job did it. A later try that was refused is named after it.
+- Claude Code and Codex change pages only as suggestions, which wait in Incoming. Their work log, tasks and the roadmap are still written at once. A box whose own setting lets agents write keeps it.
+- `anthorum learn-report` counts a yes from **Accept all** apart from a yes on one card, and names the words that get another first suggestion because of your answers.
+
+### Fixed
+
+- Graph: on Territory a topic's name no longer lies over page names. On Timeline each day counts the pages listed beside it, and a day whose pages are all listed under a later day is left out; its date still stands on the page's line.
+- Repo map on a phone draws the eight main folders and groups the rest, so that dots and names no longer cover each other.
+- Graph: every dot and its name are inside the screen when a map opens, dots no longer lie on each other, no dot covers a name, and the bar of the chosen page no longer hides dots. The line buttons above the map show their line's colour again.
+- Repo map: Layers opens on its top folder instead of an empty corner, and long folder names show their end, so that two folders no longer read the same.
+- A wide whiteboard or diagram opens on the card where it starts, not half off the screen.
 
 ## 0.55.0+244
 
@@ -21,8 +35,8 @@ After the update: nothing to do. Update every device: sync between two devices n
 
 ### Added
 
-- **When to sync**, in Settings > Devices. On Android you choose for Wi-Fi, mobile data and roaming each: all the time, every 30 minutes, once a day, or only when you ask. A computer or iPhone has one choice. It counts for Nextcloud and for your devices, in all boxes. Sync now always works, and nothing changes until you choose.
-- **Boxes and devices**, one screen from the list of boxes and from Settings > Devices. Boxes shows each box with its state, the devices it is on and the people it is with; Devices shows each device with its boxes and the ones it does not have. What needs you stays on top.
+- **When to sync**, in Settings > Sync > My other devices. On Android you choose for Wi-Fi, mobile data and roaming each: all the time, every 30 minutes, once a day, or only when you ask. A computer or iPhone has one choice. It counts for Nextcloud and for your devices, in all boxes. Sync now always works, and nothing changes until you choose.
+- **Boxes and devices**, one screen from the list of boxes and from Settings > Sync > My other devices. Boxes shows each box with its state, the devices it is on and the people it is with; Devices shows each device with its boxes and the ones it does not have. What needs you stays on top.
 - **One Add page** for any box, from its card, its page or **Give it a box** on a device: a device of yours or a person, and whether they can edit or only read. **Give a box** on a device's page and **Add a person** under Share with someone open it too. The box you have open stays open.
 - **Add a person** on a box of your own shares that same box: it says how many pages they get, asks once, and shows the invitation. No new box is made, and when the other people have left it says **Only you** again.
 - Edit details says at once when a page takes no changes (the page a moved project left behind), instead of taking what is filled in and dropping it.

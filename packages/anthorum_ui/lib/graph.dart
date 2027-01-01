@@ -32,6 +32,7 @@ export 'package:anthorum_core/graph.dart'
         buildLocalNoteGraph,
         buildNoteGraph,
         buildTimelineGraph,
+        timelineNewestDays,
         computeCommunities,
         computeGraphStats,
         restrictNoteGraph,
@@ -188,7 +189,7 @@ class _GraphViewState extends State<GraphView>
   void _ensureLayout(NoteGraph graph, Size viewport) {
     if ((_positions != null && !_stale) || _laying) return;
     final canvas = graphCanvasSize(graph, viewport, layout: _layout);
-    final instant = instantPositions(_layout, graph, canvas);
+    final instant = instantPositions(_layout, graph);
     if (instant != null) {
       _stale = false;
       _positions = instant;
@@ -198,8 +199,12 @@ class _GraphViewState extends State<GraphView>
     final plan = planGraphLayout(graph, canvas, communities: _zoneCommunities);
     void land(Map<String, Offset> pos) {
       _stale = false;
-      _positions = pos;
-      _positionsCanvas = boundsCanvas(pos);
+      // Network draws zones from afar: loose members would widen them.
+      final zones = _zoneCommunities;
+      _positions = zones == null
+          ? spreadDots(pos, graph, _free(viewport))
+          : separateZones(pos, graph, zones);
+      _positionsCanvas = boundsCanvas(_positions!);
       _refreshClusters(graph);
     }
 
@@ -645,12 +650,17 @@ class _GraphViewState extends State<GraphView>
     });
   }
 
+  /// [viewport] without the bar of the selected page that lies over it.
+  Size _free(Size viewport) =>
+      widget.graph.nodes.any((n) => n.path == _selectedPath)
+      ? Size(viewport.width, math.max(1, viewport.height - kMinTapTarget))
+      : viewport;
+
   void _fit(Size viewport, Size canvas, {bool animate = false}) {
     void apply(Matrix4 end) =>
         animate ? _animateTo(end) : _transform.value = end;
-    if ((_layout == GraphLayout.timeline || _layout == GraphLayout.tree) &&
-        canvas.height > canvas.width) {
-      // Vertical timeline or outline: fit the width, start at the top, the
+    if (_layout == GraphLayout.timeline || _layout == GraphLayout.tree) {
+      // A list: fit the width, start at the top, the
       // first line below the fit button.
       final scale = math.min(1.0, viewport.width / canvas.width);
       apply(
@@ -667,28 +677,22 @@ class _GraphViewState extends State<GraphView>
     }
     // Frame the nodes, not the whole canvas: a 3-node focused graph would
     // otherwise sit as specks across an empty screen.
-    final points = _positions?.values;
-    final box = points == null || points.isEmpty
-        ? Offset.zero & canvas
-        : Rect.fromPoints(
-            Offset(
-              points.map((p) => p.dx).reduce(math.min),
-              points.map((p) => p.dy).reduce(math.min),
-            ),
-            Offset(
-              points.map((p) => p.dx).reduce(math.max),
-              points.map((p) => p.dy).reduce(math.max),
-            ),
-          ).inflate(80);
-    final scale = math.min(
-      2.0,
-      math.min(viewport.width / box.width, viewport.height / box.height),
-    );
+    final points = _positions?.values ?? const <Offset>[];
+    var box = points.isEmpty ? Offset.zero & canvas : pointBounds(points);
+    for (final zone in _clusters ?? const <ClusterAgg>[]) {
+      box = box.expandToInclude(
+        Rect.fromCircle(center: zone.core, radius: zone.radius),
+      );
+    }
+    final free = _free(viewport);
+    final scale = graphFitScale(box, free);
+    // The name hangs under its dot: the middle of the picture is lower.
+    final low = (kDotReach.bottom - kDotReach.top) / 2 * math.max(1.0, scale);
     apply(
       Matrix4.identity()
         ..translateByDouble(
-          viewport.width / 2 - box.center.dx * scale,
-          viewport.height / 2 - box.center.dy * scale,
+          free.width / 2 - box.center.dx * scale,
+          free.height / 2 - low - box.center.dy * scale,
           0,
           1,
         )
@@ -956,6 +960,7 @@ class GraphPainter extends CustomPainter {
         text: TextSpan(
           text: clusterNames[agg.label] ?? prettyGraphLabel(agg.label),
           style: TextStyle(
+            fontFamily: labelStyle.fontFamily,
             color: colorScheme.onSurface,
             fontSize: kZoneLabelPx / scale,
             fontWeight: FontWeight.w600,
@@ -1011,18 +1016,14 @@ class GraphPainter extends CustomPainter {
     final activeLayout = layout ?? sniffLayout(graph);
     final timeline = activeLayout == GraphLayout.timeline;
     final alwaysLabel = timeline || activeLayout == GraphLayout.tree;
-    final sideLabels = timeline && size.height > size.width;
-    final treeColumn =
-        activeLayout == GraphLayout.tree && size.height > size.width;
-    final rowDay = <String, String>{};
+    final treeColumn = activeLayout == GraphLayout.tree;
+    final rowDay = timeline
+        ? timelineNewestDays(graph.edges)
+        : const <String, String>{};
     final dayNotes = <String, List<String>>{};
-    if (sideLabels) {
+    if (timeline) {
       for (final e in graph.edges) {
         if (!e.from.startsWith('day:')) continue;
-        final current = rowDay[e.to];
-        if (current == null || e.from.compareTo(current) > 0) {
-          rowDay[e.to] = e.from;
-        }
         final what = switch (e.kind) {
           GraphEdgeKind.read => 'opened',
           GraphEdgeKind.finished => 'finished',
@@ -1039,7 +1040,7 @@ class GraphPainter extends CustomPainter {
     };
     for (final edge in graph.edges) {
       if (!visibleEdgeKinds.contains(edge.kind)) continue;
-      if (sideLabels && rowDay[edge.to] != edge.from) continue;
+      if (timeline && rowDay[edge.to] != edge.from) continue;
       final from = positions[edge.from];
       final to = positions[edge.to];
       if (from == null || to == null) continue;
@@ -1144,12 +1145,27 @@ class GraphPainter extends CustomPainter {
             ..strokeWidth = 2 / zoom,
         );
       }
+    }
 
+    // Names after all dots, so that no dot covers one.
+    for (final node in graph.nodes) {
+      final center = positions[node.path];
+      if (center == null || !cull.contains(center)) continue;
+      final selected = node.path == selectedPath;
+      final related = selected || neighbors.contains(node.path);
+      final isEntity = node.kind != GraphNodeKind.note;
+      final isProposed = node.noteKind == 'proposed';
+      final radius = _radiusFor(node) / zoom;
+      final dim = dimmed.contains(node.path) ? kGraphDimAlpha : 1.0;
+      Color faded(Color c) => c.withValues(alpha: c.a * dim);
       // Note labels appear only near the selection to cut clutter; concept/work
       // hubs are always labelled so the map reads as a set of named topics.
       if (!related && !isEntity && !isProposed && !alwaysLabel) continue;
-      final title = node.kind == GraphNodeKind.concept
-          ? prettyGraphLabel(node.title)
+      // A tag reads as words; a folder keeps its own name.
+      final title = node.path.startsWith('concept:')
+          ? prettyGraphLabel(shortGraphPath(node.title))
+          : isEntity
+          ? shortGraphPath(node.title)
           : node.title;
       final textPainter = TextPainter(
         text: TextSpan(
@@ -1181,7 +1197,7 @@ class GraphPainter extends CustomPainter {
         maxLines: 1,
         ellipsis: '…',
       );
-      if ((sideLabels && !isEntity) || treeColumn) {
+      if ((timeline && !isEntity) || treeColumn) {
         final maxWidth = math.max(40.0, size.width - center.dx - radius - 12);
         final days = (dayNotes[node.path] ?? <String>[])..sort();
         if (days.isEmpty) {
@@ -1480,6 +1496,8 @@ class _LegendEntry extends StatelessWidget {
       label: Text(label),
       labelStyle: Theme.of(context).textTheme.labelSmall,
       visualDensity: VisualDensity.compact,
+      // A check mark would cover the line that the chip explains.
+      showCheckmark: false,
       selected: selected,
       onSelected: (_) => onToggle(kind),
     ),

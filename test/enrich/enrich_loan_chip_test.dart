@@ -79,8 +79,9 @@ void main() {
                   skipped: skipped,
                   onSkipLine: onSkip,
                   batch: batch ?? (body) async => await body(),
-                  onAccept: (mention, _) async =>
-                      events?.add('link ${mention.surface}'),
+                  onAccept: (mention, _) async => events?.add(
+                    'link ${mention.surface}${answeringInBulk ? ' bulk' : ''}',
+                  ),
                   onReject: (mention, _) async =>
                       events?.add('reject ${mention.surface}'),
                   onCreate: (_) async => events?.add('create'),
@@ -228,7 +229,12 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('enrich-accept-all-confirm')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(events, ['loan 2', 'link Camera', 'link Tripod', 'loan 1']);
+    expect(events, [
+      'loan 2',
+      'link Camera bulk',
+      'link Tripod bulk',
+      'loan 1',
+    ]);
     expect(batches, 1);
   });
 }

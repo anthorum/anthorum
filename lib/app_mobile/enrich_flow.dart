@@ -454,6 +454,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
       context: ref == null
           ? const []
           : enrichFeatures(ref, memory.entityIdByTarget).toList(),
+      bulk: answeringInBulk,
     );
     await home.appendEnrichLedger(v, enrichFeedbackDir, device, [event]);
     final cache = _enrichMemoryCache;

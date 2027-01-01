@@ -199,7 +199,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('Retry'), findsNothing);
-    await tester.tap(find.text('Review'));
+    await tester.tap(find.text('Choose'));
     await tester.pump();
     expect(opened, ['notes/A.typ']);
   });

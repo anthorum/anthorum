@@ -123,6 +123,9 @@
     "lib/widgets/entity_relationships.dart": "relations",
     "lib/widgets/entity_timeline.dart": "entityTimeline",
     "lib/widgets/github_project_board.dart": "boardGitHub",
+    "lib/widgets/heal_cards.dart": {
+      "Never ask this here": "moreIncoming"
+    },
     "lib/widgets/incoming/did_by_itself.dart": "moreIncoming",
     "lib/widgets/incoming/processing_list.dart": "moreIncoming",
     "lib/widgets/link_part_sheet.dart": "editor",

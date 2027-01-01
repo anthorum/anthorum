@@ -85,7 +85,7 @@ void main() {
     }
 
     await go(2);
-    await selectLibraryTab(tester, 'Audio');
+    await selectLibraryTab(tester, 'Recordings');
     expect(find.text('No recordings yet'), findsOneWidget);
     expect(
       find.text('Recordings you make or import show here.'),
@@ -97,7 +97,7 @@ void main() {
     expect(find.text('Import file'), findsNothing);
     await go(0);
     await go(2);
-    expect(find.widgetWithText(TextButton, 'Audio'), findsOneWidget);
+    expect(find.widgetWithText(TextButton, 'Recordings'), findsOneWidget);
     // Pages, Tasks and Calendar are on the screen; what the vault has none of
     // waits under More, and the chosen kind stays in the row.
     for (final research in [true, false]) {
@@ -106,7 +106,7 @@ void main() {
         home.workspace.notifyListeners();
         await tester.pumpAndSettle();
       }
-      for (final label in ['Pages', 'Tasks', 'Calendar', 'Audio']) {
+      for (final label in ['Pages', 'Tasks', 'Calendar', 'Recordings']) {
         expect(
           find.byKey(ValueKey('library-kind-$label')),
           findsOneWidget,
@@ -703,7 +703,7 @@ void main() {
     home.primaryDestination = 2;
     home.workspace.notifyListeners();
     await tester.pumpAndSettle();
-    await selectLibraryTab(tester, 'Audio');
+    await selectLibraryTab(tester, 'Recordings');
     await tester.tap(find.widgetWithText(FloatingActionButton, 'Record'));
     await tester.pumpAndSettle();
     // Deliver the completed take at the recorder/UI boundary without a mic.
@@ -743,7 +743,7 @@ void main() {
     home.primaryDestination = 2;
     home.workspace.notifyListeners();
     await tester.pumpAndSettle();
-    await selectLibraryTab(tester, 'Audio');
+    await selectLibraryTab(tester, 'Recordings');
     await tester.tap(find.widgetWithText(FloatingActionButton, 'Record'));
     await tester.pumpAndSettle();
     storage.failWrites = true;
@@ -786,7 +786,7 @@ void main() {
     home.primaryDestination = 2;
     home.workspace.notifyListeners();
     await tester.pumpAndSettle();
-    await selectLibraryTab(tester, 'Audio');
+    await selectLibraryTab(tester, 'Recordings');
     await tester.tap(find.widgetWithText(FloatingActionButton, 'Record'));
     await tester.pumpAndSettle();
     storage.failWrites = true;

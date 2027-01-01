@@ -197,7 +197,9 @@ class _RepairsPageState extends State<RepairsPage> {
                       ? Icons.pause_circle_outline
                       : Icons.check_circle_outline,
                   title: healDetectorLabel(name),
-                  subtitle: check.stopped
+                  subtitle: check.never
+                      ? 'You chose never to be asked'
+                      : check.stopped
                       ? 'Stopped after $healDeclineLimit rejections in a row'
                       : _counts(check),
                   trailing: check.stopped

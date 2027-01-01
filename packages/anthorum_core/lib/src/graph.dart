@@ -728,10 +728,13 @@ NoteGraph buildTimelineGraph(
     usedNotes[note.path] = note;
     edges.addAll(noteEdges);
   }
-  final dayCounts = <String, int>{};
-  for (final edge in edges) {
-    final day = edge.from.substring(4);
-    dayCounts[day] = (dayCounts[day] ?? 0) + 1;
+  // A page is listed once, under its newest day: that is what a day counts.
+  final newestDay = timelineNewestDays(edges);
+  final dayCounts = <String, int>{
+    for (final edge in edges) edge.from.substring(4): 0,
+  };
+  for (final day in newestDay.values) {
+    dayCounts.update(day.substring(4), (count) => count + 1);
   }
   final nodes = <GraphNode>[
     for (final day in dayCounts.keys.toList()..sort())
@@ -758,6 +761,19 @@ NoteGraph buildTimelineGraph(
     return byTo != 0 ? byTo : a.kind.index.compareTo(b.kind.index);
   });
   return NoteGraph(nodes: nodes, edges: edges);
+}
+
+/// The newest `day:` node each page of a timeline is joined to.
+Map<String, String> timelineNewestDays(Iterable<GraphEdge> edges) {
+  final newest = <String, String>{};
+  for (final e in edges) {
+    if (!e.from.startsWith('day:')) continue;
+    final current = newest[e.to];
+    if (current == null || e.from.compareTo(current) > 0) {
+      newest[e.to] = e.from;
+    }
+  }
+  return newest;
 }
 
 NoteGraph buildLocalNoteGraph(
