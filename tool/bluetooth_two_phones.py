@@ -99,6 +99,15 @@ def until(what, seconds, ready, *phones):
     raise AssertionError(f"{what}: not after {seconds} s\n" + "\n".join(json.dumps(phone.state()) for phone in phones))
 
 
+def direct_way(open_):
+    """Closed, as on a Wi-Fi that keeps its devices apart: no UDP leaves this
+    computer but DNS, so only a relay (TCP) joins the two."""
+    for port in ("--dport", "--sport"):
+        rule = ["OUTPUT", "-p", "udp", port, "53", "-j", "ACCEPT"]
+        subprocess.run(["sudo", "iptables", "-D" if open_ else "-A", *rule], check=True)
+    subprocess.run(["sudo", "iptables", "-D" if open_ else "-A", "OUTPUT", "-p", "udp", "-j", "DROP"], check=True)
+
+
 def both_have(path, text):
     return lambda a, b: a["notes"].get(path) == text and b["notes"].get(path) == text
 
@@ -108,14 +117,18 @@ def trial(apk, one, two):
     for phone in both:
         phone.install(apk)
     until("both tunnels run", 120, lambda a, b: a["self"] and b["self"], *both)
+    print("no direct way between the two", flush=True)
+    direct_way(False)
     two.order("pair", one.order("code"), seconds=120)
     one.order("write", "notes/trial-net.typ", "Written with a network")
     until("paired, and synced over the network", 120, both_have("notes/trial-net.typ", "Written with a network"), *both)
 
     # A code carries addresses; after a restart the two must find each other
-    # without one. Two emulators can't reach each other directly.
+    # without one: twice over the relay, then twice with a direct way.
     print("both apps close and open again", flush=True)
-    for round in range(3):
+    for round in range(4):
+        if round == 2:
+            direct_way(True)
         for phone in both:
             phone.shell(f"am force-stop {APP}")
             phone.inside("rm -f state", check=False)
@@ -123,6 +136,8 @@ def trial(apk, one, two):
             phone.open()
         states = until("they found each other again", 120, lambda a, b: a["metAfter"] and b["metAfter"], *both)
         print("ms to connect", [state["metAfter"] for state in states], [state["route"] for state in states], flush=True)
+        if round < 2:
+            assert {state["route"] for state in states} == {"relay"}, "the direct way was open"
         text = f"After restart {round}"
         two.order("write", "notes/trial-again.typ", text)
         until("synced after the restart", 120, both_have("notes/trial-again.typ", text), *both)

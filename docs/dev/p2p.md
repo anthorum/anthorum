@@ -85,7 +85,7 @@ Not there yet: with the app closed, passing changes on through a third person's 
 
 ## Testing
 
-`BluetoothLinkTest.kt` plays two phones without a radio; `a_bluetooth_link_carries_the_tunnel_with_no_network` in the Rust tests gives each device a network of its own with nothing in it. Two emulators on one computer hear each other over Bluetooth, both kinds: `.github/workflows/bluetooth.yml` pairs two of them, turns every network off and checks text, a phone that goes away, one page changed on both and a large file (`tool/bluetooth_two_phones.py`).
+`BluetoothLinkTest.kt` plays two phones without a radio; `a_bluetooth_link_carries_the_tunnel_with_no_network` in the Rust tests gives each device a network of its own with nothing in it. Two emulators on one computer hear each other over Bluetooth, both kinds: `.github/workflows/bluetooth.yml` pairs two of them with only a relay between them, closes and opens both apps, changes their network, turns every network off and checks text, a phone that goes away, one page changed on both and a large file (`tool/bluetooth_two_phones.py`).
 
 
 `test/p2p/` and `test/p2p_*` run without a network. The Rust side is tested with `cargo test` in `packages/typst_flutter/rust`.
