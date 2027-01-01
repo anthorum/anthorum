@@ -10,6 +10,7 @@ import 'package:pasteboard/pasteboard.dart';
 
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/loading.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import 'whiteboard_colors.dart';
 import 'whiteboard_selection.dart';
@@ -30,6 +31,9 @@ typedef StoredPicture = ({String ref, String name, Size? size});
 
 /// The longer side of a new picture card.
 const _side = 240.0;
+
+/// The height kept for the picture above the sliders of a crop.
+const _previewHeight = 200.0;
 
 /// The least part of a picture a crop keeps, across and down.
 const _least = 0.1;
@@ -660,10 +664,16 @@ List<BoardSelectionAction> boardPictureActions(
         ),
         entry('flip', 'Flip', () => host.change(flipPictures(board, ids))),
         entry('crop', 'Crop', () async {
+          final Object source = host;
+          final bytes = source is BoardPictureBytes
+              ? source.imageContent(pictures.first.ref!)
+              : Future<Uint8List?>.value();
           final crop = await showAppSheet<Rect>(
             context,
             popover: false,
-            builder: (_) => PictureCropSheet(shown: shownCrop(pictures.first)),
+            isScrollControlled: true,
+            builder: (_) =>
+                PictureCropSheet(picture: pictures.first, bytes: bytes),
           );
           // The newest board: it may have changed behind the sheet.
           if (crop != null) {
@@ -680,20 +690,76 @@ List<BoardSelectionAction> boardPictureActions(
 }
 
 // Frame: w64_whiteboard_crop
-/// Chooses the part of a picture to show: how much across and how much down.
-/// Closes with that part, as fractions of the picture.
+/// Chooses the part of a picture to show: how much across and how much down,
+/// with the whole picture above and a frame around that part. Closes with the
+/// part, as fractions of the picture.
 class PictureCropSheet extends StatefulWidget {
-  const PictureCropSheet({super.key, required this.shown});
+  const PictureCropSheet({
+    super.key,
+    required this.picture,
+    required this.bytes,
+  });
 
-  final Rect shown;
+  final BoardCard picture;
+
+  /// The file of [picture]; null when it cannot be read.
+  final Future<Uint8List?> bytes;
 
   @override
   State<PictureCropSheet> createState() => _PictureCropSheetState();
 }
 
 class _PictureCropSheetState extends State<PictureCropSheet> {
-  late var across = RangeValues(widget.shown.left, widget.shown.right);
-  late var down = RangeValues(widget.shown.top, widget.shown.bottom);
+  late final Rect _shown = shownCrop(widget.picture);
+  late var across = RangeValues(_shown.left, _shown.right);
+  late var down = RangeValues(_shown.top, _shown.bottom);
+
+  Rect get _part =>
+      Rect.fromLTRB(across.start, down.start, across.end, down.end);
+
+  Widget _preview(BuildContext context) => SizedBox(
+    height: _previewHeight,
+    child: Center(
+      child: FutureBuilder<Uint8List?>(
+        future: widget.bytes,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const LoadingIndicator();
+          }
+          final bytes = snapshot.data;
+          if (bytes == null) return const Text('Could not read the picture');
+          final image = Image.memory(
+            bytes,
+            cacheHeight:
+                (_previewHeight * MediaQuery.devicePixelRatioOf(context))
+                    .round(),
+            fit: BoxFit.fill,
+            errorBuilder: (_, _, _) => const Text('Could not read the picture'),
+          );
+          final size = pictureSize(bytes);
+          return Semantics(
+            image: true,
+            label: 'The picture, with a frame around the part that shows',
+            child: CustomPaint(
+              key: const Key('crop-picture'),
+              foregroundPainter: PictureCropPainter(
+                _part,
+                Theme.of(context).colorScheme.primary,
+              ),
+              // Without the crop: the whole picture, grey or flipped as the
+              // card shows it.
+              child: pictureLook(
+                _edited(widget.picture, {'crop': null}),
+                size == null
+                    ? image
+                    : AspectRatio(aspectRatio: size.aspectRatio, child: image),
+              ),
+            ),
+          );
+        },
+      ),
+    ),
+  );
 
   static String _percent(double v) => '${(v * 100).round()}%';
 
@@ -731,6 +797,8 @@ class _PictureCropSheetState extends State<PictureCropSheet> {
       child: const Text('Whole picture'),
     ),
     children: [
+      _preview(context),
+      const SizedBox(height: kSpace16),
       ...side('across', 'Across', across, (v) => across = v),
       const SizedBox(height: kSpace8),
       ...side('down', 'Down', down, (v) => down = v),
@@ -739,13 +807,47 @@ class _PictureCropSheetState extends State<PictureCropSheet> {
         alignment: Alignment.centerRight,
         child: FilledButton(
           key: const Key('crop-done'),
-          onPressed: () => Navigator.pop(
-            context,
-            Rect.fromLTRB(across.start, down.start, across.end, down.end),
-          ),
+          onPressed: () => Navigator.pop(context, _part),
           child: const Text('Crop'),
         ),
       ),
     ],
   );
+}
+
+/// Darkens what a crop leaves out and draws a frame around [part], the part
+/// that shows (fractions of the picture).
+class PictureCropPainter extends CustomPainter {
+  const PictureCropPainter(this.part, this.line);
+
+  final Rect part;
+  final Color line;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final frame = Rect.fromLTRB(
+      part.left * size.width,
+      part.top * size.height,
+      part.right * size.width,
+      part.bottom * size.height,
+    );
+    canvas.drawPath(
+      Path()
+        ..fillType = PathFillType.evenOdd
+        ..addRect(Offset.zero & size)
+        ..addRect(frame),
+      Paint()..color = Colors.black.withValues(alpha: 0.54),
+    );
+    canvas.drawRect(
+      frame,
+      Paint()
+        ..color = line
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(PictureCropPainter old) =>
+      old.part != part || old.line != line;
 }

@@ -219,11 +219,6 @@
     "why": "The box with a cross is the checkbox character ☐, missing from the test font",
     "date": "2026-12-31"
   },
-  "D4-WHO|PictureCropSheet|The picture file stays whole.": {
-    "verdict": "real",
-    "why": "the picture is not shown above the sliders; a change of its look, in the plan as PT.10",
-    "date": "2026-12-31"
-  },
   "D4-WHO|SyncDevicePage|Not on Kitchen tablet Reading": {
     "verdict": "kept",
     "why": "Deliberate summary row: its title states the status, and the line below lists all missing vaults",

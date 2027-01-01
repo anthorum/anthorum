@@ -26,3 +26,5 @@ task_edit_sheet_dark.json	stale
 task_edit_sheet_light.json	stale
 w64_family_tree_focus_dark.json	stale
 w64_family_tree_focus_light.json	stale
+w64_whiteboard_crop_dark.json	stale
+w64_whiteboard_crop_light.json	stale

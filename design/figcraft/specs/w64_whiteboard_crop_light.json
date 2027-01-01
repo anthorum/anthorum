@@ -110,6 +110,25 @@
       "gap": "s8",
       "c": [
        {
+        "t": "row",
+        "name": "Picture with the crop frame",
+        "w": "fill",
+        "h": 200,
+        "main": "center",
+        "cross": "center",
+        "c": [
+         {
+          "t": "box",
+          "name": "The whole picture",
+          "w": 328,
+          "h": 164,
+          "bg": "secondaryContainer",
+          "border": "primary",
+          "borderW": 2
+         }
+        ]
+       },
+       {
         "t": "text",
         "v": "Across",
         "style": "titleSmall",
