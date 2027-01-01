@@ -279,11 +279,6 @@
     "why": "an internal id as subtitle",
     "date": "2026-12-24"
   },
-  "D4-WHY|_DisplayBody|Done": {
-    "verdict": "real",
-    "why": "the editor's Done stands beside a status that is called Done too; in the plan as PT.10",
-    "date": "2026-12-31"
-  },
   "M-CLOSE|AiSetupShareSheet|sheet": {
     "verdict": "false",
     "why": "by design: Material 3 has no close button on a normal bottom sheet; a tap on the handle, a tap outside, a swipe or Back closes it",

@@ -636,20 +636,15 @@ class _FilterEditorState extends State<_FilterEditor> {
               ),
             ],
           ),
-          Row(
-            spacing: kSpace8,
-            children: [
-              Expanded(child: _valueField()),
-              TextButton(
-                key: const Key('filter-done'),
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(0, kMinTapTarget),
-                  visualDensity: VisualDensity.standard,
-                ),
-                onPressed: widget.onDone,
-                child: const Text('Done'),
-              ),
-            ],
+          _valueField(),
+          FilledButton.tonal(
+            key: const Key('filter-done'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, kMinTapTarget),
+              visualDensity: VisualDensity.standard,
+            ),
+            onPressed: widget.onDone,
+            child: const Text('Use this filter'),
           ),
         ],
       ),

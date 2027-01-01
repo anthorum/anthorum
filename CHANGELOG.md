@@ -45,6 +45,7 @@ their history is in the commit log and the GitHub release notes.
 - When two pages can't be joined, Anthorum names the line in the way.
 - A sync in the background that fails leaves a line in the log (Android). Where you agreed to error reports, it is reported at the next start.
 - About says since when this version is on the device.
+- The filter of a board or a table closes with **Use this filter**, a button of its own below the values. Before, "Done" stood beside the status that is also called Done.
 - A second detail, task field or link you set while a slow folder still saves the first is on the page at once, and is still there when the phone ends Anthorum before the folder answered.
 - The details of a page that takes no changes, such as the short page of a project that has its own vault or a page its owner shared with you, can no longer be typed in. Before, what you typed there was dropped without a word.
 - In a shared vault, when a person who may only read leaves or adds a device, an editor's device now hears it also when that person's device already knows other news, such as a new person, that the editor's does not. Before, the whole list was refused. Such a device can also no longer change the names of other people, of their devices or of the vault.

@@ -354,41 +354,33 @@
        },
        {
         "t": "row",
-        "name": "Values",
+        "name": "Value chips",
         "gap": "s8",
         "cross": "center",
         "w": "fill",
+        "clip": true,
         "c": [
          {
-          "t": "row",
-          "name": "Value chips",
-          "gap": "s8",
-          "cross": "center",
-          "w": "fill",
-          "clip": true,
-          "c": [
-           {
-            "t": "chip",
-            "v": "Backlog",
-            "sel": true
-           },
-           {
-            "t": "chip",
-            "v": "Todo",
-            "sel": true
-           },
-           {
-            "t": "chip",
-            "v": "In progress"
-           }
-          ]
+          "t": "chip",
+          "v": "Backlog",
+          "sel": true
          },
          {
-          "t": "button",
-          "kind": "text",
-          "v": "Done"
+          "t": "chip",
+          "v": "Todo",
+          "sel": true
+         },
+         {
+          "t": "chip",
+          "v": "In progress"
          }
         ]
+       },
+       {
+        "t": "button",
+        "kind": "tonal",
+        "v": "Use this filter",
+        "w": "fill"
        },
        {
         "t": "button",
