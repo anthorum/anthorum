@@ -186,6 +186,8 @@ A search result opens the page scrolled to the first match, which is highlighted
 Open a CSV attachment, or tap a table in a page, to see it full screen.
 Choose Cards, Table or Board in Display.
 Search, filter chips and sort work on the whole table, except when a cell spans several rows: the table then keeps the file order.
+For your own filter open Display, choose a field and a value, and tap **Use this filter**; a date is chosen in the calendar. Chips show the most common values, and a value you ticked stays there also when it becomes rare.
+**Edit as code** opens a cell as the text that stands in the file, and saves it exactly as you type it.
 Tap the first cell of a row to open the record; tap another cell to change it in place: text, dropdowns, tags, dates and checkboxes. What you typed stays on screen when it could not be saved, until you save it or choose **Discard**. In Cards view, long-press a card to copy the row.
 In a CSV table, **New** adds a row, **Delete row** is in the opened row, and a long press on a column's name (or ⋮ > Columns…) adds, renames or deletes columns.
 Undo reverts the last change. A lock marks what the app fills in or what is read-only.
