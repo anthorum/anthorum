@@ -647,12 +647,13 @@ class _VaultWorker {
         severity: PkmsSeverity.error,
         subject: '_system',
         message:
-            'Native Typst did not start, so note metadata came from source '
-            'parsing instead of a Typst query.',
+            'A part of Anthorum did not start, so some details of your pages '
+            'may be missing.',
         fix:
-            'Usually a missing or mismatched native library — rebuild it '
-            '(make setup-native) and reinstall.',
-        detail: error,
+            'Close Anthorum and open it again. If this stays, install the '
+            'newest version.',
+        // For a developer: a missing or mismatched native library.
+        detail: 'Typst did not start (make setup-native): $error',
       ),
     ];
   }

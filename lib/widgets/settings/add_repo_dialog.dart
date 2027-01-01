@@ -60,7 +60,8 @@ Future<RepoSource?> askGitHubRepo(
                 onChanged: (text) => repo = text,
                 decoration: InputDecoration(
                   border: kFieldBorder,
-                  labelText: 'GitHub address, for example name/project',
+                  labelText: 'GitHub address',
+                  helperText: 'For example name/project',
                   errorText: error,
                   errorMaxLines: 3,
                 ),

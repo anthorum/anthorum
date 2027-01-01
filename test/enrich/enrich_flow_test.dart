@@ -331,6 +331,7 @@ void main() {
             'id': 'audio:phone',
             'text': 'Send the meeting notes to the whole team',
             'kind': 'task',
+            'date': '2020-10-05',
           },
         ],
       }),
@@ -341,6 +342,8 @@ void main() {
     final proposal = find.text('Send the meeting notes to the whole team');
     await revealInIncoming(tester, proposal);
     expect(tester.getSize(proposal).width, greaterThanOrEqualTo(250));
+    // The recording by its title and a date in words, not a path.
+    expect(find.text('Recording · 5 Oct 2020'), findsOneWidget);
     final reject = find.byTooltip('Reject audio proposal');
     await revealInIncoming(tester, reject);
     await tester.tap(reject);

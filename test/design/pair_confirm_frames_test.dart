@@ -76,7 +76,7 @@ void main() {
     final result = await open(tester, Brightness.light, myNotes: 0);
     expect(find.byKey(const ValueKey('pair-mix-warning')), findsNothing);
     expect(find.textContaining('is empty'), findsOneWidget);
-    await tester.tap(find.text('Join Thesis'));
+    await tester.tap(find.text('Join Family tree'));
     await tester.pumpAndSettle();
     expect(await result, isTrue);
   });

@@ -490,7 +490,7 @@ Map<String, Object?> summarize({
   for (final finding in found.values) {
     final verdict = (book.known[finding['id']] as Map?)?['verdict'];
     finding['verdict'] = verdict;
-    finding['new'] = verdict != 'false' && !earlier.containsKey(finding['id']);
+    finding['new'] = _isListed(finding) && !earlier.containsKey(finding['id']);
   }
   final all = found.values.toList()
     ..sort((a, b) {
@@ -536,7 +536,7 @@ Map<String, Object?> summarize({
   final gone = [
     for (final f in earlier.values)
       if (!found.containsKey(f['id']) &&
-          f['verdict'] != 'false' &&
+          _isListed(f) &&
           (f['source'] == 'measured'
               ? (f['classes'] as List? ?? [f['page']]).every(shotPages.contains)
               : asking.contains(f['check']) &&
@@ -609,7 +609,9 @@ Map<String, Object?> summarize({
   };
 }
 
-bool _isListed(Map<String, Object?> finding) => finding['verdict'] != 'false';
+/// Not a false finding, and not one that is so by design (`kept`).
+bool _isListed(Map<String, Object?> finding) =>
+    !const {'false', 'kept'}.contains(finding['verdict']);
 
 /// The numbers of roles.json as rows of a table.
 Map<String, String> numberRows(Map<String, Object?> report) {

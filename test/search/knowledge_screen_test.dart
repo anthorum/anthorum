@@ -695,6 +695,46 @@ void main() {
     expect(defaultKindForTarget('quick capture'), 'note');
   });
 
+  testWidgets('a problem names its page by title, not by path', (tester) async {
+    PkmsProblem problem(int n) => PkmsProblem(
+      code: 'broken-link',
+      severity: PkmsSeverity.warning,
+      subject: 'notes/$n.typ',
+      message: 'A link leads nowhere.',
+    );
+    for (final count in [1, 6]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: KnowledgeScreen(
+              key: ValueKey(count),
+              index: VaultIndex(
+                notesByPath: {
+                  for (var n = 0; n < 6; n++)
+                    'notes/$n.typ': NoteRef(
+                      id: '$n',
+                      path: 'notes/$n.typ',
+                      title: 'Garden $n',
+                      outgoingLinks: const [],
+                    ),
+                },
+                backlinksByTarget: const {},
+              ),
+              initialView: KnowledgeView.problems,
+              search: (_, _, _) async => const [],
+              resolveMissing: (_) => null,
+              problems: [for (var n = 0; n < count; n++) problem(n)],
+              onOpenNote: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Garden 0'), findsOneWidget);
+      expect(find.textContaining('.typ'), findsNothing);
+    }
+  });
+
   testWidgets('a page read as plain text offers Try again', (tester) async {
     const problem = PkmsProblem(
       code: 'metadata-query-skipped',

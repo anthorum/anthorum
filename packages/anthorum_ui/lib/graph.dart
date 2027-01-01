@@ -1184,7 +1184,8 @@ class GraphPainter extends CustomPainter {
               ),
               properties: SemanticsProperties(
                 label: node.problemCount > 0
-                    ? '${node.title} (${node.problemCount} problems)'
+                    ? '${node.title} (${node.problemCount} '
+                          '${node.problemCount == 1 ? 'problem' : 'problems'})'
                     : node.title,
                 textDirection: TextDirection.ltr,
                 button: true,

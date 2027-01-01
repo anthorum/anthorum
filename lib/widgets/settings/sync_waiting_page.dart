@@ -2,6 +2,7 @@ import 'package:anthorum_core/safe_file_name.dart' show windowsNameProblem;
 import 'package:anthorum_core/table.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../nextcloud_sync/conflict_choice.dart' show conflictPageName;
 import 'package:anthorum_ui/table/content_list.dart';
 import 'package:anthorum_ui/ds/app_tile.dart';
 
@@ -76,7 +77,7 @@ class SyncWaitingPage extends StatelessWidget {
       onOpen: (_) {},
       cardOf: (context, file) => AppTile(
         icon: Icons.schedule,
-        title: file.path,
+        title: conflictPageName(file.path),
         subtitle: 'Waiting for ${_device(file)} · ${_vault(file)}',
       ),
       emptyTitle: 'Nothing waiting',

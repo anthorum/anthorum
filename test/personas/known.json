@@ -1,4 +1,79 @@
 {
+  "B1-FIRST|HomeScreen|New": {
+    "verdict": "kept",
+    "why": "'New' is the idea's status chip, shown beside 'Idea' by design, with a change-status tooltip. This is a reading page",
+    "date": "2026-12-31"
+  },
+  "B1-QUIT|GitHubSignIn|Sign in with GitHub": {
+    "verdict": "false",
+    "why": "In the app this is one row inside Settings, Extensions; the test shows it alone on a blank page",
+    "date": "2026-12-31"
+  },
+  "B1-QUIT|PdfReaderScreen|stairs.pdf": {
+    "verdict": "false",
+    "why": "Grey screen comes from the missing PDF engine in tests; load failures have a plain error state",
+    "date": "2026-12-31"
+  },
+  "B1-QUIT|Whiteboard|Could not print the whiteboard. Invalid argument(s): Failed to load dynamic library 'typst_flutter.framework/typst_flutter': dlopen(typst_flutter.framework/typst_flutter, x): tried: 'typst_flutter.framework/typst_flutter' (no such file), '/System/Volumes/Preboot/Cryptexes/OStypst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/./typst_flutter.framework/typst_flutter' (no such file), '/usr/local/lib/./typst_flutter.framework/typst_flutter' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/usr/local/lib/./typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/../../../typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/Frameworks/typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/./typst_flutter.framework/typst_flutter' (no such file), '/usr/local/lib/./typst_flutter.framework/typst_flutter' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/usr/local/lib/./typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/../../../typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/Frameworks/typst_flutter.framework/typst_flutter' (no such file), '/usr/lib/typst_flutter.framework/typst_flutter' (no such file, not in dyld cache), 'typst_flutter.framework/typst_flutter' (no such file)": {
+    "verdict": "kept",
+    "why": "Designed: plain message first; raw error only after tapping Details (docs/design-system.md, When something can fail)",
+    "date": "2026-12-31"
+  },
+  "B1-QUIT|Whiteboard|Rosa Moreau Parent of Lena Moreau": {
+    "verdict": "false",
+    "why": "The error message lasts ten seconds and does not persist; it overlaps only because of rapid test presses",
+    "date": "2026-12-31"
+  },
+  "B1-QUIT|_DisplayBody|Choose a GitHub repository first.": {
+    "verdict": "false",
+    "why": "Appears only after tapping Sync with GitHub, for 4 seconds; covering the panel is test timing",
+    "date": "2026-12-31"
+  },
+  "B1-QUIT|_RichCellDialog|Edit as Typst": {
+    "verdict": "kept",
+    "why": "Opens only for formatted cells, and deliberately edits their Typst source so the formatting is not lost",
+    "date": "2026-12-31"
+  },
+  "B1-QUIT||No AI server yet. Add one to choose where this runs.": {
+    "verdict": "kept",
+    "why": "This is the AI settings section for Articles, not the article list. It offers Open Servers as the next step",
+    "date": "2026-12-31"
+  },
+  "B1-START|DatabaseScreen|Pages of the kind “person” are listed here. Give a page this": {
+    "verdict": "false",
+    "why": "The app passes a New action, so People shows a New button and says \"Press New\". The test omitted it",
+    "date": "2026-12-31"
+  },
+  "B2-NOISE|BoardsTab|Tap New task.": {
+    "verdict": "false",
+    "why": "Short hint left over from another page by the test's fast button presses",
+    "date": "2026-12-31"
+  },
+  "B2-NOISE|DatabaseScreen|Tap New task.": {
+    "verdict": "false",
+    "why": "Four-second message without action, shown only after choosing 'Write a task'; it lingered because of test timing",
+    "date": "2026-12-31"
+  },
+  "B2-NOISE|EntityBoard|Tap New task.": {
+    "verdict": "false",
+    "why": "Shown only after choosing 'Write a task' in Help or Search, not as a recurring banner",
+    "date": "2026-12-31"
+  },
+  "B2-NOISE|KnowledgeScreen|Tap New task.": {
+    "verdict": "false",
+    "why": "Same short message carried onto the next page by the test's quick presses; it goes away by itself",
+    "date": "2026-12-31"
+  },
+  "B2-NOISE|TaskEditSheet|Tap New task.": {
+    "verdict": "false",
+    "why": "A 4-second message with no action, drawn above the sheet only because of test timing",
+    "date": "2026-12-31"
+  },
+  "B2-NOISE|_DisplayBody|Tap New task.": {
+    "verdict": "false",
+    "why": "Ordinary 4-second hint left over from Help; it covers the sheet only because of test timing",
+    "date": "2026-12-31"
+  },
   "D2-THUMB|PageCheckScreen|Save page": {
     "verdict": "real",
     "why": "finishes the task, only in the top bar",
@@ -9,10 +84,70 @@
     "why": "finishes the task, only in the top bar",
     "date": "2026-12-24"
   },
+  "D3-ERROR|AtlasBar|Notes on stairs ( problems)": {
+    "verdict": "real",
+    "why": "no words on the screen say what a red ring means; in the plan as PT.10",
+    "date": "2026-12-31"
+  },
   "D3-ERROR|HomeScreen|Alert": {
     "verdict": "real",
     "why": "no reason and no next step",
     "date": "2026-12-24"
+  },
+  "D3-ERROR|PairConfirmSheet|Journal already has pages and another name. To keep them apa": {
+    "verdict": "kept",
+    "why": "\"Vault\" is the app's standard term, and the warning spells out the steps for keeping them apart",
+    "date": "2026-12-31"
+  },
+  "D3-ERROR|SyncOverviewPage|thing needs you This device: Test phone ·  of  devices o": {
+    "verdict": "kept",
+    "why": "The card only counts; the row directly below names the thing and says to accept or decline",
+    "date": "2026-12-31"
+  },
+  "D3-ERROR|SyncStoragePage|Nothing to share yet: add a server first": {
+    "verdict": "false",
+    "why": "A four-second message with no action, left over from the earlier sharing action when the walk moved on",
+    "date": "2026-12-31"
+  },
+  "D3-ERROR|Whiteboard|Could not print the whiteboard. Invalid argument(s): Failed to load dynamic library 'typst_flutter.framework/typst_flutter': dlopen(typst_flutter.framework/typst_flutter, x): tried: 'typst_flutter.framework/typst_flutter' (no such file), '/System/Volumes/Preboot/Cryptexes/OStypst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/./typst_flutter.framework/typst_flutter' (no such file), '/usr/local/lib/./typst_flutter.framework/typst_flutter' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/usr/local/lib/./typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/../../../typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/Frameworks/typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/./typst_flutter.framework/typst_flutter' (no such file), '/usr/local/lib/./typst_flutter.framework/typst_flutter' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/usr/local/lib/./typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/../../../typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/Frameworks/typst_flutter.framework/typst_flutter' (no such file), '/usr/lib/typst_flutter.framework/typst_flutter' (no such file, not in dyld cache), 'typst_flutter.framework/typst_flutter' (no such file)": {
+    "verdict": "kept",
+    "why": "Designed error pattern: plain failure sentence, raw exception behind Details. The loader failure comes from the test setup",
+    "date": "2026-12-31"
+  },
+  "D4-COST|BoardPrintSheet|Readable pages A pages at a readable text size": {
+    "verdict": "false",
+    "why": "A normal four-second message left over from the test's previous press; it goes away by itself",
+    "date": "2026-12-31"
+  },
+  "D4-COST|BoardsTab|New whiteboard": {
+    "verdict": "kept",
+    "why": "Whiteboards are what can be created on this tab; the conflicting hint is only a test leftover",
+    "date": "2026-12-31"
+  },
+  "D4-COST|GiveVaultSheet|Paused Journal": {
+    "verdict": "false",
+    "why": "A normal four-second message with no action; it covers the sheet only because the walk moves quickly",
+    "date": "2026-12-31"
+  },
+  "D4-COST|ListActionsSheet|New or open another": {
+    "verdict": "false",
+    "why": "An ordinary 4-second message with no action; it covers the sheet row only briefly",
+    "date": "2026-12-31"
+  },
+  "D4-COST|ScreenshotStrip|Topics regrouped": {
+    "verdict": "false",
+    "why": "A normal four-second message with no action, still visible only because the walk taps every second",
+    "date": "2026-12-31"
+  },
+  "D4-COST|Whiteboard|This view can't be changed. Show the whole tree first.": {
+    "verdict": "false",
+    "why": "Leftover four-second message from an earlier test press; Close is reachable once it goes",
+    "date": "2026-12-31"
+  },
+  "D4-COST||PM": {
+    "verdict": "false",
+    "why": "OK without changes keeps 03:00; PM was pressed by the walk. The picker's 12-hour style is the test default",
+    "date": "2026-12-31"
   },
   "D4-SILLY|HomeScreen|All tasks →": {
     "verdict": "false",
@@ -24,55 +159,160 @@
     "why": "the date field lies over the calendar",
     "date": "2026-12-24"
   },
+  "D4-STATES|BoardsTab|Whiteboards and task boards show here.": {
+    "verdict": "false",
+    "why": "The test opens the tab alone. In the app, the Library provides the New whiteboard action",
+    "date": "2026-12-31"
+  },
   "D4-STATES|DatabaseScreen|Nothing matches here yet.": {
     "verdict": "false",
     "why": "the search field with its clear button is right above",
     "date": "2026-12-24"
+  },
+  "D4-STATES|EntityBoard|Tap New task.": {
+    "verdict": "false",
+    "why": "Short hint from Help, left over on this page; it goes by itself after 4 seconds",
+    "date": "2026-12-31"
   },
   "D4-STATES|PdfReaderScreen|stairs.pdf": {
     "verdict": "false",
     "why": "the test has no PDF engine; the page shows on a phone",
     "date": "2026-12-24"
   },
-  "D4-WHO|HomeScreen|Garden tour : · Glass House screenshots///shot-": {
-    "verdict": "real",
-    "why": "a file path",
-    "date": "2026-12-24"
+  "D4-STATES|ScreenshotStrip|Tap New task.": {
+    "verdict": "false",
+    "why": "Leftover 4-second hint from the Help row 'Write a task'; Library Tasks has a New task button",
+    "date": "2026-12-31"
   },
-  "D4-WHY|EntityRelationships|notes/ines-moreau.typ": {
+  "D4-STATES|SyncConflictDialog|difference": {
+    "verdict": "kept",
+    "why": "This is the manual edit step, reached after the pages that explain the two changes and show the difference",
+    "date": "2026-12-31"
+  },
+  "D4-STATES|Whiteboard|Could not print the whiteboard. Invalid argument(s): Failed to load dynamic library 'typst_flutter.framework/typst_flutter': dlopen(typst_flutter.framework/typst_flutter, x): tried: 'typst_flutter.framework/typst_flutter' (no such file), '/System/Volumes/Preboot/Cryptexes/OStypst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/./typst_flutter.framework/typst_flutter' (no such file), '/usr/local/lib/./typst_flutter.framework/typst_flutter' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/usr/local/lib/./typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/../../../typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/Frameworks/typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/./typst_flutter.framework/typst_flutter' (no such file), '/usr/local/lib/./typst_flutter.framework/typst_flutter' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/usr/local/lib/./typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/../../../typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/Frameworks/typst_flutter.framework/typst_flutter' (no such file), '/usr/lib/typst_flutter.framework/typst_flutter' (no such file, not in dyld cache), 'typst_flutter.framework/typst_flutter' (no such file)": {
+    "verdict": "kept",
+    "why": "The dialog is only the Details view, so Close is enough; printing can be chosen again from the menu",
+    "date": "2026-12-31"
+  },
+  "D4-STATES|Whiteboard|Tap New task.": {
+    "verdict": "false",
+    "why": "Short hint left over from another page; the whiteboard's own instruction is consistent",
+    "date": "2026-12-31"
+  },
+  "D4-WHO|AtlasBar|A note with a very long title that has to wrap or be cut off": {
+    "verdict": "kept",
+    "why": "Note labels are hidden on purpose to cut clutter; selecting a dot shows its title",
+    "date": "2026-12-31"
+  },
+  "D4-WHO|DocumentSheet|Due -- ·  days left · , words": {
+    "verdict": "false",
+    "why": "The 197 days is a fixed test value. The ISO due date is the documented expected text",
+    "date": "2026-12-31"
+  },
+  "D4-WHO|EnrichReview|Popup menu": {
+    "verdict": "false",
+    "why": "The empty boxes are the → and ✓ characters, missing from the test font",
+    "date": "2026-12-31"
+  },
+  "D4-WHO|EnrichReview|lines to review Met Ines in the garden Ines → Ines Oskar b": {
+    "verdict": "false",
+    "why": "The empty boxes are the arrow and check characters missing from the test font",
+    "date": "2026-12-31"
+  },
+  "D4-WHO|EntityRelationships|One detail per line, written name:: value. For alias, tags a": {
+    "verdict": "kept",
+    "why": "Details are edited as text lines by design, and the helper text explains the format where it is needed",
+    "date": "2026-12-31"
+  },
+  "D4-WHO|HomeScreen|Task status": {
+    "verdict": "false",
+    "why": "The box with a cross is the checkbox character ☐, missing from the test font",
+    "date": "2026-12-31"
+  },
+  "D4-WHO|PictureCropSheet|The picture file stays whole.": {
     "verdict": "real",
-    "why": "a file path",
-    "date": "2026-12-24"
+    "why": "the picture is not shown above the sliders; a change of its look, in the plan as PT.10",
+    "date": "2026-12-31"
+  },
+  "D4-WHO|SyncConflictDialog|From Nextcloud - : Call with Ines - : Lunch at noon": {
+    "verdict": "kept",
+    "why": "Designed difference view: the label names the side taken, struck text is left out, and a tap switches",
+    "date": "2026-12-31"
+  },
+  "D4-WHO|SyncDevicePage|Not on Kitchen tablet Reading": {
+    "verdict": "kept",
+    "why": "Deliberate summary row: its title states the status, and the line below lists all missing vaults",
+    "date": "2026-12-31"
+  },
+  "D4-WHO|Whiteboard|Could not print the whiteboard. Invalid argument(s): Failed to load dynamic library 'typst_flutter.framework/typst_flutter': dlopen(typst_flutter.framework/typst_flutter, x): tried: 'typst_flutter.framework/typst_flutter' (no such file), '/System/Volumes/Preboot/Cryptexes/OStypst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/./typst_flutter.framework/typst_flutter' (no such file), '/usr/local/lib/./typst_flutter.framework/typst_flutter' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/usr/local/lib/./typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/../../../typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/Frameworks/typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/./typst_flutter.framework/typst_flutter' (no such file), '/usr/local/lib/./typst_flutter.framework/typst_flutter' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/usr/local/lib/./typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/../../../typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/Frameworks/typst_flutter.framework/typst_flutter' (no such file), '/usr/lib/typst_flutter.framework/typst_flutter' (no such file, not in dyld cache), 'typst_flutter.framework/typst_flutter' (no such file)": {
+    "verdict": "kept",
+    "why": "The person sees a plain sentence; the raw data appears only if they ask for Details",
+    "date": "2026-12-31"
+  },
+  "D4-WHO||PM": {
+    "verdict": "false",
+    "why": "The picker starts from the saved hour 3, which is AM. The test walk had pressed PM",
+    "date": "2026-12-31"
+  },
+  "D4-WHY|GeneralPage|Start at login This device · opens in the tray": {
+    "verdict": "false",
+    "why": "The row appears only on desktop; phones get no LoginStart. The test ran on a Mac",
+    "date": "2026-12-31"
   },
   "D4-WHY|HomeScreen|Default": {
     "verdict": "real",
     "why": "two choices with the same dot",
     "date": "2026-12-24"
   },
+  "D4-WHY|ListActionsSheet|Tap New task.": {
+    "verdict": "false",
+    "why": "A 4-second hint left over from Help; it covers the sheet only because of test timing",
+    "date": "2026-12-31"
+  },
+  "D4-WHY|RepairsPage|Use this computer instead A computer does every check": {
+    "verdict": "false",
+    "why": "Test runs on a Mac. Android and iOS say 'this phone', with phone-specific explanation text",
+    "date": "2026-12-31"
+  },
   "D4-WHY|SyncDashboardScreen|Every button App storage Anthorum can read and save files here.": {
     "verdict": "false",
     "why": "Every button is the name of the vault in the test",
     "date": "2026-12-24"
   },
-  "D4-WHY|SyncDashboardScreen|Nextcloud not configured Local folder remains available offl": {
-    "verdict": "real",
-    "why": "three ways to the same setup on one page",
-    "date": "2026-12-24"
+  "D4-WHY|VaultPage|This vault": {
+    "verdict": "false",
+    "why": "The app always supplies actions such as Take off this list; only the test setup leaves the section empty",
+    "date": "2026-12-31"
   },
-  "D4-WHY|Whiteboard|": {
-    "verdict": "real",
-    "why": "bare numbers",
-    "date": "2026-12-24"
+  "D4-WHY|Whiteboard|Add a frame": {
+    "verdict": "kept",
+    "why": "Designed: editing entries stay tappable in a drawn view and then explain how to make changes",
+    "date": "2026-12-31"
   },
   "D4-WHY|Whiteboard|Winter garden concert shot-shot-a-": {
     "verdict": "real",
     "why": "an internal id as subtitle",
     "date": "2026-12-24"
   },
+  "D4-WHY|_DisplayBody|Done": {
+    "verdict": "real",
+    "why": "the editor's Done stands beside a status that is called Done too; in the plan as PT.10",
+    "date": "2026-12-31"
+  },
   "M-CLOSE|AiSetupShareSheet|sheet": {
     "verdict": "false",
     "why": "by design: Material 3 has no close button on a normal bottom sheet; a tap on the handle, a tap outside, a swipe or Back closes it",
     "date": "2026-12-24"
+  },
+  "M-CLOSE|BoardPaletteSheet|sheet": {
+    "verdict": "false",
+    "why": "Has the drag handle; tap, swipe, outside tap or Back closes it, and desktop adds Close",
+    "date": "2026-12-31"
+  },
+  "M-CLOSE|BoardsTab|dialog": {
+    "verdict": "false",
+    "why": "The dialog has a cancel button, labelled 'Keep it'",
+    "date": "2026-12-31"
   },
   "M-CLOSE|FamilyFilterSheet|sheet": {
     "verdict": "false",
@@ -83,6 +323,26 @@
     "verdict": "false",
     "why": "by design: Material 3 has no close button on a normal bottom sheet; a tap on the handle, a tap outside, a swipe or Back closes it",
     "date": "2026-12-24"
+  },
+  "M-CLOSE|PictureCropSheet|sheet": {
+    "verdict": "false",
+    "why": "Has the drag handle; tap, swipe, outside tap or Back closes it, and desktop adds Close",
+    "date": "2026-12-31"
+  },
+  "M-CLOSE|ReviewSheet|sheet": {
+    "verdict": "false",
+    "why": "Has the drag handle; tap, swipe, outside tap or Back closes it, and desktop adds Close",
+    "date": "2026-12-31"
+  },
+  "M-CLOSE|ScreenshotStrip|dialog": {
+    "verdict": "false",
+    "why": "The dialog has a cancel button, labelled 'Keep it'",
+    "date": "2026-12-31"
+  },
+  "M-CLOSE|TaskEditSheet|sheet": {
+    "verdict": "real",
+    "why": "on a phone it has no handle and no close button; a change of its look, in the plan as PT.10",
+    "date": "2026-12-31"
   },
   "M-CLOSE|_DiagramSheet|sheet": {
     "verdict": "false",
@@ -184,9 +444,64 @@
     "why": "the AI service is one the person set up; the page says that text is sent there",
     "date": "2026-12-24"
   },
+  "PR-AI|ExtensionsPage|Extension On Fill info, suggestions, transcription, OCR by t": {
+    "verdict": "kept",
+    "why": "This is an on/off switch; the text says the AI is one the person connects. Models and servers are chosen elsewhere",
+    "date": "2026-12-31"
+  },
+  "PR-AI|IncomingScreen|Run suggestions now": {
+    "verdict": "kept",
+    "why": "The button only saves a request file in the vault for a worker; no model runs from this screen",
+    "date": "2026-12-31"
+  },
+  "PR-AI|ScreenshotStrip|Run suggestions now": {
+    "verdict": "kept",
+    "why": "Suggestions use the AI the person set up in settings; this button only asks for an update",
+    "date": "2026-12-31"
+  },
+  "PR-SECRET|Whiteboard|Could not print the whiteboard. Invalid argument(s): Failed to load dynamic library 'typst_flutter.framework/typst_flutter': dlopen(typst_flutter.framework/typst_flutter, x): tried: 'typst_flutter.framework/typst_flutter' (no such file), '/System/Volumes/Preboot/Cryptexes/OStypst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/./typst_flutter.framework/typst_flutter' (no such file), '/usr/local/lib/./typst_flutter.framework/typst_flutter' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/usr/local/lib/./typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/../../../typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/Frameworks/typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/./typst_flutter.framework/typst_flutter' (no such file), '/usr/local/lib/./typst_flutter.framework/typst_flutter' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/usr/local/lib/./typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/../../../typst_flutter.framework/typst_flutter' (no such file), '/Users/berloga/development/flutter/bin/cache/artifacts/engine/darwin-x/Frameworks/typst_flutter.framework/typst_flutter' (no such file), '/usr/lib/typst_flutter.framework/typst_flutter' (no such file, not in dyld cache), 'typst_flutter.framework/typst_flutter' (no such file)": {
+    "verdict": "kept",
+    "why": "Raw text is opt-in, on the person's own device, for copying into reports. These paths come from the test machine",
+    "date": "2026-12-31"
+  },
+  "PR-SHARE|ShareInviteDialog|Send it to one person, for example in the chat where you sen": {
+    "verdict": "kept",
+    "why": "This dialog only hands over the code. Stopping is offered in the share's settings as Remove share",
+    "date": "2026-12-31"
+  },
+  "Q1-EMPTY|BoardsTab|Whiteboards and task boards show here.": {
+    "verdict": "false",
+    "why": "The missing add button comes from the test wrapper; the Library supplies New whiteboard for boards",
+    "date": "2026-12-31"
+  },
+  "Q1-EMPTY|DatabaseScreen|Pages of the kind “person” are listed here. Give a page this": {
+    "verdict": "false",
+    "why": "On a phone the released People table has a New button; this picture was built without the New action",
+    "date": "2026-12-31"
+  },
+  "Q1-EMPTY|PdfReaderScreen|stairs.pdf": {
+    "verdict": "false",
+    "why": "The test has no PDF engine. A real load shows pages, and a failed one shows an error message",
+    "date": "2026-12-31"
+  },
   "Q1-LONG|EntityRelationships|Contains ·": {
     "verdict": "real",
     "why": "the chip is cut by the button beside it",
     "date": "2026-12-24"
+  },
+  "Q1-LONG|ListActionsSheet|Tap New task.": {
+    "verdict": "false",
+    "why": "A 4-second message with no action; covering the last row is only test timing",
+    "date": "2026-12-31"
+  },
+  "Q1-LONG|Whiteboard|Generations down:": {
+    "verdict": "real",
+    "why": "the second stepper is out of view on a narrow phone and nothing shows that the row moves; in the plan as PT.10",
+    "date": "2026-12-31"
+  },
+  "Q2-CONFLICT|SyncConflictDialog|Text to keep": {
+    "verdict": "kept",
+    "why": "Known decision: \"Text to keep\" is the step after \"Edit the text myself\"; both versions are shown before it",
+    "date": "2026-12-31"
   }
 }

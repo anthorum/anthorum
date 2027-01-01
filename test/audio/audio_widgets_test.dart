@@ -73,6 +73,8 @@ void _openServersTest() {
     );
     await tester.pump();
     expect(find.textContaining('server above'), findsNothing);
+    // Says what it is about: no task is named above it.
+    expect(find.textContaining('where the AI work runs'), findsOneWidget);
     await tester.tap(find.text('Open Servers'));
     expect(opened, 1);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -451,7 +453,7 @@ void main() {
     expect(reads, 1);
     expect(
       find.text(
-        'No computer is processing yet. Start the Anthorum worker on your computer.',
+        'No computer is processing yet. Start the Anthorum helper program on your computer.',
       ),
       findsOneWidget,
     );

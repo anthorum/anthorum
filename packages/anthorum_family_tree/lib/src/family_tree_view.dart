@@ -242,7 +242,13 @@ class FamilyToolbar extends StatelessWidget {
       onSelected: pick,
       itemBuilder: (_) => [
         for (var n = 0; n <= (max < value ? value : max); n++)
-          PopupMenuItem(value: n, child: Text('$n')),
+          PopupMenuItem(
+            value: n,
+            child: Text(
+              '$n ${n == 1 ? 'generation' : 'generations'} '
+              '${icon == Icons.north ? 'up' : 'down'}',
+            ),
+          ),
       ],
       // a full 48 dp target that says what the number is, not a bare "3"
       // (persona night N-010)
@@ -603,7 +609,7 @@ Future<void> showFamilyPath(
   required List<FamilyStep> path,
   required String Function(String id) titleOf,
   FamilyTreeData? data,
-// Frame: w64_family_path
+  // Frame: w64_family_path
 }) => showAppSheet<void>(
   context,
   builder: (context) => AppSheet(

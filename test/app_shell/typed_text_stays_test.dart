@@ -139,10 +139,7 @@ void main() {
     await tester.pumpAndSettle();
     if (github) {
       await tester.enterText(
-        find.widgetWithText(
-          TextField,
-          'GitHub address, for example name/project',
-        ),
+        find.widgetWithText(TextField, 'GitHub address'),
         'example/two',
       );
     } else {

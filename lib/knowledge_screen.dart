@@ -1277,6 +1277,10 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
   /// Subjects that stand for the app or the vault as a whole: no page to open.
   static const _noPage = {'_system', 'Sync', 'Index'};
 
+  /// The page by its title; a subject that is no page (an id, a date) as is.
+  String _problemPage(PkmsProblem problem) =>
+      widget.index.notesByPath[problem.subject]?.title ?? problem.subject;
+
   Widget _problemTile(PkmsProblem problem) => Column(
     children: [
       ListTile(
@@ -1288,7 +1292,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
         subtitle: _noPage.contains(problem.subject)
             ? (problem.fix == null ? null : Text(problem.fix!))
             : Text(
-                '${problem.subject}${problem.fix == null ? '' : '\n${problem.fix}'}',
+                '${_problemPage(problem)}${problem.fix == null ? '' : '\n${problem.fix}'}',
               ),
         isThreeLine: problem.fix != null && !_noPage.contains(problem.subject),
         trailing: _canFix(problem.code)
@@ -1336,8 +1340,8 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
       title: Text(group.first.message),
       subtitle: Text(
         expanded
-            ? group.map((problem) => problem.subject).join('\n')
-            : '${group.length} pages · ${group.take(2).map((problem) => problem.subject).join(', ')}…',
+            ? group.map(_problemPage).join('\n')
+            : '${group.length} pages · ${group.take(2).map(_problemPage).join(', ')}…',
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,

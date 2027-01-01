@@ -224,6 +224,21 @@ void main() {
       contains('typst-engine-unavailable'),
       reason: 'a failed native init must be reported, not swallowed',
     );
+    // A person reads these on Search › Problems: no names of our tools there.
+    for (final problem in report.problems) {
+      expect(
+        '${problem.message} ${problem.fix}',
+        isNot(
+          matches(
+            RegExp(
+              'native|metadata|fallback|query|setup-',
+              caseSensitive: false,
+            ),
+          ),
+        ),
+        reason: problem.code,
+      );
+    }
   });
 
   test(

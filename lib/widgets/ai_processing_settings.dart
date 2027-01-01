@@ -201,7 +201,7 @@ class _AiProcessingSettingsState extends State<AiProcessingSettings> {
       ),
       title: Text(
         worker == null
-            ? 'No computer is processing yet. Start the Anthorum worker on your computer.'
+            ? 'No computer is processing yet. Start the Anthorum helper program on your computer.'
             : isOnline
             ? '${worker.host} online'
             : '${worker.host} last seen ${_relativeTime(worker.lastSeen, now)} ago (offline)',
@@ -536,7 +536,7 @@ class _AiProcessingSettingsState extends State<AiProcessingSettings> {
             child: Text(
               listAbove
                   ? 'Add a server above to choose where this runs'
-                  : 'No AI server yet. Add one to choose where this runs.',
+                  : 'No AI server yet. Add one to choose where the AI work runs.',
             ),
           ),
         );

@@ -19,7 +19,7 @@
    "c": [
     {
      "t": "text",
-     "v": "Tap a row to take the other side there.",
+     "v": "Tap a row to switch which version is kept there.",
      "style": "bodyMedium",
      "w": "fill"
     },

@@ -596,6 +596,42 @@ Body
     expect(files, hasLength(1));
   });
 
+  testWidgets('a second new whiteboard gets a name of its own', (tester) async {
+    await tester.runAsync(
+      () => writeBoard(
+        storage,
+        Board(id: 'first', title: 'Whiteboard', layout: 'free'),
+      ),
+    );
+    final controller = BoardsTabController();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: BoardsTab(
+            storage: storage,
+            index: null,
+            controller: controller,
+          ),
+        ),
+      ),
+    );
+    await pollIo(
+      tester,
+      () async => find.text('Whiteboard').evaluate().toList(),
+    );
+    controller.newWhiteboard!();
+    await tester.pump();
+    final files = await pollIo(tester, () async {
+      final entries = await storage.list(path: 'boards');
+      final made = [
+        for (final entry in entries)
+          if (entry.path.contains('wb-')) entry.path,
+      ];
+      return [for (final path in made) await storage.readText(path)];
+    });
+    expect(files?.single, contains('"Whiteboard 2"'));
+  });
+
   testWidgets('culls offscreen cards and renders missing references', (
     tester,
   ) async {

@@ -1291,7 +1291,14 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
             children: [
               Text(proposal.text),
               Text(
-                '${proposal.note}${proposal.date == null ? '' : ' · ${proposal.date}'}',
+                [
+                  _titleAt(proposal.note),
+                  if (proposal.date case final date?)
+                    switch (DateTime.tryParse(date)) {
+                      final day? => compactHumanDate(day),
+                      null => date,
+                    },
+                ].join(' · '),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               Row(

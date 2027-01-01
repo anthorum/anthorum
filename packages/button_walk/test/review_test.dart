@@ -44,6 +44,7 @@ final book = RoleBook(
   known: {
     'W-ERROR|Home|Save': {'verdict': 'false'},
     'W-PLAIN|Home|Vault': {'verdict': 'real'},
+    'W-PLAIN|Home|Save': {'verdict': 'kept'},
   },
 );
 
@@ -108,6 +109,16 @@ void main() {
     questions: questions,
     log: (_) {},
   ))!;
+
+  test('what is so by design is not listed again', () async {
+    final report = await review(
+      run('a', [shot('s1')]),
+      Pretend(
+        (_) => said([('W-PLAIN', 2, 'Save says little'), ('W-PLAIN', 1, 'x')]),
+      ),
+    );
+    expect(report['listed'], 1);
+  });
 
   test('drops what cannot be true and counts why', () async {
     final report = await review(

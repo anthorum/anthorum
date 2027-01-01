@@ -880,17 +880,21 @@ class _GanttViewState extends State<GanttView> {
 
     final Widget mark;
     if (span.milestone) {
-      mark = gesture(
-        edge: GanttEdge.both,
-        child: GestureDetector(
-          onTap: () => widget.onOpen(t),
-          child: SizedBox(
-            width: kMinTapTarget,
-            height: kMinTapTarget,
-            child: Icon(
-              Icons.diamond,
-              size: kIconSmall,
-              color: done ? scheme.onSurfaceVariant : scheme.tertiary,
+      mark = Semantics(
+        button: true,
+        label: '${t.text}, ${ganttDate(span.end)}',
+        child: gesture(
+          edge: GanttEdge.both,
+          child: GestureDetector(
+            onTap: () => widget.onOpen(t),
+            child: SizedBox(
+              width: kMinTapTarget,
+              height: kMinTapTarget,
+              child: Icon(
+                Icons.diamond,
+                size: kIconSmall,
+                color: done ? scheme.onSurfaceVariant : scheme.tertiary,
+              ),
             ),
           ),
         ),

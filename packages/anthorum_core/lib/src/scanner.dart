@@ -1552,7 +1552,7 @@ PkmsProblem _fallbackProblem(String path) => PkmsProblem(
   subject: path,
   message:
       'The title and details at the top of this page could not be read fully.',
-  fix: 'Convert this page to the managed metadata header.',
+  fix: 'Let the app write them again, then they are read fully.',
 );
 
 /// A page that [PageReads] keeps from the engine.
