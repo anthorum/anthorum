@@ -76,7 +76,8 @@
       "duplicates"
     ],
     "EntityBoard": [
-      "kanban_board"
+      "kanban_board",
+      "kanban_board_empty"
     ],
     "EntityRelationships": [
       "main_entity_page",

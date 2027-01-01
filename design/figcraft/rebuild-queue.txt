@@ -8,6 +8,8 @@ db_typst_rich_cell_dark.json	stale
 db_typst_rich_cell_light.json	stale
 filter_editor_dark.json	stale
 filter_editor_light.json	stale
+kanban_board_empty_dark.json	missing
+kanban_board_empty_light.json	missing
 main_entity_page_dark.json	stale
 main_entity_page_light.json	stale
 main_entity_page_reverse_dark.json	stale

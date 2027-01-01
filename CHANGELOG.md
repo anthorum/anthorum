@@ -28,6 +28,7 @@ their history is in the commit log and the GitHub release notes.
 - When a job you set up by hand already reads the screenshots of this Mac, the message says what to move and from where.
 - Joining another vault says on the button which vault you join.
 - A board without a GitHub repository says where to choose one. The fields for a GitHub address keep their example in view. The field a board asks with says "GitHub address" and shows an example too.
+- A board without a task has the button **Add task** above its columns, with one line on how tasks get there. Before, the line stood small in one column.
 - A photo you take of a page has **Save page** as a wide button at the bottom, instead of a small tick in the top bar.
 - A scan you check has **Mark reviewed** as a wide button at the bottom of the screen, instead of a small tick in the top bar.
 - A second whiteboard is called "Whiteboard 2", so the two can be told apart when you delete one.

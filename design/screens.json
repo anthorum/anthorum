@@ -933,6 +933,10 @@
       "status": "covered",
       "test": "test/design/board_filter_frames_test.dart"
     },
+    "kanban_board_empty": {
+      "status": "covered",
+      "test": "test/design/board_filter_frames_test.dart"
+    },
     "keep_syncing_dialog": {
       "status": "covered",
       "test": "test/sync/sync_notices_test.dart"
@@ -1681,7 +1685,7 @@
     }
   },
   "baseline": {
-    "covered": 245,
+    "covered": 246,
     "manual": 11,
     "drift": 259,
     "hashes": {
@@ -1767,6 +1771,7 @@
       "incoming_topic_changes": "0a5f548b2715f475716c3954c83c5da8059f36990eb446f9c08e39b61a33efa7",
       "join_sheet": "7962eb536842eeb382ccdf75e8c456b09f55c91c7f2c9ed2deb7c7d2f9164517",
       "kanban_board": "ce5ab36919facec2d49b71457b7e92fe6523179a28ffd391914a03c3fef61f95",
+      "kanban_board_empty": "a2731414c80c7621c0ba394599fbf2b8441f52cc05b5e122bad17acd6aead028",
       "keep_syncing_dialog": "76eafa053c6063ea5d48a88049c50e226dc657b607780eb46c33596777279c72",
       "library_audio": "e2795bac3d05457cb2ba29e67c26a0b2d0b985dca0e27bf25274d20ace8333f4",
       "library_delete_dialog": "41707563638599b03f5c1fc7b23b293e26a547f7eeaf88c1fafb455269ecc5d1",
