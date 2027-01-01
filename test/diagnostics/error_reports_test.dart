@@ -10,6 +10,8 @@ import 'package:anthorum/vault_service.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/temp_dir.dart';
+
 /// Takes reports like the real server does.
 class _Server {
   late final HttpServer _http;
@@ -66,8 +68,8 @@ void main() {
   tearDown(() async {
     AppLog.listener = null;
     await server.close();
-    await support.delete(recursive: true);
-    await machines.delete(recursive: true);
+    await deleteTempDir(support);
+    await deleteTempDir(machines);
   });
 
   Future<ErrorReports> open({bool? answer, String? computer}) async {
