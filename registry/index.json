@@ -30,7 +30,7 @@
       "author": "Anthorum",
       "summary": "Learn words and facts, spaced over days",
       "adds": ["Flashcards in More: today's cards from pages with the tag flashcards"],
-      "permissions": ["Reads pages with the tag flashcards", "Writes your answers into this vault"]
+      "permissions": ["Reads pages with the tag flashcards", "Writes your answers into this box"]
     },
     {
       "id": "web",
@@ -90,7 +90,7 @@
       "author": "Anthorum",
       "summary": "Scan paper into collections",
       "adds": ["Digitisation in More", "Scan screen with the camera"],
-      "permissions": ["Uses the camera", "Writes photos into this vault"]
+      "permissions": ["Uses the camera", "Writes photos into this box"]
     },
     {
       "id": "news",
@@ -100,7 +100,7 @@
       "author": "Anthorum",
       "summary": "Decide a news bot's drafts and channels",
       "adds": ["News desk and Channels in More"],
-      "permissions": ["Writes decisions for a news bot's vault"]
+      "permissions": ["Writes decisions for a news bot's box"]
     },
     {
       "id": "dev",
