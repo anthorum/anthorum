@@ -67,7 +67,7 @@ Row for settings pages, the More drawer and other padded containers.
 |---|---|---|---|
 | `icon` | `IconData` | required | Leading icon at `kIcon`. |
 | `title` | `String` | required | |
-| `subtitle` | `String?` | null | Up to two lines. |
+| `subtitle` | `String?` | null | Up to two lines, five when the text size of the device is above 1.2. |
 | `trailing` | `Widget?` | null | Switch, chevron, menu. |
 | `onTap` | `VoidCallback?` | null | Null makes it a read-only info row. |
 | `enabled` | `bool` | true | False dims the row and ignores taps. |

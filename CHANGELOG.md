@@ -57,6 +57,7 @@ their history is in the commit log and the GitHub release notes.
 - Deleting a page or an article has Undo, and the question before it says how long the page stays in Recently deleted.
 - A page that is deleted, renamed or joined while a sync sends it no longer makes that sync end with an error.
 - Typing `#` in a page offers your most used tags at once, the most used first. Before, it offered nothing until you typed a letter, and then in the order of the alphabet.
+- With large text on the device, the explanation under a row in Settings is shown whole instead of being cut after two lines.
 - The highlight colours no longer offer "Default" and "Yellow", which looked the same: four colours and "Remove highlight". Highlights you already have stay as they are.
 - The day view of the calendar lists the day's journal once, not twice. Under a day of the month, a mention is a ring and a journal page a full dot, so they are not told apart by colour alone.
 - A page somebody shared with you says "shared by", no longer "extension".
