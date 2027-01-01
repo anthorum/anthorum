@@ -7,6 +7,7 @@ import 'package:anthorum/vault_registry.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart';
+import 'package:anthorum_core/anthorum_core.dart' show starterTemplateMain;
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum_ui/surfaces.dart';
@@ -360,6 +361,33 @@ void main() {
     expect(
       await storage.readText('_system/settings/typst-projects.json'),
       '{broken',
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 11));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('New document adds a first template and uses it', (tester) async {
+    final home = await mountToday(tester, const Size(400, 1400));
+    final storage = home.workspace.vault.storage as GatedStorage;
+    home.workspace.enabledExtensions.value = {'research'};
+    home.workspace.notifyListeners();
+    await tester.pumpAndSettle();
+    final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    nav.onDestinationSelected!(1);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('library-new')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New document'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add a template'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Simple report'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(FilledButton).last);
+    await tester.pumpAndSettle();
+    expect(
+      await storage.readText('projects/simple-report/main.typ'),
+      starterTemplateMain,
     );
     await tester.pumpAndSettle(const Duration(seconds: 11));
     await tester.pumpWidget(const SizedBox());

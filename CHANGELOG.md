@@ -32,6 +32,7 @@ their history is in the commit log and the GitHub release notes.
 - A photo you take of a page has **Save page** as a wide button at the bottom, instead of a small tick in the top bar.
 - A scan you check has **Mark reviewed** as a wide button at the bottom of the screen, instead of a small tick in the top bar.
 - A second whiteboard is called "Whiteboard 2", so the two can be told apart when you delete one.
+- New document in a vault without templates has **Add a template**, which puts a simple one in the vault. Before, it named a folder and a file to make by hand.
 - A screen reader says the name and the day of a milestone on the timeline, "1 problem" in the graph, and "2 generations up" in the family tree.
 - When a part of the app did not start, or a page could only be read in a simpler way, the message says so in plain words. The AI settings name the program that has to run on the computer.
 - A project or an area says "4 inside" for the pages that belong to it, short enough to be read whole beside its neighbour. Before, it said "Contains · 4" and was cut on a narrow phone.

@@ -1033,6 +1033,10 @@
       "status": "manual",
       "reason": "needs the whole app shell; compared by eye at the release pass"
     },
+    "new_document_empty": {
+      "status": "covered",
+      "test": "test/design/new_document_frames_test.dart"
+    },
     "new_document_sheet": {
       "status": "covered",
       "test": "test/design/new_document_frames_test.dart"
@@ -1685,7 +1689,7 @@
     }
   },
   "baseline": {
-    "covered": 246,
+    "covered": 247,
     "manual": 11,
     "drift": 259,
     "hashes": {
@@ -1790,6 +1794,7 @@
       "main_journal": "b3fa18eb5f50823e4597b186a4068f268fb1df2b85fc697586a06a7a7e4b8af6",
       "main_journal_wide": "1db9c883b958c02dbd1ce474a10f93af872ac2e87567c63ed1aa81d4edbdab52",
       "main_more_sheet": "306204c5dfc0d7a8613995843e93572bb32b242599c9450b4f5efa877113482e",
+      "new_document_empty": "00c0c33a845db6ac5a24de1093a53321d427293b18f24128e23f15f3f445ad03",
       "new_document_sheet": "e5518ca27087cd68c78c538e6d017de2b256153a585184d240e993fc20a80366",
       "news_peek": "89aba1ca98d36fb1bd7fed6813a5ebe09a3a3cf386bc8ecf6c0c352d744ebdf0",
       "news_peek_edit": "b4b9ad4ed4815b1dbad44a493674656e0721eb66b643c1eceeb28a42e7b082a5",

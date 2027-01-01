@@ -173,7 +173,8 @@
       "scan_new_collection"
     ],
     "NewDocumentSheet": [
-      "new_document_sheet"
+      "new_document_sheet",
+      "new_document_empty"
     ],
     "NewThingDialog": [
       "library_new_thing_dialog"

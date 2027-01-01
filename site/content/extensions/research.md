@@ -30,5 +30,5 @@ It reads and writes notes in this vault. A saved link waits until your computer 
 
 ## Good to know
 
-- Templates come from the `templates/` folder of your vault. With none there, the list says **No templates yet**.
+- Templates come from the `templates/` folder of your vault. With none there, **Add a template** puts a simple one in it, which you can change.
 - Turning Research off hides these entries. Your notes stay, and search still finds them.
