@@ -2705,6 +2705,30 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (left: "built; left: the same on a phone keyboard with word suggestions, with LV.5; in a made-up test with a very slow keyboard 3 of 1,000 texts of 60 letters had one letter in the wrong place or missing", column: "now"),
 )
 
+#tylog.task(
+  id: "BD.1",
+  text: "Any box can get a person: Add a person on a box of one's own writes the people record into that same box,...",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "now"),
+)
+
+#tylog.task(
+  id: "BD.2",
+  text: "One screen, Boxes and devices, with two views: a card per box (one line of state, the devices it is on,...",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "now"),
+)
+
+#tylog.task(
+  id: "BD.3",
+  text: "One Add page for every box and device: a device of mine (a known one with a tap, a new one with a code), a...",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "now"),
+)
+
 == G6 Paper archive results
 
 #tylog.task(
