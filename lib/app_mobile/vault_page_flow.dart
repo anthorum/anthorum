@@ -9,6 +9,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         groupCopies,
         groupLastSentPath,
         groupSeen,
+        isCommentPath,
         pendingGroupChanges,
         readGroupMe,
         readGroupSpace;
@@ -152,10 +153,15 @@ class VaultPageFlow extends HomeFlow<VaultPageHost> {
       pending: group == null || me == null
           ? 0
           : (await pendingGroupChanges(
-              storage,
-              memberId: me,
-              now: DateTime.now(),
-            )).length,
+                  storage,
+                  memberId: me,
+                  now: DateTime.now(),
+                ))
+                // Of who only comments, nothing but their comments is taken.
+                .where(
+                  (c) => !group.commentsOnly(me) || isCommentPath(me, c.path),
+                )
+                .length,
       sentBefore: group != null && await storage.exists(groupLastSentPath),
       copies: group == null ? const <GroupCopy>[] : await groupCopies(storage),
     );

@@ -45,9 +45,8 @@ String boxState(
 }) {
   final keeper = vault.keeper;
   if (keeper != null) {
-    return keeper.isEmpty
-        ? 'You can only read it'
-        : 'From $keeper · you can only read it';
+    final may = vault.comments ? 'can comment' : 'can only read it';
+    return keeper.isEmpty ? 'You $may' : 'From $keeper · you $may';
   }
   if (vault.paused) return 'Paused';
   final running = activity?.running[vault.name];
@@ -228,6 +227,8 @@ class BoxCard extends StatelessWidget {
                 'keeps it'
               else if (person.owner)
                 'owner'
+              else if (person.comments)
+                'can comment'
               else if (person.reads)
                 'reads'
               else

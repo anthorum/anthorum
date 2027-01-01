@@ -77,24 +77,20 @@
      "v": "What they can do"
     },
     {
-     "t": "col",
-     "pad": [
-      0,
-      "s16",
-      "s8",
-      "s16"
-     ],
-     "w": "fill",
-     "c": [
-      {
-       "t": "segmented",
-       "items": [
-        "Can edit",
-        "Reads only"
-       ],
-       "sel": 0
-      }
-     ]
+     "t": "tile",
+     "lead": "edit_outlined",
+     "title": "Can edit",
+     "trail": "check"
+    },
+    {
+     "t": "tile",
+     "lead": "comment_outlined",
+     "title": "Can comment"
+    },
+    {
+     "t": "tile",
+     "lead": "visibility_outlined",
+     "title": "Reads only"
     },
     {
      "t": "col",

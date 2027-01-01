@@ -755,6 +755,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "ID.104",
+  text: "A person who can comment has their comments carried only by a change file, not by a direct sync between...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
 == Goals
 
 #tylog.task(
@@ -2900,7 +2908,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "BD.5",
   text: "A third right, can comment: the person reads every page and writes comments that everyone in the box sees,...",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "later"),
 )

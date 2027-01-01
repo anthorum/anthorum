@@ -92,6 +92,7 @@ class VaultPage extends StatelessWidget {
       facts.me != null &&
       facts.me == facts.group!.ownerId;
   bool get _readsOnly => facts.group?.readsOnly(facts.me) ?? false;
+  bool get _comments => facts.group?.commentsOnly(facts.me) ?? false;
 
   /// The line under [person]: their part, their devices and when this device
   /// last had something from them.
@@ -108,6 +109,8 @@ class VaultPage extends StatelessWidget {
     final line = [
       if (person.id == group.ownerId)
         'Owner'
+      else if (group.commentsOnly(person.id))
+        'Can comment'
       else if (group.readsOnly(person.id))
         'Can only read'
       else
@@ -140,9 +143,13 @@ class VaultPage extends StatelessWidget {
       for (final peer in facts.entry.peers) groupDeviceId(peer.nodeId),
     };
     // Someone gets the changes as a file: no device of theirs is connected.
-    final byFile = facts.others.any(
-      (person) => !person.devices.keys.any(connected.contains),
-    );
+    // Comments never go over a direct sync: they always go as a file.
+    final byFile =
+        _comments ||
+        facts.others.any(
+          (person) => !person.devices.keys.any(connected.contains),
+        );
+    final sends = byFile && (!_readsOnly || _comments);
     return Scaffold(
       appBar: AppBar(title: Text(facts.entry.name)),
       body: ListView(
@@ -167,9 +174,11 @@ class VaultPage extends StatelessWidget {
             divider: false,
             children: [
               if (_readsOnly)
-                const AppTile(
+                AppTile(
                   icon: AppIcons.edit,
-                  title: 'You can read this box',
+                  title: _comments
+                      ? 'You can comment on this box'
+                      : 'You can read this box',
                   subtitle: 'You can’t change its pages',
                 ),
               if (share != null)
@@ -204,16 +213,16 @@ class VaultPage extends StatelessWidget {
                       : 'Get the newest, or send something back',
                   onTap: actions.sendPages,
                 ),
-              if (byFile && !_readsOnly && pending > 0)
+              if (sends && pending > 0)
                 AppTile(
                   icon: Icons.upload_file_outlined,
                   title: 'Send changes',
                   subtitle:
                       '${pending == 1 ? '1 change' : '$pending changes'}, as '
-                      'a file for who is not connected',
+                      'a file for ${_comments ? 'those who edit' : 'who is not connected'}',
                   onTap: () => actions.sendFile?.call(GroupFile.changes),
                 ),
-              if (byFile && !_readsOnly && sentBefore)
+              if (sends && sentBefore)
                 AppTile(
                   icon: Icons.history,
                   title: 'Send last changes again',

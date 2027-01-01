@@ -58,8 +58,8 @@ class _Host implements AddToBoxHost {
 }
 
 void main() {
-  testWidgets('a person of a box that is not open goes to reads, and only the '
-      'owner changes that', (tester) async {
+  testWidgets('a person of a box that is not open goes to reads and to '
+      'comments, and only the owner changes that', (tester) async {
     tester.view.physicalSize = const Size(360, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -142,10 +142,16 @@ void main() {
     ))!;
 
     await tap(find.text('Marco'));
-    await tap(right('Reads'));
+    await tap(right('Reads only'));
     await see(find.textContaining('reads · '));
     expect(await reads(), isTrue);
     expect(registry.activeId, journal.id);
+
+    await tap(find.text('Marco'));
+    await tap(right('Can comment'));
+    await see(find.textContaining('can comment · '));
+    final marked = await tester.runAsync(() => readGroupSpace(family.storage));
+    expect(marked!.commentsOnly('marco'), isTrue);
 
     // The same box on the device of someone who is not its owner.
     await tester.runAsync(() => writeGroupMe(family.storage, 'marco'));

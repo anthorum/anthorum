@@ -192,11 +192,11 @@ void main() {
           ),
         ),
       );
-      final answer = showAppSheet<GroupRole>(
+      final answer = showAppSheet<BoxRight>(
         page,
         builder: (_) => const PersonSheet(
           name: 'Marco',
-          role: GroupRole.edit,
+          right: BoxRight.edit,
           mine: true,
         ),
       );
@@ -215,9 +215,9 @@ void main() {
         brightness: brightness,
       );
       expect(result.ok, isTrue, reason: result.toString());
-      await tester.tap(find.text('Reads'));
+      await tester.tap(find.text('Can comment'));
       await tester.pumpAndSettle();
-      expect(await answer, GroupRole.read);
+      expect(await answer, BoxRight.comment);
     });
   }
 
@@ -227,13 +227,14 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: PersonSheet(name: 'Ana', role: GroupRole.owner, mine: true),
+          body: PersonSheet(name: 'Ana', right: BoxRight.owner, mine: true),
         ),
       ),
     );
     expect(find.text('Owner'), findsOneWidget);
     expect(find.text('Can edit'), findsNothing);
-    expect(find.text('Reads'), findsNothing);
+    expect(find.text('Can comment'), findsNothing);
+    expect(find.text('Reads only'), findsNothing);
   });
 
   testWidgets('an app too old leaves the rights off and says why', (
@@ -244,7 +245,7 @@ void main() {
         home: Scaffold(
           body: PersonSheet(
             name: 'Marco',
-            role: GroupRole.edit,
+            right: BoxRight.edit,
             mine: true,
             rolesOn: false,
           ),
@@ -255,7 +256,7 @@ void main() {
       find.text('Rights do not count yet: someone’s app is too old'),
       findsOneWidget,
     );
-    for (final right in ['Can edit', 'Reads']) {
+    for (final right in ['Can edit', 'Can comment', 'Reads only']) {
       final tile = tester.widget<AppTile>(find.widgetWithText(AppTile, right));
       expect(tile.enabled, isFalse);
     }

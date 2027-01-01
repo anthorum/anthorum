@@ -207,6 +207,8 @@ Highlights, comments, tags and entity links made on any note, chapter or shared 
 
 followed by a readable line (the quote, the tag or link, the comment). JSON fields: `id`, `target` (note or project-file id), `kind` (`highlight`, `comment`, `tag`, `entity`), `quote`, `prefix`/`suffix` (up to 32 characters, used to find the span again; the best-matching occurrence wins, a tie is left unanchored), optional `comment`, `color`, `tag`, `entity` (note id), `author`, `created`, `resolved`. Code: `packages/anthorum_core/lib/src/annotations.dart`. Reviews installed from a review package live under `notes/reviews/from-<reviewer>-<share>/` (see docs/sharing.md, Review back).
 
+In a shared box a person who can comment (a member in `_system/group.json` with `role: read` and `comments: true`) keeps review notes of the same shape in `notes/reviews/from-<member id>.comments/<target>.typ`, with `author` set and the note id ending in `-from-<member id>`. It is the only folder a file of changes from them may write (docs/sharing.md, Group spaces).
+
 ### Generated Related block
 
 Writers that suggest related pages (the article pipeline's `find_related`, the

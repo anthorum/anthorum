@@ -54,8 +54,13 @@
          },
          {
           "t": "tile",
+          "lead": "comment_outlined",
+          "title": "Can comment"
+         },
+         {
+          "t": "tile",
           "lead": "visibility_outlined",
-          "title": "Reads"
+          "title": "Reads only"
          }
         ]
        }

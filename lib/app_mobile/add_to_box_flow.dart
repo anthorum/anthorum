@@ -5,7 +5,6 @@ import 'dart:io';
 import 'package:anthorum_core/anthorum_core.dart'
     show
         GroupMember,
-        GroupRole,
         GroupSpace,
         groupDeviceId,
         groupMemberId,
@@ -113,26 +112,31 @@ class AddToBoxFlow extends HomeFlow<AddToBoxHost> {
       if (space == null || person == null || person.left) return null;
       final me = await readGroupMe(storage);
       if (!context.mounted) return null;
-      final role = space.ownerId == id
-          ? GroupRole.owner
-          : space.readsOnly(id)
-          ? GroupRole.read
-          : GroupRole.edit;
-      final chosen = await showAppSheet<GroupRole>(
+      final right = BoxRight.of(space, id);
+      final chosen = await showAppSheet<BoxRight>(
         context,
         builder: (_) => PersonSheet(
           name: person.name,
-          role: role,
+          right: right,
           mine: me != null && me == space.ownerId,
           rolesOn: space.rolesOn,
         ),
       );
-      if (chosen == null || chosen == role) return null;
-      await setGroupRole(storage, id, chosen, now: DateTime.now());
+      if (chosen == null || chosen == right) return null;
+      await _setRight(storage, id, chosen);
       await _changed(entry);
       return null;
     });
   }
+
+  Future<void> _setRight(VaultStorage storage, String id, BoxRight right) =>
+      setGroupRole(
+        storage,
+        id,
+        right.role,
+        comments: right == BoxRight.comment,
+        now: DateTime.now(),
+      );
 
   /// Whether [entry] is the one the workspace has.
   bool _isOpen(VaultEntry entry) =>
@@ -251,12 +255,12 @@ class AddToBoxFlow extends HomeFlow<AddToBoxHost> {
   /// another person.
   static String _placeOf(String id, _Shared box) => id == box.me ? '$id-2' : id;
 
-  /// Puts [person] on the list of the box, to edit or only read.
+  /// Puts [person] on the list of the box, to edit, comment or only read.
   Future<void> _list(
     VaultEntry entry,
     _Shared box,
     GroupMember person,
-    GroupRole role,
+    BoxRight right,
   ) async {
     final member = GroupMember(
       id: _placeOf(person.id, box),
@@ -271,7 +275,7 @@ class AddToBoxFlow extends HomeFlow<AddToBoxHost> {
       await writeGroupMe(box.storage, box.me);
     }
     if (box.space.ownerId == box.me) {
-      await setGroupRole(box.storage, member.id, role, now: DateTime.now());
+      await _setRight(box.storage, member.id, right);
     }
     await _changed(entry);
   }
@@ -281,11 +285,11 @@ class AddToBoxFlow extends HomeFlow<AddToBoxHost> {
   Future<void> _addKnown(
     VaultEntry entry,
     KnownPerson person,
-    GroupRole role,
+    BoxRight right,
   ) async {
     final box = await _shared(entry);
     if (box == null) return;
-    await _list(entry, box, person.member, role);
+    await _list(entry, box, person.member, right);
     final offered = person.nodeIds.isEmpty
         ? 0
         : await _give(entry, person.nodeIds);
@@ -308,11 +312,11 @@ class AddToBoxFlow extends HomeFlow<AddToBoxHost> {
     );
   }
 
-  Future<void> _addNew(VaultEntry entry, GroupRole role) async {
+  Future<void> _addNew(VaultEntry entry, BoxRight right) async {
     final box = await _shared(entry);
     if (box == null) return;
-    // Who only reads has to be on the list before they join.
-    if (role == GroupRole.read && box.space.ownerId == box.me) {
+    // Who does not edit has to be on the list before they join.
+    if (right != BoxRight.edit && box.space.ownerId == box.me) {
       final name = await home.askText('Their name');
       if (name == null || name.isEmpty) return;
       final id = groupMemberId(name);
@@ -331,7 +335,7 @@ class AddToBoxFlow extends HomeFlow<AddToBoxHost> {
         entry,
         box,
         GroupMember(id: id, name: name, knowsRoles: true),
-        role,
+        right,
       );
     }
     await home.showDevicesFor(entry.id);
@@ -391,11 +395,11 @@ class _AddRouteState extends State<_AddRoute> {
           ),
           onNewDevice: () =>
               unawaited(_run('add a device', () => flow._newDevice(entry))),
-          onPerson: (person, role) => unawaited(
-            _run('add a person', () => flow._addKnown(entry, person, role)),
+          onPerson: (person, right) => unawaited(
+            _run('add a person', () => flow._addKnown(entry, person, right)),
           ),
-          onNewPerson: (role) =>
-              unawaited(_run('add a person', () => flow._addNew(entry, role))),
+          onNewPerson: (right) =>
+              unawaited(_run('add a person', () => flow._addNew(entry, right))),
         ),
       ),
     );
