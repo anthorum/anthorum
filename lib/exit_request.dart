@@ -6,10 +6,12 @@ import 'package:flutter/foundation.dart';
 
 import 'diagnostics/error_reports.dart';
 import 'exit_limit.dart';
+import 'online_access.dart';
 
 /// The order of steps when a computer asks the app to quit (Cmd+Q, the last
 /// window, a log-out). The app ends after three seconds, also when the vault
-/// is slower; only a save that was refused keeps it open for an answer.
+/// is slower; only a save that was refused keeps it open for an answer, and a
+/// box that is online may take five seconds more to close.
 /// Closing the engine can hang after that, so [endWithin] bounds it too.
 class ExitRequest {
   ExitRequest({
@@ -60,8 +62,10 @@ class ExitRequest {
     return _exit();
   }
 
-  AppExitResponse _exit() {
+  Future<AppExitResponse> _exit() async {
     unawaited(ErrorReports.instance.closed());
+    // Has a limit of its own, and takes no time while it is off.
+    await OnlineAccess.instance?.close();
     endWithin(_engineLimit);
     return AppExitResponse.exit;
   }

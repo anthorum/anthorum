@@ -8,6 +8,7 @@ their history is in the commit log and the GitHub release notes.
 ### Added
 
 - `anthorum mcp <box> --http` lets a chat on the web (Claude, ChatGPT) read your box and suggest changes, through a tunnel of your own. It asks for a key, never writes to a note by itself, and does not show notes with the tag `private` or in the folders you close. How to: docs/mcp.md, Online door.
+- Settings > AI > **Online access** (Mac): one switch lets Claude and ChatGPT on the web read a box and suggest changes, through Tailscale, while Anthorum runs. It is off until you turn it on, for one box at a time, and shows the address and the key to paste into the chat.
 
 ### Changed
 

@@ -27,6 +27,7 @@ import '../knowledge_screen.dart';
 import '../widgets/incoming/incoming_screen.dart' show IncomingPart;
 import '../widgets/recently_deleted_page.dart';
 import '../nextcloud_sync.dart';
+import '../online_access.dart';
 import '../scanner.dart';
 import '../screenshots_ocr.dart';
 import '../sync_status.dart';
@@ -373,6 +374,7 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
                   onPdfPaperChanged: (paper) {
                     unawaited(registry?.setPdfPaper(paper) ?? Future.value());
                   },
+                  onlineAccess: home.onDevice ? OnlineAccess.instance : null,
                   batteryMode: home.batteryMode,
                   onBatteryModeChanged: (setting) {
                     unawaited(

@@ -2,10 +2,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/widgets/settings/ai_page.dart';
 import 'package:anthorum/widgets/settings/extensions_page.dart';
+import 'package:anthorum/online_access.dart';
+import 'package:anthorum/widgets/settings/online_access_page.dart';
 import 'package:anthorum/widgets/settings/settings_catalog.dart';
 
-SettingsSheet settings() => SettingsSheet(
+import '../support/online_door.dart';
+
+SettingsSheet settings({OnlineAccess? onlineAccess}) => SettingsSheet(
   entries: settingsSearchEntries,
+  onlineAccess: onlineAccess,
   vaultPath: '/vault',
   syncStatusSubtitle: 'Offline',
   themeMode: ThemeMode.system,
@@ -85,6 +90,29 @@ void main() {
     await tester.tap(find.text('Screenshots'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(AppBar, 'Screenshots'), findsOneWidget);
+  });
+
+  testWidgets('searching ChatGPT finds Online access, only where it works', (
+    tester,
+  ) async {
+    Future<void> search(OnlineAccess? online) async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        MaterialApp(home: settings(onlineAccess: online)),
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('settings-search')),
+        'chatgpt',
+      );
+      await tester.pump();
+    }
+
+    await search(null);
+    expect(find.text('AI › Online access'), findsNothing);
+    await search(FakeDoor().access());
+    await tester.tap(find.text('AI › Online access'));
+    await tester.pumpAndSettle();
+    expect(find.byType(OnlineAccessPage), findsOneWidget);
   });
 
   testWidgets('wide Settings shows the home and selected page side by side', (

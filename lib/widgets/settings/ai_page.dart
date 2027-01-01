@@ -5,6 +5,7 @@ import '../ai_processing_settings.dart';
 import '../screenshots_settings.dart';
 import '../settings_sheet.dart';
 import 'agent_writes_switch.dart';
+import 'online_access_page.dart';
 import 'settings_page.dart';
 import 'device_only_switch.dart';
 import '../../ai/ai_settings.dart';
@@ -117,6 +118,21 @@ class _AiPageState extends State<AiPage> {
       ),
       if (settings.storage case final storage?)
         AgentWritesSwitch(storage: storage),
+      if (settings.onlineAccess case final online?)
+        // Surface: settingsAi
+        ListTile(
+          title: const Text('Online access'),
+          subtitle: const Text('Claude and ChatGPT on the web read this box'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.push<void>(
+            context,
+            // Surface: settingsAi
+            MaterialPageRoute(
+              settings: const RouteSettings(name: '$kSettingsRoute/ai'),
+              builder: (_) => OnlineAccessPage(online: online),
+            ),
+          ),
+        ),
       if (settings.onShareAiSetup case final share?)
         // Surface: settingsAi
         ListTile(
