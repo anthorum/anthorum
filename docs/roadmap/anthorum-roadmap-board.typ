@@ -3622,7 +3622,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "The faults of the role runs that change how a screen looks (24 Dec 2026, each with a picture and the...",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "later"),
+  properties: (left: "built; left: the owner's yes to the looks, and the faults without a look yet", column: "later"),
 )
 
 #tylog.task(
