@@ -49,16 +49,23 @@ def owner(features, path):
     return best
 
 
-def folders(root, features):
-    """Feature -> the folders under `_system/` that its code names."""
-    found = defaultdict(set)
+def places(root, features):
+    """(feature, file, the folders under `_system/` it names) of each code file that names one."""
     for base in ("lib", "packages", "tool"):
         for file in sorted((root / base).rglob("*")):
             if file.suffix not in CODE or not file.is_file() or "/test/" in file.as_posix():
                 continue
-            key = owner(features, file.relative_to(root).as_posix())
-            if key:
-                found[key].update(FOLDER.findall(file.read_text(encoding="utf-8", errors="replace")))
+            path = file.relative_to(root).as_posix()
+            named = set(FOLDER.findall(file.read_text(encoding="utf-8", errors="replace")))
+            if named and (key := owner(features, path)):
+                yield key, path, named
+
+
+def folders(root, features):
+    """Feature -> the folders under `_system/` that its code names."""
+    found = defaultdict(set)
+    for key, _, named in places(root, features):
+        found[key].update(named)
     return found
 
 
