@@ -843,6 +843,22 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "ID.115",
+  text: "Measure how exact the big computer's default model (Qwen4-35B-A3B UD-IQ1_S) is against larger...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.117",
+  text: "the Network map threw on a tag whose topic group won no page (separateZones); an online rewrite could put...",
+  status: "done",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
 == Goals
 
 #tylog.task(
