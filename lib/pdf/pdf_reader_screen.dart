@@ -480,7 +480,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: const Text('Done'),
           ),
         ],
       ),
