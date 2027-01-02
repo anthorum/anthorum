@@ -9,6 +9,10 @@ their history is in the commit log and the GitHub release notes.
 
 - Settings > AI > **Online access** (Mac): one switch lets Claude and ChatGPT on the web read a box and suggest changes, through Tailscale, while Anthorum runs. It is off until you turn it on, for one box at a time, and shows the address and the key to paste into the chat.
 
+### Changed
+
+- Incoming says when new screenshots have not been read for more than two hours, since when and why. Before, they were missing without a word.
+
 ## 0.56.0+246
 
 In short: the graph shows how two pages connect, and Older versions marks the words that changed. A chat on the web (Claude, ChatGPT) can read your box through a door you open yourself, and only suggests changes. Seven features have one name each. A saved search, star or calendar that you remove stays removed on every device. About forty faults are repaired after a check of the whole app before the first testers.

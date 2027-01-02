@@ -411,6 +411,7 @@ moves a damaged file to `<name>.corrupt-<time>` beside it.
 | `_system/heal/<device>.jsonl` | Append-only ledger of repairs: a line only when something is proposed, applied or decided. `evidence.lines` holds, for each edit, the sha1 of the repaired line and where in it the edit starts, so that an undo finds it on a page that changed. Formatting fixes are in it too; they never touch raw text, math, comments, code or addresses. Three `rejected` rows of one `detector` in a row stop its cards; a row in `_system/decisions/` with `source: heal-check` and the detector as `item` turns it on again. |
 | `_system/heal/typst-cursor.json` | Which page Typst compiles next, and when the pages were last looked at. |
 | `_system/heal/last-run.json` | The latest healer run, replaced each time: `at`, `host`, `by` (`app` or `job`), `refused` (reason or null), `completed_at` and `completed_by` (last run that was not refused), and `found`, `applied`, `undone` of that finished run. `by` and `completed_by` are missing in older files. Sync keeps the newer copy. |
+| `_system/screenshots/status.json` | The latest report of the job that reads screenshots: `last_run` and its counts. `skipped_since` (UTC) and `skipped_why` (one sentence) are there only while the job skips its runs, for example because another run holds its lock; after two hours Incoming says so. Sync keeps the newer copy. |
 | `_index/` | Rebuildable scanner, search, and graph caches; never authoritative note data. |
 
 ### A project in its own vault

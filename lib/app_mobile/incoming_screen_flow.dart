@@ -35,6 +35,7 @@ import '../incoming_writes.dart';
 import 'package:anthorum_core/models.dart';
 import '../processing_jobs.dart';
 import '../review_queue.dart';
+import '../screenshots_ocr.dart' show screenshotsSkippedLine;
 import 'package:anthorum_ui/surfaces.dart';
 import 'package:anthorum_ui/vault_storage.dart' show urgentStorage;
 import '../vault.dart';
@@ -440,6 +441,9 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
   Object? loadError;
   String? problem;
   bool unreadLogs = false;
+
+  /// Says that the job which reads screenshots stands still, and why.
+  String? screenshotsSkipped;
   final views = <String, EnrichView>{};
   final decidedClusters = <String>{};
   final decidedFills = <String>{};
@@ -485,9 +489,12 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
         ? read()
         : runZoned(read, zoneValues: {urgentStorage: true});
     final cardsRead = _loadRepairs();
+    final skippedRead = _readScreenshotsSkipped();
     final loaded = await reading;
+    final skipped = await skippedRead;
     if (_disposed || asked != _asked) return;
     data = loaded;
+    screenshotsSkipped = skipped;
     _update();
     final (cards, failed) = await cardsRead;
     if (_disposed || asked != _asked) return;
@@ -496,6 +503,21 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
     _repairsRead = true;
     _loading = false;
     _update();
+  }
+
+  Future<String?> _readScreenshotsSkipped() async {
+    if (quiet) return null;
+    const path = '_system/screenshots/status.json';
+    try {
+      if (!await v.storage.exists(path)) return null;
+      return screenshotsSkippedLine(
+        (jsonDecode(await v.storage.readText(path)) as Map)
+            .cast<String, dynamic>(),
+      );
+    } catch (error, stack) {
+      AppLog.instance?.record('read the screenshots report', error, stack);
+      return null;
+    }
   }
 
   Future<(List<HealCard>, bool failed)> _loadRepairs() async {
@@ -943,6 +965,8 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
         SliverList.list(
           children: [
             if (problem case final text?) ListTile(title: Text(text)),
+            if (screenshotsSkipped case final text?)
+              ListTile(title: Text(text)),
             if (home.answersWait(v))
               const ListTile(title: Text(answerWaitsText)),
             if (unreadLogs)
