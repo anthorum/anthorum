@@ -29,6 +29,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Online door: a chat can no longer suggest a new section for a page that names a closed note; the name it never saw would have been gone once you accepted. It can still add text to such a page.
 - After you say yes to a big sync with a connected device, it starts at once, also while sync waits for Wi-Fi or its time.
 - A single deleted page now asks for a sync to Nextcloud right away, as an edit does.
 - Two devices that each saved a search under one name keep both: the second shows as "name (2)", and deleting one no longer deletes the other.

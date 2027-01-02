@@ -428,6 +428,15 @@ The fence is green.
       expect(error, isTrue, reason: text);
       expect('\n'.allMatches(text), isEmpty);
     }
+    // Without the mark too: the section it replaces holds the real name.
+    final (said, refused) = await call('edit_note', {
+      'id': 'open-note',
+      'mode': 'replace_section',
+      'heading': 'Plan',
+      'text': 'Plant the tulips.',
+    });
+    expect(refused, isTrue, reason: said);
+    expect('\n'.allMatches(said), isEmpty);
     expect(pages(), before);
     expect(proposals(), isEmpty);
     // An agent on this computer sees the real name and may write the words.
