@@ -28,6 +28,10 @@ class StillWorkspace extends WorkspaceController {
     bool updateStatus = true,
     bool always = false,
   }) async {}
+
+  // No server here: the timer of a sync would outlive the test.
+  @override
+  void queueCloudSync() {}
 }
 
 /// The home screen as one flow sees it, without the app around it.
