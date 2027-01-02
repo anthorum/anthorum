@@ -1784,6 +1784,7 @@ class WorkspaceController extends ChangeNotifier {
         await _recordDeletion(opened, path, source);
       }
       _queueMutationRefresh();
+      queueCloudSync();
       return true;
     });
   }

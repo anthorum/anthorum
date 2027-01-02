@@ -26,6 +26,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- After you say yes to a big sync with a connected device, it starts at once, also while sync waits for Wi-Fi or its time.
+- A single deleted page now asks for a sync to Nextcloud right away, as an edit does.
 - Decisions made before the repository moved to anthorum/anthorum count for it under both names: `recall` and `facts export` found only 12 of 32 with the new name.
 - Graph: on Territory a topic's name no longer lies over page names. On Timeline each day counts the pages listed beside it, and a day whose pages are all listed under a later day is left out; its date still stands on the page's line.
 - Repo map on a phone draws the eight main folders and groups the rest, so that dots and names no longer cover each other.
