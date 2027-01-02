@@ -884,6 +884,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 )
 
 #tylog.task(
+  id: "ID.121",
+  text: "The small model improves itself on the user's own computer: approved corrections become training examples,...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
   id: "ID.116",
   text: "After a hard kill of anthorum --funnel the Tailscale child can stay and point at a closed port: end it at...",
   status: "todo",
