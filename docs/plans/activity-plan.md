@@ -4707,6 +4707,9 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [x] `idea` ID.112 On a phone the Timeline map shows a day with a count and no page beside it, when its pages are listed under a later day (packages/anthorum_ui/lib/graph_layout.dart) (found 2027-01-01)
 - [ ] `idea` ID.113 `flutter analyze` at the repository root passes in a fresh work tree: today it fails until `packages/button_walk/example` had its own `flutter pub get`, so a worker's good change is called failed (found 2027-01-01)
 - [ ] `idea` ID.114 seven features had two names on screens (Backlinks, Digitisation, Audio, Semantic search, Convert namespace, Extension packs, Review in five senses) (found 2027-01-01)
+- [ ] `idea` ID.115 Measure how exact the big computer's default model (Qwen4-35B-A3B UD-IQ1_S) is against larger quantizations with the gold labels (tool extract_bench), after 4 January: it was chosen on speed only (2026-12-16); Kindex scores quantizations (raised 2027-01-01)
+- [ ] `idea` ID.116 Graph: show how two chosen pages are connected, the shortest path between them, as mThreads does; we have GraphML export and grouping but no path between two notes (raised 2027-01-01)
+- [x] `idea` ID.117 the Network map threw on a tag whose topic group won no page (separateZones); an online rewrite could put [closed] in place of a closed note's name (found 2027-01-02)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 
