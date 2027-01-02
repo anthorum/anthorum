@@ -35,6 +35,7 @@ After the update: nothing to do. Update every device: sync between two devices n
 ### Fixed
 
 - **Older versions**: the first change to a page that came by an import, a sync or another program keeps its text from before. Until now that text was in no version.
+- Graph: on Network the dots of a small box keep apart; before, pages without links lay on each other in a heap.
 - Graph: when the open page has no links, Nearby says so and has a button for all pages. It said that the graph is empty, also when other pages are linked.
 - Graph on a phone: the title of a page with a suggested link is readable again beside Accept and Reject; before, the buttons took its whole room.
 - Online door: a chat can no longer suggest a new section for a page that names a closed note; the name it never saw would have been gone once you accepted. It can still add text to such a page.
