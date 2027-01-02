@@ -822,7 +822,7 @@
       "group": "core",
       "where": "More > Vaults",
       "surfaces": [
-        "vaultsGroupSpace"
+        "vaultsScan"
       ],
       "guides": [
         "docs/sharing.md"

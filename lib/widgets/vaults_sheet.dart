@@ -20,8 +20,9 @@ class VaultsSheet extends StatelessWidget {
     required this.activeVaultId,
     required this.onAddVault,
     required this.onVault,
+    required this.onAbout,
     this.onOpenSharedFile,
-    this.onNewGroupSpace,
+    this.onScan,
     this.onOpenSample,
     this.onDashboard,
   });
@@ -30,14 +31,17 @@ class VaultsSheet extends StatelessWidget {
   final String? activeVaultId;
   final VoidCallback onAddVault;
 
-  /// Opens the page with everything about one vault.
+  /// Opens one vault.
   final ValueChanged<VaultEntry> onVault;
+
+  /// Opens the page with everything about one vault.
+  final ValueChanged<VaultEntry> onAbout;
 
   /// Opens a `.anthorumshare` someone sent (docs/sharing.md); null hides it.
   final VoidCallback? onOpenSharedFile;
 
-  /// Starts a group space (docs/sharing.md, Group spaces); null hides it.
-  final VoidCallback? onNewGroupSpace;
+  /// Adds the box whose code another device shows; null hides it.
+  final VoidCallback? onScan;
 
   /// Opens the sample vault that shows what the app can do; null hides it.
   final VoidCallback? onOpenSample;
@@ -60,7 +64,14 @@ class VaultsSheet extends StatelessWidget {
             vault.line(_device(context)),
           ].join(' · '),
           selected: vault.entry.id == activeVaultId,
-          chevron: true,
+          trailing: IconButton(
+            icon: const Icon(Icons.info_outline),
+            tooltip: 'About ${vault.entry.name}',
+            onPressed: () {
+              Navigator.pop(context);
+              onAbout(vault.entry);
+            },
+          ),
           onTap: () {
             Navigator.pop(context);
             onVault(vault.entry);
@@ -81,21 +92,21 @@ class VaultsSheet extends StatelessWidget {
       AppTile(
         icon: AppIcons.folderAdd,
         title: 'New box',
-        subtitle: 'Kept on this ${_device(context)}',
+        subtitle: 'Only yours until you share it',
         onTap: () {
           Navigator.pop(context);
           onAddVault();
         },
       ),
-      if (onNewGroupSpace != null)
-        // Surface: vaultsGroupSpace
+      if (onScan != null)
+        // Surface: vaultsScan
         AppTile(
-          icon: Icons.group_outlined,
-          title: 'New shared box',
-          subtitle: 'Everyone in it can edit',
+          icon: Icons.qr_code_scanner,
+          title: 'Scan a code',
+          subtitle: 'Add a box from another device or person',
           onTap: () {
             Navigator.pop(context);
-            onNewGroupSpace!();
+            onScan!();
           },
         ),
       if (onOpenSharedFile != null)

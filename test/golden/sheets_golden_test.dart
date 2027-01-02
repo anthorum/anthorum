@@ -58,6 +58,7 @@ void main() {
             activeVaultId: 'a',
             onAddVault: () {},
             onVault: (_) {},
+            onAbout: (_) {},
           ),
         ),
       );

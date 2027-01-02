@@ -189,7 +189,8 @@ class _DevicesPageState extends State<DevicesPage> {
     unawaited(_showCode());
     if (widget.code case final code?) {
       _code.text = code.encode();
-      unawaited(_pair());
+      // It was scanned for this very box: nothing is left to ask.
+      unawaited(_pair(asked: true));
     }
   }
 
@@ -278,7 +279,7 @@ class _DevicesPageState extends State<DevicesPage> {
     if (pair == true && mounted) await _pair();
   }
 
-  Future<void> _pair() async {
+  Future<void> _pair({bool asked = false}) async {
     final code = PairingCode.parse(_code.text);
     if (code.node.isEmpty) {
       showSnack(context, 'This is not a code from Anthorum');
@@ -310,7 +311,7 @@ class _DevicesPageState extends State<DevicesPage> {
       );
       return;
     }
-    if (theirs != null && code.space == null) {
+    if (theirs != null && code.space == null && !asked) {
       final ok = await showAppSheet<bool>(
         context,
         isScrollControlled: true,
@@ -482,8 +483,8 @@ class _DevicesPageState extends State<DevicesPage> {
                   if (service.running) ...[
                     Text(
                       '${group == null ? 'On' : 'Are they with you? On'} the '
-                      'other phone, open Anthorum, tap Share with someone and '
-                      'scan this.'
+                      'other device, open Anthorum, tap More, Boxes, Scan a '
+                      'code.'
                       '${group == null ? '' : ' If they are somewhere else, '
                                 'tap Send invitation.'}',
                       textAlign: TextAlign.center,
@@ -565,6 +566,25 @@ class _DevicesPageState extends State<DevicesPage> {
   }
 }
 
+/// A code from another device: scanned, or typed where there is no camera.
+/// Null when the person gave up.
+Future<PairingCode?> askPairingCode(BuildContext context) async {
+  if (_DevicesPageState.canScan) {
+    final code = await Navigator.of(
+      context,
+    ).push<String>(MaterialPageRoute(builder: (_) => const _PairingScanner()));
+    if (code == null || !context.mounted) return null;
+    if (code.isNotEmpty) return PairingCode.parse(code);
+  }
+  // Not disposed: the dialog still shows it while it closes.
+  final typed = TextEditingController();
+  final connect = await showDialog<bool>(
+    context: context,
+    builder: (_) => _TypeCodeDialog(code: typed),
+  );
+  return connect == true ? PairingCode.parse(typed.text) : null;
+}
+
 // Frame: sync_type_code_dialog
 /// A code typed or pasted by hand, and this device's own code as text for a
 /// device that cannot scan. Pops true to pair with what [code] holds.
@@ -600,12 +620,14 @@ class _TypeCodeDialog extends StatelessWidget {
                 maxLines: 2,
                 minLines: 1,
               ),
-              const SizedBox(height: kSpace8),
-              TextButton.icon(
-                onPressed: onCopyMine,
-                icon: const Icon(Icons.copy_outlined),
-                label: const Text('Copy my code'),
-              ),
+              if (onCopyMine != null) ...[
+                const SizedBox(height: kSpace8),
+                TextButton.icon(
+                  onPressed: onCopyMine,
+                  icon: const Icon(Icons.copy_outlined),
+                  label: const Text('Copy my code'),
+                ),
+              ],
             ],
           ),
         ),
@@ -652,7 +674,16 @@ class _PairingScannerState extends State<_PairingScanner> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Scan their code')),
+    appBar: AppBar(
+      title: const Text('Scan their code'),
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.keyboard_outlined),
+          tooltip: 'Type a code',
+          onPressed: () => Navigator.of(context).pop(''),
+        ),
+      ],
+    ),
     body: MobileScanner(
       onDetect: _detected,
       errorBuilder: (context, error) => Center(

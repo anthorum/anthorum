@@ -95,6 +95,24 @@ void main() {
     expect(again!.id, made.id);
   });
 
+  test('a code of a box that is not shared gets a new box each time', () async {
+    final support = await temp('own-code-');
+    final registry = VaultRegistry(File('${support.path}/vaults.json'), [], '');
+    final mine = await registry.createAppLocal(
+      'My notes',
+      supportDirectory: support,
+    );
+    final made = await vaultForCode(
+      registry,
+      const PairingCode('TYLOGx', vaultName: 'My notes'),
+      askWho: (_, _) async => fail('nobody is in it yet'),
+      supportDirectory: support,
+    );
+    expect(made!.id, isNot(mine.id));
+    expect(made.name, 'My notes');
+    expect(await readGroupSpace(made.storage), isNull);
+  });
+
   test('one person with two spellings and two devices is one person', () async {
     final hers = await temp('group-two-');
     Future<VaultEntry> open(

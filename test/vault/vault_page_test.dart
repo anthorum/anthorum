@@ -162,7 +162,7 @@ void main() {
     await turn(tester);
     await tester.tap(find.text('Boxes'));
     await settle(tester, find.text('Theirs'));
-    await tester.tap(find.text('Theirs'));
+    await tester.tap(find.byTooltip('About Theirs'));
     await turn(tester);
     await settle(tester, find.text('My devices'));
     return home;
@@ -198,6 +198,41 @@ void main() {
     await turn(tester);
     final kept = await tester.runAsync(VaultRegistry.load);
     expect(kept!.entries.map((e) => e.name), ['Mine', 'Theirs']);
+    await close(tester);
+  });
+
+  testWidgets('only the first tap on a box shows its page', (tester) async {
+    final home = await openTheirs(tester, there: true);
+    final registry = home.vaultRegistry as VaultRegistry;
+    await tester.pageBack();
+    await turn(tester);
+    Future<void> tapTheirs() async {
+      await tester.tap(find.text('More').last);
+      await turn(tester);
+      await tester.tap(find.text('Boxes'));
+      await settle(tester, find.byTooltip('About Theirs'));
+      await tester.tap(find.text('Theirs'));
+      await turn(tester);
+    }
+
+    await tapTheirs();
+    await settle(tester, find.text('My devices'));
+    expect(find.byType(VaultPage), findsOneWidget);
+    expect(registry.activeId, 'mine');
+    await tester.pageBack();
+    await turn(tester);
+
+    await tapTheirs();
+    for (var i = 0; i < 60 && registry.activeId != 'theirs'; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(registry.activeId, 'theirs');
+    expect(find.byType(VaultPage), findsNothing);
+    final kept = await tester.runAsync(VaultRegistry.load);
+    expect(kept!.boxPageShown, isTrue);
     await close(tester);
   });
 

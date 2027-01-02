@@ -10,7 +10,7 @@ import 'package:anthorum_ui/ds/app_sheet.dart';
 /// How a person starts on this device: with an empty journal, with a look at
 /// the sample vault first, with the notes they already have, or with an
 /// invitation someone sent.
-enum StartWay { fresh, sample, device, nextcloud, folder, invitation }
+enum StartWay { fresh, sample, device, code, nextcloud, folder, invitation }
 
 /// What the start page returns. [folder] is a computer's own place for the
 /// Anthorum folder (docs/app-folders.md), null for Documents › Anthorum.
@@ -51,6 +51,7 @@ class _StartPageState extends State<StartPage> {
   Future<void> _existing() async {
     final way = await showAppSheet<StartWay>(
       context,
+      isScrollControlled: true,
       builder: (_) => StartExistingSheet(
         canOpenFolder: widget.canOpenFolder,
         canOpenInvitation: widget.canOpenInvitation,
@@ -145,6 +146,13 @@ class StartExistingSheet extends StatelessWidget {
           Icons.devices_outlined,
           'On my other device',
           'Connect the two with a code',
+        ),
+        // Surface: firstStart
+        (
+          StartWay.code,
+          Icons.qr_code_scanner,
+          'In a box someone shares with me',
+          'Scan the code on their device',
         ),
         // Surface: firstStart
         (

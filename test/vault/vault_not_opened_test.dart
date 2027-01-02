@@ -110,7 +110,7 @@ void main() {
 
   /// The page of the vault [name], from its row in the sheet.
   Future<void> openPage(WidgetTester tester, String name) async {
-    await tester.tap(find.text(name).last);
+    await tester.tap(find.byTooltip('About $name'));
     await turn(tester);
     await settle(tester, find.text('My devices'));
     await turn(tester);

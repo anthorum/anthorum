@@ -113,14 +113,18 @@ Future<void> shareOwnVault(
 
 /// The shared vault that [code] connects: the one on this device, or a new one
 /// that is empty until the first sync, with [you] as a member. No other vault
-/// takes part. Null when no name was given.
+/// takes part. Null when no name was given. A box that is not shared yet has no
+/// id in its code: it always gets a new, empty one here.
 Future<VaultEntry?> vaultForCode(
   VaultRegistry registry,
   PairingCode code, {
   required AskWho askWho,
   Directory? supportDirectory,
 }) async {
-  final id = code.space!;
+  final id = code.space;
+  if (id == null) {
+    return _newVault(registry, code.vaultName!, supportDirectory, (_) async {});
+  }
   final spaces = await groupSpaces(registry.entries);
   for (final entry in registry.entries) {
     if (spaces[entry.id]?.id == id) return entry;

@@ -90,6 +90,9 @@ abstract interface class VaultLifecycleHost implements HomeHost {
 
   Future<void> showDevices();
 
+  /// Asks for a code and adds the box it is for.
+  Future<void> addBoxByCode();
+
   Future<void> openInvitation();
 
   Future<bool> showSyncSettings();
@@ -304,7 +307,8 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
         await _settleNewVault();
       }
       if (start?.way
-          case final way? && (StartWay.device || StartWay.nextcloud)) {
+          case final way? &&
+              (StartWay.device || StartWay.code || StartWay.nextcloud)) {
         unawaited(connectStart(way));
       } else if (!registry.onboardingComplete) {
         await registry.completeOnboarding();
@@ -331,17 +335,23 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
       while (true) {
         if (way == StartWay.device) {
           await home.showDevices();
+        } else if (way == StartWay.code) {
+          await home.addBoxByCode();
         } else {
           await home.showSyncSettings();
         }
         final now = registry.active;
         if (now.id != first.id || now.peers.isNotEmpty || now.cloud != null) {
+          // The box came beside their own, which is ready for later.
+          if (way == StartWay.code) await _settleNewVault(first.storage);
           break;
         }
         final next = await _askStart();
         if (next == null) return;
         way = next.way;
-        if (way == StartWay.device || way == StartWay.nextcloud) continue;
+        if (way case StartWay.device || StartWay.code || StartWay.nextcloud) {
+          continue;
+        }
         if (way == StartWay.fresh) {
           await _settleNewVault();
           break;
@@ -796,8 +806,8 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
 
   /// A new vault starts with the core only. The others appear with their first
   /// content; OpenLabTwin and Developer never do, which this marks (CX.2).
-  Future<void> _settleNewVault() async {
-    final storage = workspace.vault?.storage;
+  Future<void> _settleNewVault([VaultStorage? closed]) async {
+    final storage = closed ?? workspace.vault?.storage;
     // Only a vault that was never used: an existing one keeps its extensions.
     if (storage == null || !await vaultIsFresh(storage)) return;
     try {

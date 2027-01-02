@@ -83,6 +83,29 @@ class VaultPageFlow extends HomeFlow<VaultPageHost> {
   Future<List<VaultFacts>> allFacts() =>
       boxFacts(vaultRegistry?.entries ?? const <VaultEntry>[]);
 
+  /// A tap in the list of boxes opens [entry]. Only the first such tap shows
+  /// its page, so that a person knows what a box has; later the page is behind
+  /// the row's own button.
+  Future<void> openFromList(VaultEntry entry) async {
+    final registry = vaultRegistry;
+    if (registry == null) return;
+    if (registry.boxPageShown) return _openOnly(entry);
+    await guarded(context, 'open ${entry.name}', () async {
+      await registry.setBoxPageShown();
+      return null;
+    });
+    await showVaultPage(entry);
+  }
+
+  /// Opens [entry] on the first screen, over which nothing stays.
+  Future<void> _openOnly(VaultEntry entry) async {
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    await guarded(context, 'open ${entry.name}', () async {
+      await home.switchVault(entry);
+      return null;
+    });
+  }
+
   /// Returns when the page is closed.
   Future<void> showVaultPage(VaultEntry entry) async {
     if (vaultRegistry == null || !context.mounted) return;
@@ -240,15 +263,7 @@ class VaultPageFlow extends HomeFlow<VaultPageHost> {
       }),
     );
     return VaultPageActions(
-      open: () {
-        Navigator.of(page).popUntil((route) => route.isFirst);
-        unawaited(
-          guarded(context, 'open ${entry.name}', () async {
-            await home.switchVault(entry);
-            return null;
-          }),
-        );
-      },
+      open: () => unawaited(_openOnly(entry)),
       share: () => unawaited(run('add a person', () => add.show(entry))),
       sendPages: () => onThis('send pages', home.showShares),
       addDevice: () => unawaited(run('add a device', () => add.show(entry))),

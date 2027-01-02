@@ -1,4 +1,4 @@
-// Surface: vaultsGroupSpace
+// Surface: vaultsScan
 import 'package:anthorum_core/anthorum_core.dart' show GroupMember;
 import 'package:anthorum_ui/ds/app_section.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';

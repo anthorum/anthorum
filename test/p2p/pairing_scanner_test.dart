@@ -35,8 +35,8 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.textContaining('Scan').first);
-    await tester.tap(find.textContaining('Scan').first);
+    await tester.ensureVisible(find.text('Scan their code instead'));
+    await tester.tap(find.text('Scan their code instead'));
     await tester.pumpAndSettle();
     expect(find.textContaining('permissionDenied'), findsNothing);
     await tester.tap(find.text('Type the code'));
