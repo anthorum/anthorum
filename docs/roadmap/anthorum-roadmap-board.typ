@@ -4137,6 +4137,22 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "now"),
 )
 
+#tylog.task(
+  id: "GT.1",
+  text: "anthorum explore and the agents' explore say how two things connect, step by step, and which pages are...",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "now"),
+)
+
+#tylog.task(
+  id: "GT.2",
+  text: "In the graph a chosen page has one button, How it connects: the way to any other page, and the pages close...",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "now"),
+)
+
 == G9 Thesis evaluation and writing
 
 #tylog.task(
