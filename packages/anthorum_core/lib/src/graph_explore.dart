@@ -110,8 +110,9 @@ class ExploreData {
       ).entries) {
         if (paths.length < kConceptMinNotes) continue;
         for (final path in paths) {
-          if (ids[path] case final id?)
+          if (ids[path] case final id?) {
             yield (from: id, to: '#$tag', by: 'tag');
+          }
         }
       }
     }
@@ -361,8 +362,9 @@ String wayText(
   ]);
   final ends = '${show(a.id!)} to ${show(b.id!)}';
   if (way == null) return [?inside, 'No way from $ends'].join('\n');
-  if (way.isEmpty)
+  if (way.isEmpty) {
     return [?inside, '${show(a.id!)}: both are the same'].join('\n');
+  }
   final room = budget.clamp(200, 10000) * 4;
   final out = [
     ?inside,

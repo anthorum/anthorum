@@ -129,8 +129,9 @@ GraphWays<GraphEdge> waysOfBox(VaultIndex index) => GraphWays([
 Map<String, int> openTasksByPage(Iterable<TaskRef> tasks) {
   final open = <String, int>{};
   for (final task in tasks) {
-    if (!isTaskClosed(task))
+    if (!isTaskClosed(task)) {
       open.update(task.notePath, (n) => n + 1, ifAbsent: () => 1);
+    }
   }
   return open;
 }
