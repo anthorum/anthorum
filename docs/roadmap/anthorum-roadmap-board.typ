@@ -859,6 +859,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "ID.118",
+  text: "A code block typed with three backticks in the editor becomes plain text: Habits and diagrams can only be...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
 == Goals
 
 #tylog.task(
@@ -1014,7 +1022,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "8", column: "later",),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "9", column: "later",),
 )
 
 #tylog.task(
@@ -4153,6 +4161,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "now"),
 )
 
+#tylog.task(
+  id: "RC.92",
+  text: "Older versions of a page marks the changed words and the lines that only moved (owner 2027-01-02, after...",
+  status: "done",
+  tags: ("g8",),
+  properties: (column: "later"),
+)
+
 == G9 Thesis evaluation and writing
 
 #tylog.task(
@@ -5294,6 +5310,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   status: "done",
   tags: ("g11",),
   properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "WT.12",
+  text: "How the parts work together is read again every day, by itself (owner, 2027-01-02: \"we need to recheck...",
+  status: "todo",
+  tags: ("g11",),
+  properties: (left: "partly built; left: one night by itself on the Mac, and every part read once", column: "later"),
 )
 
 == Later: parked, no date

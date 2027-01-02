@@ -193,6 +193,58 @@ void main() {
     );
   });
 
+  group('a changed line', () {
+    List<List<String>> words(String old, String fresh) {
+      final change = changedWords(old, fresh);
+      return [
+        [for (final w in change.old) old.substring(w.start, w.end)],
+        [for (final w in change.fresh) fresh.substring(w.start, w.end)],
+      ];
+    }
+
+    test('names its words, whole and with accents', () {
+      expect(words('Mulch in March, twice.', 'Mulch in early April, twice.'), [
+        ['March'],
+        ['early April'],
+      ]);
+      expect(words('Reunião às dez\nSala 2', 'Reunião às onze\nSala 21'), [
+        ['dez', '2'],
+        ['onze', '21'],
+      ]);
+      expect(words('Dig the bed', 'Dig the bed now'), [
+        <String>[],
+        ['now'],
+      ]);
+    });
+
+    test('with little in common has no words of its own', () {
+      expect(words('Tea with Ines', 'Order seeds before February'), [
+        <String>[],
+        <String>[],
+      ]);
+    });
+  });
+
+  group('moved lines', () {
+    List<String> moved(String now, String then) {
+      final blocks = conflictBlocks(now, then);
+      return [for (final i in movedBlocks(blocks)) blocks[i].text];
+    }
+
+    test('are found on both sides', () {
+      expect(moved('Beds\nHerbs\nCare\nDig\n', 'Beds\nDig\nHerbs\nCare\n'), [
+        'Dig\n',
+        'Dig\n',
+      ]);
+    });
+
+    test('are not lines that went, signs, or other line endings', () {
+      expect(moved('Beds\nHerbs\n', 'Beds\nDig\nHerbs\n'), isEmpty);
+      expect(moved('a1\nb1\n)\n', ')\na1\nb1\n'), isEmpty);
+      expect(moved('Beds\nHerbs\n', 'Beds\r\nHerbs\r\n'), isEmpty);
+    });
+  });
+
   group('ticked lines', () {
     String back(String now, String then, bool Function(ConflictBlock) tick) {
       final blocks = conflictBlocks(now, then);

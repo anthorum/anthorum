@@ -154,7 +154,29 @@ void main() {
       );
       await tester.pumpAndSettle();
       if (kind == 'Articles') {
-        expect(await storage.exists(SharedArticle.parse(value)!.path), isTrue);
+        final job = SharedArticle.parse(value)!.path;
+        expect(await storage.exists(job), isTrue);
+        // Asked for again: it says how that one stands.
+        for (final (status, said) in [
+          ('queued', 'This link waits in Incoming already'),
+          ('done', 'This link is saved already'),
+        ]) {
+          await storage.writeText(job, jsonEncode({'status': status}));
+          ScaffoldMessenger.of(
+            tester.element(find.byType(NavigationBar)),
+          ).clearSnackBars();
+          await tester.pumpAndSettle();
+          await tester.tap(find.widgetWithText(FloatingActionButton, label));
+          await tester.pumpAndSettle();
+          await tester.enterText(
+            find.byKey(const Key('library-add-text')),
+            value,
+          );
+          await tester.pump();
+          await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+          await tester.pumpAndSettle();
+          expect(find.text(said), findsOneWidget);
+        }
       } else {
         final paths = storage.files.keys.where(
           (path) =>

@@ -12,6 +12,7 @@ Working records (plans, research, audits, wave briefs, handoffs, reports) are no
 | [dev/database.md](dev/database.md) | The SQLite tables, revisions, a new schema version |
 | [dev/search-index.md](dev/search-index.md) | How notes are indexed and searched, the two version numbers |
 | [parts.md](parts.md) | The parts of Anthorum and where they meet: packages, features, folders of a box. Drawn from the code |
+| [dev/parts-check.md](dev/parts-check.md) | The daily reading of how the parts work together, and what to do with its issue |
 | [dev/p2p.md](dev/p2p.md) | Sync between paired devices |
 | [dev/tools.md](dev/tools.md) | Diagnostics, clean-up scripts, Mac jobs, Maestro, environment variables |
 | [dev/testing.md](dev/testing.md), [dev/every-button.md](dev/every-button.md) | Tests |
