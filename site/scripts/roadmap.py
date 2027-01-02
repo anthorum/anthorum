@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[2]
 BOARD = ROOT / "docs/roadmap/anthorum-roadmap-board.typ"
 PUBLIC = ROOT / "site/roadmap-public.toml"
 OUT = ROOT / "site/data/roadmap.json"
-BLOG = ROOT / "site/content/blog"
+BLOG = ROOT / "site/release-posts"  # site/hugo.toml shows it as part of the blog
 RELEASES = "https://api.github.com/repos/anthorum/anthorum/releases?per_page=50"
 
 TASK = re.compile(r"#tylog\.task\((.*?)\n\)", re.S)
@@ -175,6 +175,7 @@ def main():
                  shipped, date.today().isoformat())
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    BLOG.mkdir(exist_ok=True)
     for old in BLOG.glob("release-*.md"):
         old.unlink()
     posts = [r for r in shipped if r["short"]]
