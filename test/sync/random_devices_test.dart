@@ -175,7 +175,7 @@ class _World {
       final search = SavedSearch(name: name, query: 'words of $name');
       await (remove ? store.remove(search) : store.add(search));
     } else if (kind == 'star') {
-      await toggleStoredFavorite(FavoritesStore(storage), name);
+      await setStoredFavorite(FavoritesStore(storage), name, !remove);
     } else {
       final all = await _calendarFile(device);
       final feeds = [
