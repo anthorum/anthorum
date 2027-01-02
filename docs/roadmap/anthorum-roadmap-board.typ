@@ -3185,6 +3185,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "TP.16",
+  text: "Your year shows in the menu only from 1 December to 1 January and is hidden the rest of the year",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "later"),
+)
+
 == G6 Paper archive results
 
 #tylog.task(
