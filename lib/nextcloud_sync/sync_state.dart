@@ -63,6 +63,10 @@ Future<void> saveSyncStateForTesting(
   Map<String, String?>? folders,
 }) => sync._saveSyncState(vault, cursors, rootEtag: rootEtag, folders: folders);
 
+/// Deletes the lists that this box and the remote of [config] had in common.
+Future<void> forgetSharedLists(VaultStorage storage, NextcloudConfig config) =>
+    Vault.forgetSharedLists(storage, NextcloudSync(config)._listsWith);
+
 extension _SyncStatePersistence on NextcloudSync {
   bool _isChanged(DateTime? now, int? previousMillis) {
     if (now == null) return false;

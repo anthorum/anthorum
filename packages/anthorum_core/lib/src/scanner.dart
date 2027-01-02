@@ -2589,9 +2589,11 @@ String removeBodyTags(
   bool named(String tag) => gone.contains(normalizeTag(tag, synonyms));
   bool goes(String tag) => named(unescapeMarkup(tag));
   final lines = <String>[];
-  for (final line in source.substring(start).split('\n')) {
+  final body = source.substring(start).split('\n');
+  final code = _codeLines(body);
+  for (final (i, line) in body.indexed) {
     final tags = _legacyTags(line);
-    if (!tags.any(named)) {
+    if (code.contains(i) || !tags.any(named)) {
       lines.add(line);
       continue;
     }

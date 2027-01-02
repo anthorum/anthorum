@@ -280,6 +280,12 @@ The fence is green.
       ])
         for (final format in const ['text', 'mermaid', 'graphml'])
           {'what': what, 'depth': 2, 'format': format, 'unsure': true},
+      for (final id in ['Garden', ...closedIds]) ...[
+        {'what': 'open-note', 'to': id},
+        {'what': id, 'to': 'open-note'},
+        {'what': id, 'near': true},
+      ],
+      {'what': 'open-note', 'near': true},
     ],
   };
 
@@ -332,6 +338,8 @@ The fence is green.
       ('add_task', (String id) => {'id': id, 'text': 'x'}),
       ('edit_note', (String id) => {'id': id, 'mode': 'append', 'text': 'x'}),
       ('explore', (String id) => {'what': id}),
+      ('explore', (String id) => {'what': 'open-note', 'to': id}),
+      ('explore', (String id) => {'what': id, 'near': true}),
       ('recall', (String id) => {'query': id}),
       ('search', (String id) => {'query': '"$id"'}),
       (
@@ -405,6 +413,40 @@ The fence is green.
       expect(read('notes/garden.typ'), contains('A new line.'));
     },
   );
+
+  test('a rewrite can not put the mark in place of a closed name', () async {
+    final (seen, _) = await call('get_note', {'id': 'open-note'});
+    expect(seen, contains(closedMark));
+    final before = pages();
+    for (final mode in ['replace_section', 'append']) {
+      final (text, error) = await call('edit_note', {
+        'id': 'open-note',
+        'mode': mode,
+        if (mode == 'replace_section') 'heading': 'Plan',
+        'text': 'Plant the tulips near $closedMark.',
+      });
+      expect(error, isTrue, reason: text);
+      expect('\n'.allMatches(text), isEmpty);
+    }
+    // Without the mark too: the section it replaces holds the real name.
+    final (said, refused) = await call('edit_note', {
+      'id': 'open-note',
+      'mode': 'replace_section',
+      'heading': 'Plan',
+      'text': 'Plant the tulips.',
+    });
+    expect(refused, isTrue, reason: said);
+    expect('\n'.allMatches(said), isEmpty);
+    expect(pages(), before);
+    expect(proposals(), isEmpty);
+    // An agent on this computer sees the real name and may write the words.
+    final (_, error) = await call('edit_note', {
+      'id': 'open-note',
+      'mode': 'append',
+      'text': 'The sign says $closedMark.',
+    }, online: false);
+    expect(error, isFalse);
+  });
 
   test('the door does not stop a clock, rename or log work', () async {
     final before = pages();

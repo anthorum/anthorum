@@ -11,6 +11,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:yaml/yaml.dart';
 
 import '../sync_paths.dart' show isSyncableVaultPath;
 import 'annotations.dart' show reviewNotePaths;
@@ -843,8 +844,26 @@ Future<void> _addRows(VaultStorage from, VaultStorage to, String path) =>
       await to.appendBytes(path, utf8.encode(add.join()));
     });
 
-/// The entries of a bibliography, each with its lines, by key.
-Map<String, String> _references(String yaml) {
+/// The entries of a bibliography, each as a block of its own, by key.
+Map<String, String> _references(String source) {
+  final YamlNode root;
+  try {
+    root = loadYamlNode(source);
+  } on YamlException {
+    return _referenceLines(source);
+  }
+  if (root is! YamlMap || root.style != CollectionStyle.FLOW) {
+    return _referenceLines(source);
+  }
+  // `{key: {type: Book, …}, …}`: an entry can't be added behind it as a line.
+  return {
+    for (final MapEntry(:key, :value) in root.nodes.entries)
+      '${(key as YamlNode).value}':
+          '${key.span.text}: ${value.span.text.trim().replaceAll('\n', '\n  ')}\n',
+  };
+}
+
+Map<String, String> _referenceLines(String yaml) {
   final entries = <String, StringBuffer>{};
   StringBuffer? open;
   for (final line in const LineSplitter().convert(yaml)) {
@@ -878,7 +897,11 @@ Future<void> _addReferences(
           value,
     ];
     if (add.isEmpty) return;
-    final head = known.isEmpty ? '' : '${there.trimRight()}\n';
+    final head = known.isEmpty
+        ? ''
+        : there.trimLeft().startsWith('{')
+        ? known.values.join()
+        : '${there.trimRight()}\n';
     await to.writeText(_bibliographyPath, '$head${add.join()}');
   });
 }
@@ -1044,7 +1067,7 @@ class ProjectNotAllHere implements Exception {
 /// Those of the moved [files] that may not have reached [from] yet. Left out is
 /// what was taken away there: a page deleted, renamed or joined with another,
 /// what went with a deleted trip or book, and a picture or file that nothing
-/// there names any more. The deletion of a board alone leaves no trace.
+/// there names any more, and a board that has a kept copy there.
 Future<List<String>> _notArrived(
   VaultStorage from,
   Iterable<String> files,
@@ -1054,6 +1077,15 @@ Future<List<String>> _notArrived(
       if (!await from.exists(path)) path,
   ];
   if (gone.isEmpty) return gone;
+  // A board is deleted with a kept copy, `.anthorum/undo/sync-<time>/<path>`,
+  // and no other trace. With a copy here, it did arrive.
+  for (final entry in await from.list(path: _undoRoot, recursive: true)) {
+    final parts = entry.path.split('/');
+    if (entry.isDirectory || parts.length < 4) continue;
+    if (!parts[2].startsWith('sync-')) continue;
+    final path = parts.sublist(3).join('/');
+    if (path.endsWith('.board.json')) gone.remove(path);
+  }
   final removed = await readRemoved(from);
   final deleted = {
     for (final receipt in (await readDeletionReceipts(from)).values)

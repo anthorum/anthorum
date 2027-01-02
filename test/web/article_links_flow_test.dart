@@ -117,6 +117,30 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
+  testWidgets('a link asked for from another note is linked here too', (
+    tester,
+  ) async {
+    final (home, storage) = await _mount(tester);
+    await storage.writeText(
+      _job('https://github.com/VERT-sh/VERT'),
+      jsonEncode({
+        'url': 'https://github.com/VERT-sh/VERT',
+        'status': 'done',
+        'origin': 'notes/other.typ',
+        'note_path': 'articles/vert.typ',
+      }),
+    );
+    // By itself the app touches only the note the link was asked from.
+    expect(await home.relinkArticlesForTesting(), 0);
+    await home.saveLinksAsArticlesForTesting();
+    await tester.pumpAndSettle();
+    expect(
+      home.workspace.source,
+      contains('+ #tylog.ref-note("vert")[VERT file converter]\n'),
+    );
+    await tester.pumpWidget(const SizedBox());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
   testWidgets('a finished job relinks its origin today after refresh', (
     tester,
   ) async {
@@ -147,6 +171,30 @@ void main() {
       home.workspace.source,
       contains('+ #tylog.ref-note("vert")[VERT file converter]\n'),
     );
+    await tester.pumpWidget(const SizedBox());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  testWidgets('today keeps a link that only another note asked for', (
+    tester,
+  ) async {
+    final (home, storage) = await _mount(tester);
+    final String today = await home.workspace.vault.todayNote();
+    await storage.writeText(today, _source);
+    home.workspace.replaceNote(today, _source);
+    const url = 'https://github.com/VERT-sh/VERT';
+    await storage.writeText(
+      _job(url),
+      jsonEncode({
+        'url': url,
+        'status': 'done',
+        'origin': 'notes/other.typ',
+        'note_path': 'articles/vert.typ',
+      }),
+    );
+    await home.refreshArticleJobsForTesting();
+    await tester.pumpAndSettle();
+    expect(await storage.readText(today), _source);
+    expect(home.workspace.source, _source);
     await tester.pumpWidget(const SizedBox());
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 

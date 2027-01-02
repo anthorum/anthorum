@@ -10,6 +10,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/removed_by_hand.dart';
 import 'package:anthorum_core/write_turns.dart';
 import 'package:test/test.dart';
+import 'package:yaml/yaml.dart';
 
 String _page(
   String id, {
@@ -242,6 +243,25 @@ void main() {
     final references = await own.readText('_system/bibliography.yml');
     expect(references, contains('new2022'));
     expect(references, contains('beta2021'));
+  });
+
+  test('a bibliography written in braces goes along and takes more', () async {
+    await main.writeText(
+      '_system/bibliography.yml',
+      '{alpha2020: {type: Book, title: A},\n'
+          ' beta2021: {type: Book,\n title: "B: a {river}"}}\n',
+    );
+    await own.writeText(
+      '_system/bibliography.yml',
+      '{new2022: {type: Book, title: New}}\n',
+    );
+    await move(keep: true);
+    final references =
+        loadYaml(await own.readText('_system/bibliography.yml')) as Map;
+    expect(references, {
+      'new2022': {'type': 'Book', 'title': 'New'},
+      'beta2021': {'type': 'Book', 'title': 'B: a {river}'},
+    });
   });
 
   test('the list says what goes, what is offered and what stays', () async {
@@ -835,6 +855,20 @@ void main() {
     for (final path in ['notes/plan.typ', 'notes/field.typ', board]) {
       expect(await main.exists(path), isFalse, reason: path);
     }
+  });
+
+  test('a board deleted there does not stop the way back', () async {
+    await move();
+    const board = 'boards/k.board.json';
+    // As the app deletes a board: a kept copy, then the file.
+    await own.writeBytes(
+      '.anthorum/undo/sync-1/$board',
+      await own.readBytes(board),
+    );
+    await own.delete(board);
+    await back();
+    expect(await main.exists('notes/plan.typ'), isTrue);
+    expect(await main.exists(board), isFalse);
   });
 
   test('an answer given while the logs are joined is kept', () async {

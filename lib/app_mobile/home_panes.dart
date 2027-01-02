@@ -1435,8 +1435,8 @@ extension _HomePanes on _HomeScreenState {
                             if (mounted) {
                               showSnack(
                                 context,
-                                'Fill info requested. The draft appears in Incoming '
-                                'after your computer has made it.',
+                                'Fill info requested. If your computer finds '
+                                'something, it appears in Incoming.',
                               );
                             }
                           } catch (error, stack) {

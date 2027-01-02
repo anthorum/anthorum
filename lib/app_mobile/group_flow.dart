@@ -192,7 +192,7 @@ class GroupFlow extends HomeFlow<GroupHost> {
         );
 
   /// The open vault that this device already said it is over for.
-  Vault? _toldEnded;
+  Vault? _toldEnded, _askedWho;
 
   /// Says that the open shared vault has ended, or that this person left it on
   /// another device, and offers to remove the copy here. Once while it is open.
@@ -204,6 +204,14 @@ class GroupFlow extends HomeFlow<GroupHost> {
       if (identical(_toldEnded, v)) return;
       final space = await readGroupSpace(v.storage);
       if (space == null) return;
+      if (workspace.groupAsksWho &&
+          !space.ended &&
+          identical(vault, v) &&
+          !identical(_askedWho, v)) {
+        _askedWho = v;
+        await _me(v.markedStorage, space);
+        await workspace.reloadGroupRole();
+      }
       final me = await readGroupMe(v.storage);
       final left = space.member(me ?? '')?.left ?? false;
       if (!space.ended && !left) return;

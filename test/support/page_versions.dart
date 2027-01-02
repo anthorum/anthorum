@@ -63,3 +63,14 @@ PageVersionPage gardenVersionPage() => PageVersionPage(
   now: gardenNow,
   reader: (body) => AnthorumReadView(source: body),
 );
+
+/// A version with one word that changed since and one line that moved.
+PageVersionPage gardenWordsPage() => PageVersionPage(
+  title: 'Garden plan',
+  version: PageVersion(
+    at: gardenVersions()[2].at,
+    body: '$_top$_seeds$_herbs$_care',
+  ),
+  now: gardenNow.replaceFirst('April', 'May'),
+  reader: (body) => AnthorumReadView(source: body),
+);

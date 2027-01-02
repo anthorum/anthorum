@@ -3493,18 +3493,22 @@ String _toolText(Object result) {
 /// [exploreGraph] as text; reads only.
 Future<int> _explore(List<String> args) async {
   const usage =
-      'Expected explore <vault> <what> [--depth 1|2] [--relation <r>] [--budget <tokens>] [--checkout [<owner/name>=]<dir>]';
+      'Expected explore <vault> <what> [--depth 1|2] [--relation <r>] [--budget <tokens>] [--checkout [<owner/name>=]<dir>], or explore <vault> <what> --to <other> | --near [--budget <tokens>]';
   if (args.length < 2 || args[0].startsWith('-') || args[1].startsWith('-')) {
     throw _UsageException(usage);
   }
   var depth = 1, budget = 1500;
-  String? relation;
+  String? relation, to;
   // The working directory counts as a checkout when it is one (GF.7b).
   final checkouts = [Directory.current.path];
-  for (var i = 2; i < args.length; i += 2) {
-    if (i + 1 >= args.length) throw _UsageException(usage);
-    final value = args[i + 1];
-    switch (args[i]) {
+  final near = args.contains('--near');
+  final options = [...args.skip(2).where((arg) => arg != '--near')];
+  for (var i = 0; i < options.length; i += 2) {
+    if (i + 1 >= options.length) throw _UsageException(usage);
+    final value = options[i + 1];
+    switch (options[i]) {
+      case '--to' when value.trim().isNotEmpty:
+        to = value;
       case '--depth' when value == '1' || value == '2':
         depth = int.parse(value);
       case '--relation':
@@ -3516,6 +3520,10 @@ Future<int> _explore(List<String> args) async {
       default:
         throw _UsageException(usage);
     }
+  }
+  if ((to != null && near) ||
+      ((to != null || near) && (depth != 1 || relation != null))) {
+    throw _UsageException(usage);
   }
   final storage = LocalVaultStorage(Directory(args[0]).absolute);
   if ((await inspectVaultStorage(storage)).kind !=
@@ -3529,6 +3537,8 @@ Future<int> _explore(List<String> args) async {
       depth: depth,
       relation: relation,
       budget: budget,
+      to: to,
+      near: near,
       checkoutDirs: checkouts,
     ),
   );

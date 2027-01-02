@@ -83,6 +83,25 @@ void main() {
     expect(visibleTitles(tester), ['A', 'B', 'D']);
   });
 
+  testWidgets('a journal day with a star is under Favorites', (tester) async {
+    notes.add(_note('2026-12-30', 'daily/2026/12/2026-12-30.typ', 'daily'));
+    addTearDown(notes.removeLast);
+    await tester.pumpWidget(surface());
+    await tester.pumpAndSettle();
+    expect(visibleTitles(tester), ['A', 'B', 'D']);
+    await tester.pumpWidget(surface(favoriteIds: const ['2026-12-30']));
+    await tester.pumpAndSettle();
+    await toggleTick(tester, 'shelf', 'Favorites');
+    expect(visibleTitles(tester), ['2']);
+  });
+
+  testWidgets('an article with a star is under Favorites', (tester) async {
+    await tester.pumpWidget(surface(favoriteIds: const ['c-id', 'a-id']));
+    await tester.pumpAndSettle();
+    await toggleTick(tester, 'shelf', 'Favorites');
+    expect(visibleTitles(tester), ['A', 'C']);
+  });
+
   testWidgets('empty and missing favorite or recent entries are skipped', (
     tester,
   ) async {

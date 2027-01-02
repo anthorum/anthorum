@@ -41,11 +41,13 @@ class LibraryAddFlow extends HomeFlow<LibraryAddHost> {
       return;
     }
     try {
-      if (await v.storage.exists(article.path)) {
-        if (context.mounted) showSnack(context, 'This link is saved already');
+      final before = await article.enqueue(v.storage, device: home.webSaver);
+      if (before != null) {
+        if (context.mounted) {
+          showSnack(context, SharedArticle.askedBefore(before));
+        }
         return;
       }
-      await article.enqueue(v.storage, device: home.webSaver);
       home.processingJobWritten(v, article.path);
       if (context.mounted) home.showPageQueued();
     } catch (error, stack) {

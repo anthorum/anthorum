@@ -130,6 +130,9 @@
     "GiveVaultSheet": [
       "sync_give_vault_sheet"
     ],
+    "GraphConnectionsSheet": [
+      "graph_connections_sheet"
+    ],
     "GroupEndDialog": [
       "group_end_dialog"
     ],
@@ -391,7 +394,8 @@
       "page_version",
       "page_version_lines",
       "page_version_whole",
-      "page_version_restored"
+      "page_version_restored",
+      "page_version_words"
     ]
   },
   "parts": {

@@ -472,6 +472,17 @@ const _tools = [
           'minLength': 1,
           'description': 'Id, title, declaration or file name',
         },
+        'to': {
+          'type': 'string',
+          'minLength': 1,
+          'description':
+              'A second node: how the two connect, step by step, instead of the claims',
+        },
+        'near': {
+          'type': 'boolean',
+          'description':
+              'What shares the most with the node and is not linked to it, with open tasks and last change, instead of the claims',
+        },
         'depth': {'type': 'integer', 'minimum': 1, 'maximum': 2},
         'relation': {'type': 'string'},
         'budget': {
@@ -947,7 +958,13 @@ Future<Object> _callTool(
     final what = args['what'], depth = args['depth'];
     final relation = args['relation'], budget = args['budget'];
     final format = args['format'] ?? 'text', unsure = args['unsure'];
+    final to = args['to'], near = args['near'];
     if (what is! String ||
+        (to != null && (to is! String || to.trim().isEmpty)) ||
+        (near != null && near is! bool) ||
+        (to != null && near == true) ||
+        ((to != null || near == true) &&
+            (format != 'text' || (depth ?? 1) != 1 || relation != null)) ||
         !['text', ...graphExportFormats].contains(format) ||
         (unsure != null && unsure is! bool) ||
         what.trim().isEmpty ||
@@ -979,6 +996,8 @@ Future<Object> _callTool(
         depth: depth as int? ?? 1,
         relation: relation as String?,
         budget: budget as int? ?? 1500,
+        to: to as String?,
+        near: near == true,
         cache: cache,
         checkoutDirs: [if (online == null) Directory.current.path],
       ),
@@ -1180,6 +1199,31 @@ Future<Object> _callTool(
                 RegExp(r'[\x00-\x1f\x7f]').hasMatch(heading))) ||
         (mode == 'append' && heading != null)) {
       return reply('Invalid arguments', error: true);
+    }
+    // The chat saw `[closed]` where the page names a closed note: its text
+    // would put that mark in place of the real name.
+    if (online != null && text.contains(closedMark)) {
+      return reply(
+        'Unable to edit note: leave out $closedMark, it stands for a note '
+        'that is closed here; add your text without it',
+        error: true,
+      );
+    }
+    // A new section would take the place of one whose closed names the chat
+    // never saw: they would be gone from the page.
+    if (online != null && mode == 'replace_section') {
+      try {
+        final (:path, source: _) = await notes.single(id);
+        if (online.namesClosed(await LocalVaultStorage(root).readText(path))) {
+          return reply(
+            'Unable to edit note: this page names a note that is closed '
+            'here, so its sections can not be replaced; use mode append',
+            error: true,
+          );
+        }
+      } catch (error) {
+        return reply('Unable to edit note: $error', error: true);
+      }
     }
     try {
       final (:path, :title) = await editNoteText(

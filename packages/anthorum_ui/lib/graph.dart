@@ -65,6 +65,7 @@ class GraphView extends StatefulWidget {
     this.initialSelectedPath,
     this.onSelectionChanged,
     this.onProposedTap,
+    this.onConnections,
     this.nodeColors = const {},
   });
 
@@ -93,6 +94,9 @@ class GraphView extends StatefulWidget {
   final String? initialSelectedPath;
   final ValueChanged<String?>? onSelectionChanged;
   final ValueChanged<String>? onProposedTap;
+
+  /// Shows how the chosen page connects to others; null hides the button.
+  final ValueChanged<String>? onConnections;
 
   /// Community assignment (from [computeCommunities]): node colours under the
   /// Topic lens on every map; on Network also clustered layout and zones.
@@ -183,6 +187,28 @@ class _GraphViewState extends State<GraphView>
         : clusterAggregates(graph, positions, communities);
   }
 
+  /// Network draws zones from afar: there the zones keep apart, and loose
+  /// members would widen them. A small box shows its dots at once: then the
+  /// dots keep apart, as on the other maps.
+  Map<String, Offset> _place(
+    Map<String, Offset> pos,
+    NoteGraph graph,
+    Size viewport,
+  ) {
+    final zones = _zoneCommunities;
+    bool opensAsZones(Map<String, Offset> at) =>
+        clusterAggregates(graph, at, zones!).length >= 2 &&
+        graphFitScale(pointBounds(at.values), viewport) < kLodZoomThreshold;
+    if (zones != null) {
+      final apart = separateZones(pos, graph, zones);
+      if (opensAsZones(apart)) return apart;
+    }
+    final spread = spreadDots(pos, graph, viewport);
+    return zones != null && opensAsZones(spread)
+        ? separateZones(spread, graph, zones)
+        : spread;
+  }
+
   /// Computes positions once per node-set: inline for small graphs, in an
   /// isolate for large ones. While a filter relayout runs, the old positions
   /// stay on screen ([_stale]) instead of a spinner.
@@ -199,11 +225,7 @@ class _GraphViewState extends State<GraphView>
     final plan = planGraphLayout(graph, canvas, communities: _zoneCommunities);
     void land(Map<String, Offset> pos) {
       _stale = false;
-      // Network draws zones from afar: loose members would widen them.
-      final zones = _zoneCommunities;
-      _positions = zones == null
-          ? spreadDots(pos, graph, _free(viewport))
-          : separateZones(pos, graph, zones);
+      _positions = _place(pos, graph, _free(viewport));
       _positionsCanvas = boundsCanvas(_positions!);
       _refreshClusters(graph);
     }
@@ -308,17 +330,29 @@ class _GraphViewState extends State<GraphView>
   @override
   Widget build(BuildContext context) {
     if (widget.graph.nodes.isEmpty) {
-      return widget.atlas.map == 'timeline'
-          ? const AppEmptyState(
-              icon: AppIcons.graph,
-              title: 'Nothing read yet',
-              hint: 'Articles you open or finish appear here, day by day.',
-            )
-          : const AppEmptyState(
-              icon: AppIcons.graph,
-              title: 'Graph is empty',
-              hint: 'Link pages to each other and they appear here.',
-            );
+      return switch (widget.atlas.map) {
+        'timeline' => const AppEmptyState(
+          icon: AppIcons.graph,
+          title: 'Nothing read yet',
+          hint: 'Articles you open or finish appear here, day by day.',
+        ),
+        // Only the open page has none near it; the others may have many links.
+        'local' when widget.onAtlasChanged != null => AppEmptyState(
+          icon: AppIcons.graph,
+          title: 'Nothing near this page',
+          hint: 'Nearby shows the pages that the open page is linked with.',
+          primaryAction: FilledButton(
+            onPressed: () =>
+                widget.onAtlasChanged!(widget.atlas.copyWith(map: 'allFiles')),
+            child: const Text('Show all pages'),
+          ),
+        ),
+        _ => const AppEmptyState(
+          icon: AppIcons.graph,
+          title: 'Graph is empty',
+          hint: 'Link pages to each other and they appear here.',
+        ),
+      };
     }
     final displayGraph = widget.graph;
     final selected = displayGraph.nodes
@@ -452,6 +486,19 @@ class _GraphViewState extends State<GraphView>
                           );
                       final from = root;
                       final to = selected.path;
+                      // A suggested link asks its own question: its answers
+                      // and the title need the room on a phone.
+                      final asks =
+                          proposed && widget.onAcceptSuggestion != null;
+                      void open() {
+                        if (selected.noteKind == 'proposed' &&
+                            widget.onProposedTap != null) {
+                          widget.onProposedTap!(selected.path);
+                        } else {
+                          widget.onOpenPath(selected.path);
+                        }
+                      }
+
                       return Material(
                         color: scheme.surfaceContainerLow,
                         elevation: kElevation2,
@@ -479,11 +526,10 @@ class _GraphViewState extends State<GraphView>
                                   widget.onAcceptSuggestion != null)
                                 Tooltip(
                                   message: 'Accept suggested link',
-                                  child: TextButton.icon(
+                                  child: TextButton(
                                     onPressed: () =>
                                         widget.onAcceptSuggestion!(from, to),
-                                    icon: const Icon(Icons.check),
-                                    label: const Text('Accept'),
+                                    child: const Text('Accept'),
                                   ),
                                 ),
                               if (proposed &&
@@ -491,26 +537,37 @@ class _GraphViewState extends State<GraphView>
                                   widget.onRejectSuggestion != null)
                                 Tooltip(
                                   message: 'Reject suggested link',
-                                  child: TextButton.icon(
+                                  child: TextButton(
                                     onPressed: () =>
                                         widget.onRejectSuggestion!(from, to),
-                                    icon: const Icon(AppIcons.close),
-                                    label: const Text('Reject'),
+                                    child: const Text('Reject'),
                                   ),
                                 ),
-                              FilledButton.tonalIcon(
-                                key: const Key('graph-open'),
-                                onPressed: () {
-                                  if (selected.noteKind == 'proposed' &&
-                                      widget.onProposedTap != null) {
-                                    widget.onProposedTap!(selected.path);
-                                  } else {
-                                    widget.onOpenPath(selected.path);
-                                  }
-                                },
-                                icon: const Icon(Icons.open_in_new),
-                                label: const Text('Open'),
-                              ),
+                              if (widget.onConnections != null &&
+                                  !asks &&
+                                  selected.kind == GraphNodeKind.note &&
+                                  selected.noteKind != 'proposed')
+                                IconButton(
+                                  key: const Key('graph-connections'),
+                                  tooltip: 'How it connects',
+                                  icon: const Icon(Icons.route_outlined),
+                                  onPressed: () =>
+                                      widget.onConnections!(selected.path),
+                                ),
+                              if (asks)
+                                IconButton(
+                                  key: const Key('graph-open'),
+                                  tooltip: 'Open',
+                                  onPressed: open,
+                                  icon: const Icon(Icons.open_in_new),
+                                )
+                              else
+                                FilledButton.tonalIcon(
+                                  key: const Key('graph-open'),
+                                  onPressed: open,
+                                  icon: const Icon(Icons.open_in_new),
+                                  label: const Text('Open'),
+                                ),
                             ],
                           ),
                         ),

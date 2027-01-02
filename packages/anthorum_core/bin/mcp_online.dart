@@ -364,6 +364,10 @@ class OnlineDoor {
   /// Whether the note at [path] is there for this door.
   bool sees(String path) => _open.contains(path);
 
+  /// Whether [text], as it is on the disk, names a closed note: the chat saw
+  /// [closedMark] there.
+  bool namesClosed(String text) => _closed.clean(text) != text;
+
   /// Every open note with its text, as this door shows it.
   Stream<({String path, String source})> pages() async* {
     for (final path in _open.toList()..sort()) {

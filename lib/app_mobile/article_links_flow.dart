@@ -81,13 +81,12 @@ class ArticleLinksFlow extends HomeFlow<ArticleLinksHost> {
       for (final link in bareLinks(workspace.source))
         if (selected.isEmpty || selected.contains(link.url)) link.url,
     };
-    final relinked = await relinkArticles(v, only: path);
+    final relinked = await relinkArticles(v, only: path, asked: true);
     var queued = 0;
     for (final url in urls) {
       if (_notArticles.hasMatch(url)) continue;
       final job = SharedArticle(url, origin: path);
-      if (await v.storage.exists(job.path)) continue;
-      await job.enqueue(v.storage, device: home.webSaver);
+      if (await job.enqueue(v.storage, device: home.webSaver) != null) continue;
       v.restoreWriteMarkers(job.path, stale: false, pendingSync: true);
       queued++;
     }
@@ -110,10 +109,15 @@ class ArticleLinksFlow extends HomeFlow<ArticleLinksHost> {
 
   /// Replaces the bare link of every finished article job in the note it came
   /// from. On its own (desktop) only past days: today may be open on another
-  /// device. [only] is a user action on that note, today included.
+  /// device. [only] is one note, today included; when a person [asked] for it, a
+  /// link whose article was asked for from another note counts too.
   // ponytail: reads every job file; index jobs by origin if the folder grows
   // past a few thousand.
-  Future<int> relinkArticles(Vault v, {String? only}) async {
+  Future<int> relinkArticles(
+    Vault v, {
+    String? only,
+    bool asked = false,
+  }) async {
     final currentIndex = index;
     const directory = '_system/jobs/articles';
     if (currentIndex == null || !await v.storage.exists(directory)) return 0;
@@ -122,12 +126,18 @@ class ArticleLinksFlow extends HomeFlow<ArticleLinksHost> {
     for (final entry in await v.storage.list(path: directory)) {
       if (entry.isDirectory || !entry.path.endsWith('.json')) continue;
       try {
-        if (jsonDecode(await v.storage.readText(entry.path)) case {
-          'status': 'done',
-          'url': final String url,
-          'origin': final String origin,
-          'note_path': final String notePath,
-        } when only == null ? origin != today : origin == only) {
+        if (jsonDecode(await v.storage.readText(entry.path))
+            case final Map<String, dynamic> job &&
+                {
+                  'status': 'done',
+                  'url': final String url,
+                  'note_path': final String notePath,
+                }) {
+          final origin = asked ? only : job['origin'];
+          if (only != null && origin != only) continue;
+          // An article's own page keeps the address it came from.
+          if (origin is! String || origin == notePath) continue;
+          if (only == null && origin == today) continue;
           if (currentIndex.notesByPath[notePath] case final article?) {
             byOrigin.putIfAbsent(origin, () => []).add((url, article));
           }

@@ -17,5 +17,6 @@ void main() {
   test('a line with pipes and no rule under it stays text', () {
     expect(markdownToTypst('a | b\nc'), 'a | b\nc');
     expect(markdownToTypst('a | b\n---'), 'a | b\n---');
+    expect(markdownToTypst('|\n|'), '|\n|');
   });
 }

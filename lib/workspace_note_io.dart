@@ -785,6 +785,15 @@ extension _WorkspaceNoteIo on WorkspaceController {
       }
       if (!identical(vault, opened)) throw StateError('Box changed');
       final nowMs = _now().millisecondsSinceEpoch;
+      if (previous != null && value != null) {
+        await keepTextFromOutside(
+          database: db,
+          path: path,
+          before: utf8.decode(previous, allowMalformed: true),
+          after: value,
+          atMs: nowMs,
+        );
+      }
       if (await opened.storage.exists(path)) {
         await persistNoteSource(
           database: db,

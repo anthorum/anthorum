@@ -146,6 +146,7 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
     final loadGeneration = ++_mountLoadGeneration;
     shareSpace = await readShareSpace(storage);
     await reloadGroupRole();
+    if (groupAsksWho) onGroupChanged?.call();
     try {
       final path = await settingsPathFor(storage, mountsSettingsPath);
       final loaded = await readMounts(storage, path);
@@ -223,18 +224,50 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
     if (_owns(opened, generation)) notifyListeners();
   }
 
-  Future<void> _writeSharedCalendars(Vault opened, List<Object?> feeds) =>
-      inSettingsTurn(opened.storage, WorkspaceController.calendarsSyncPath, (
-        path,
-      ) async {
-        // A damaged file throws: this device shows its own list then, and
-        // saving that would replace the calendars of every device.
-        final all = await readSettingsMap(opened.storage, path) ?? {};
-        await opened.storage.writeText(
-          path,
-          const JsonEncoder.withIndent('  ').convert({...all, 'feeds': feeds}),
-        );
-      });
+  /// The list as saved: with a [before], only what [feeds] changed in it.
+  Future<List<Object?>> _writeSharedCalendars(
+    Vault opened,
+    List<Object?> feeds,
+    List<Object?>? before,
+  ) => inSettingsTurn(opened.storage, WorkspaceController.calendarsSyncPath, (
+    path,
+  ) async {
+    // A damaged file throws: this device shows its own list then, and
+    // saving that would replace the calendars of every device.
+    final all = await readSettingsMap(opened.storage, path) ?? {};
+    final now = all['feeds'];
+    final saved = before != null && now is List
+        ? _changedFeeds(now, before, feeds)
+        : feeds;
+    await opened.storage.writeText(
+      path,
+      const JsonEncoder.withIndent('  ').convert({...all, 'feeds': saved}),
+    );
+    return saved;
+  });
+
+  /// [now] with what the person changed between [before] and [after].
+  static List<Object?> _changedFeeds(
+    List<Object?> now,
+    List<Object?> before,
+    List<Object?> after,
+  ) {
+    if (jsonEncode(now) == jsonEncode(before)) return after;
+    Object? id(Object? feed) => feed is Map ? feed['id'] : null;
+    final old = {for (final feed in before) id(feed): jsonEncode(feed)};
+    final mine = {for (final feed in after) id(feed): feed};
+    final here = {for (final feed in now) id(feed)};
+    bool changed(Object? feed) => old[id(feed)] != jsonEncode(feed);
+    return [
+      for (final feed in now)
+        if (mine[id(feed)] case final own? when changed(own))
+          own
+        else if (mine.containsKey(id(feed)) || !old.containsKey(id(feed)))
+          feed,
+      for (final feed in after)
+        if (!here.contains(id(feed)) && changed(feed)) feed,
+    ];
+  }
 
   /// Own events and dated tasks, without what became private since the scan.
   Future<String> _ownCalendar(Vault opened, VaultIndex current) async {

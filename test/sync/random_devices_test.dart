@@ -1,9 +1,14 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:anthorum/favorites.dart';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/nfc.dart';
+import 'package:anthorum/saved_searches.dart';
 import 'package:anthorum/vault.dart';
+import 'package:anthorum/workspace_controller.dart';
+import 'package:anthorum_core/anthorum_core.dart' show readSettingsMap;
 import 'package:anthorum_ui/vault_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -17,6 +22,8 @@ final _seed = int.parse(Platform.environment['ANTHORUM_SEED'] ?? '1');
 final _runs = int.parse(Platform.environment['ANTHORUM_RUNS'] ?? '6');
 const _steps = 40;
 
+const _calendars = WorkspaceController.calendarsSyncPath;
+
 class _Stopped implements Exception {
   const _Stopped();
 }
@@ -29,34 +36,41 @@ class _StoppingStorage extends LocalVaultStorage {
   /// Writes until the app stops; null for never.
   int? left;
 
-  void _write() {
+  /// Whether the app stopped between moving a list and noting what both sides
+  /// have of it.
+  bool unnoted = false;
+
+  void _write(String path) {
     final left = this.left;
     if (left == null) return;
-    if (left <= 0) throw const _Stopped();
+    if (left <= 0) {
+      unnoted |= path.contains('/shared-');
+      throw const _Stopped();
+    }
     this.left = left - 1;
   }
 
   @override
   Future<void> writeBytes(String path, List<int> bytes) async {
-    _write();
+    _write(path);
     await super.writeBytes(path, bytes);
   }
 
   @override
   Future<void> appendBytes(String path, List<int> bytes) async {
-    _write();
+    _write(path);
     await super.appendBytes(path, bytes);
   }
 
   @override
   Future<void> delete(String path) async {
-    _write();
+    _write(path);
     await super.delete(path);
   }
 
   @override
   Future<bool> renameFile(String from, String to) async {
-    _write();
+    _write(to);
     return super.renameFile(from, to);
   }
 }
@@ -71,6 +85,18 @@ class _World {
   final diary = <String>[];
   final typed = <String>{};
   final takenOut = <String>{};
+
+  /// The saved searches, stars and calendars that were added, each with a
+  /// name of its own, and those a device removed again.
+  final added = <String>{};
+  final removed = <String>{};
+
+  /// Devices that stopped in the one moment that leaves a list they moved
+  /// without the note of it. To them it is a list of their own, so what is
+  /// removed anywhere before their next whole sync, or was removed elsewhere
+  /// and still is in that list, may come back: kept rather than lost.
+  final _unnoted = <int>{};
+  final _mayReturn = <String>{};
   final roots = <Directory>[];
   final vaults = <Vault>[];
   late final HttpServer server;
@@ -128,8 +154,69 @@ class _World {
     vaults[device].restoreWriteMarkers(path, stale: true, pendingSync: true);
   }
 
+  Future<Map<String, Object?>> _calendarFile(int device) async =>
+      await readSettingsMap(vaults[device].storage, _calendars) ?? {};
+
+  /// What [device] holds in its small files, by the names of [added].
+  Future<Set<String>> small(int device) async {
+    final storage = vaults[device].storage;
+    return {
+      for (final search in await SavedSearchStore(storage).load()) search.name,
+      ...await FavoritesStore(storage).load(),
+      for (final feed in (await _calendarFile(device))['feeds'] as List? ?? [])
+        '${(feed as Map)['id']}',
+    };
+  }
+
+  /// Saves or removes a search, a star or a calendar as the app does.
+  Future<void> _smallStep(int number, int device) async {
+    final storage = vaults[device].storage;
+    final kind = const ['search', 'star', 'calendar'][random.nextInt(3)];
+    final here = [
+      for (final name in await small(device))
+        if (name.startsWith(kind)) name,
+    ]..sort();
+    final remove = here.isNotEmpty && random.nextInt(3) == 0;
+    final name = remove ? here[random.nextInt(here.length)] : '$kind-$number';
+    diary.add('$number: device $device, ${remove ? 'removes' : 'adds'} $name');
+    (remove ? removed : added).add(name);
+    if (remove && _unnoted.isNotEmpty) _mayReturn.add(name);
+    if (kind == 'search') {
+      final store = SavedSearchStore(storage);
+      final search = SavedSearch(name: name, query: 'words of $name');
+      await (remove ? store.remove(search) : store.add(search));
+    } else if (kind == 'star') {
+      await setStoredFavorite(FavoritesStore(storage), name, !remove);
+    } else {
+      final all = await _calendarFile(device);
+      final feeds = [
+        for (final feed in all['feeds'] as List? ?? [])
+          if ((feed as Map)['id'] != name) feed,
+        if (!remove)
+          {'id': name, 'name': name, 'url': 'https://example.org/$name.ics'},
+      ];
+      await storage.writeText(
+        _calendars,
+        const JsonEncoder.withIndent('  ').convert({...all, 'feeds': feeds}),
+      );
+    }
+    // Often the app says what it wrote, and then a sync sends it first.
+    if (number.isEven) {
+      vaults[device].restoreWriteMarkers(
+        const {
+          'search': '_system/saved-searches.json',
+          'star': FavoritesStore.path,
+          'calendar': _calendars,
+        }[kind]!,
+        stale: false,
+        pendingSync: true,
+      );
+    }
+  }
+
   Future<void> step(int number) async {
     final device = random.nextInt(3);
+    if (random.nextInt(4) == 0) return _smallStep(number, device);
     final storage = vaults[device].storage;
     final here = await pages(device);
     final path = here.isEmpty ? '' : here[random.nextInt(here.length)];
@@ -185,12 +272,17 @@ class _World {
     );
     try {
       await _sync(device, pushOnly: pushOnly);
+      if (trouble > 1 && !pushOnly) _unnoted.remove(device);
     } on Exception {
       if (trouble > 1) rethrow;
     } finally {
       _failAfter = -1;
       if (storage.left == 0) {
         stops++;
+        if (storage.unnoted) {
+          _unnoted.add(device);
+          _mayReturn.addAll(removed.intersection(await small(device)));
+        }
         vaults[device] = _start(device); // the app starts again
       } else {
         storage.left = null;
@@ -214,7 +306,10 @@ class _World {
         for (final conflict in await loadSyncConflicts(vaults[device])) {
           changes++;
           final storage = vaults[device].storage;
-          if (conflict.remoteExists && await storage.exists(conflict.path)) {
+          if (!conflict.path.startsWith('notes/')) {
+            diary.add('  device $device is asked about ${conflict.path}');
+          } else if (conflict.remoteExists &&
+              await storage.exists(conflict.path)) {
             // The page as it is now: lines typed since the question count.
             final mine = await storage.readText(conflict.path);
             await _write(device, 'notes/kept-${_pages++}.typ', mine);
@@ -249,6 +344,21 @@ class _World {
       typed.difference(takenOut).difference(present),
       isEmpty,
       reason: '$this\nlines that nobody took out are gone',
+    );
+    final held = [
+      for (var device = 0; device < 3; device++) await small(device),
+    ];
+    expect(held[1], held[0], reason: '$this\nsmall files of 0 and 1 differ');
+    expect(held[2], held[0], reason: '$this\nsmall files of 0 and 2 differ');
+    expect(
+      added.difference(removed).difference(held[0]),
+      isEmpty,
+      reason: '$this\nsearches, stars or calendars nobody removed are gone',
+    );
+    expect(
+      removed.difference(_mayReturn).intersection(held[0]),
+      isEmpty,
+      reason: '$this\nremoved searches, stars or calendars came back',
     );
   }
 

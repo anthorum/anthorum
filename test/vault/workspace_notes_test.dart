@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:drift/native.dart';
 import 'package:anthorum/database/anthorum_database.dart';
 import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/page_versions.dart';
 import 'package:anthorum/scanner.dart';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault_registry.dart';
@@ -589,6 +590,75 @@ void main() {
       );
       expect(await storage.readText(snapshot.path), body);
       expect(await database.select(database.revisions).get(), isEmpty);
+    },
+  );
+
+  test(
+    'the first edit of a page that came from outside keeps its text as an older version',
+    () async {
+      const path = 'notes/market.typ';
+      const head =
+          '#import "/_system/anthorum.typ" as anthorum\n\n'
+          '#show: anthorum.note.with(id: "market", title: "Market")\n\n';
+      final storage = MemoryVault();
+      await Vault.withStorage(storage).ensureCreated();
+      await storage.writeText(path, '${head}Open until three.\n');
+      final database = AnthorumDatabase(NativeDatabase.memory());
+      var now = DateTime(2027, 1, 2, 10);
+      final controller = WorkspaceController(
+        taskScheduler: TaskScheduler(),
+        inspector: ScanInspector(),
+        reconcileTasks: (_) async {},
+        database: Future.value(database),
+        now: () => now,
+      );
+      addTearDown(controller.dispose);
+      addTearDown(database.close);
+      await controller.openVault(
+        const VaultEntry(id: 'outside', name: 'Outside', path: '/db'),
+        storage: storage,
+      );
+      await waitUntil(() => controller.index != null);
+      Future<List<String>> versions() async => [
+        for (final version in await listPageVersions(
+          database: database,
+          storage: storage,
+          path: path,
+          now: await storage.readText(path),
+        ))
+          version.body,
+      ];
+      Future<void> write(String body) async {
+        controller.replaceNote(path, await storage.readText(path));
+        controller.edit('$head$body');
+        expect(
+          await controller.save(syncAfter: false),
+          isTrue,
+          reason: controller.status,
+        );
+      }
+
+      await write('Open until five.\n');
+      expect(await versions(), ['Open until five.\n', 'Open until three.\n']);
+
+      // Saves of the app itself stay one version, as before.
+      now = now.add(const Duration(seconds: 20));
+      await write('Open until six.\nAsk Lena.\n');
+      expect(await versions(), [
+        'Open until six.\nAsk Lena.\n',
+        'Open until three.\n',
+      ]);
+
+      // Another program writes between two edits, within the same minute.
+      await storage.writeText(path, '${head}Closed on Monday.\n');
+      now = now.add(const Duration(seconds: 20));
+      await write('Closed on Tuesday.\n');
+      expect(await versions(), [
+        'Closed on Tuesday.\n',
+        'Closed on Monday.\n',
+        'Open until six.\nAsk Lena.\n',
+        'Open until three.\n',
+      ]);
     },
   );
 

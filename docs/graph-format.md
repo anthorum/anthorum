@@ -163,6 +163,7 @@ Every graph feature is one function in `anthorum_core` with three doors, added i
 | Read all claims (note claims + claim files) | Graph screen reads note claims (GF.3b) | `anthorum graph claims <vault>` | none (agents use `explore`) |
 | Map of a repository | Repo map page | `anthorum repo-map` | `repo_map` |
 | Explore around a node, with proof, in a token budget | Graph screen, neighbourhood | `anthorum explore <vault> <what>` | `explore` |
+| How two nodes connect; what is close to one but not linked (GT.1) | Graph screen, a chosen page > How it connects | `anthorum explore <vault> <what> --to <other>`, `--near` | `explore` with `to`, `near` (no new tool) |
 | Memory, also "as of a date" | Review list | `anthorum recall --as-of` | `recall` |
 | Propose a memory (waits for the owner) | Incoming | `anthorum facts propose` | `remember` (proposal only) |
 | Accept, retract, replace a memory | Review list | `anthorum facts accept|retract|supersede` | none, by design |
@@ -190,6 +191,10 @@ The MCP server (MCP.7) keeps what explore reads (index, claims, maps, decisions)
 Shorter ids and the `outside:` line cut `explore checkClaims` on the map of this repository from 1 801 to 1 543 characters and `explore packages/anthorum_core/lib/src/graph_claims.dart` from 2 180 to 1 714.
 
 Cost on a temp vault holding the repo map claims of this repository (33 139 claims, no notes): an `explore` call that loads everything takes 95-150 ms in process; with the cache a second call takes 1-2 ms in process and 2-3 ms as an MCP round trip (the first round trip, 1.9 s, includes starting `dart run`).
+
+### Ways (GT.1)
+
+`GraphWays` (`graph_paths.dart`) walks edges in both directions. `between(a, b)` is the cheapest way: a step costs 1, and passing through a node costs a quarter of the natural logarithm of its number of neighbours on top, because a plain shortest way runs through the busiest tag and says nothing. A direct edge always wins. `closeTo(a)` ranks what shares neighbours with a node but has no edge with it, a shared neighbour counting less the more neighbours it has (Adamic and Adar). The app walks the graph of the pages (`waysOfBox`); `explore` walks the `extracted` and `inferred` claims, the tags on two notes and more, and the repo maps. It passes only through nodes that are there: a name that only a claim holds (a missing page, a page closed to an online chat) is no step. Ideas compared on 2 January 2027: mThreads (shortest path, closeness), the Obsidian plugins Path Finder, Graph Analysis and Journey (skipping busy notes); no code was taken.
 
 ### Exports (GF.6)
 

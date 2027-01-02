@@ -225,11 +225,23 @@ class DoFlow extends HomeFlow<DoHost> {
         );
       case .boardTable || .boardGantt || .whiteboard || .boardGitHub:
         await _library(.libraryBoards, 'Open a whiteboard, or make one.');
-      case .lineHints || .tables || .diagrams || .habits:
+      case .tables:
         await _today('${surface.label}: tap the plus while you write.');
+      // The plus has neither, and the editor takes typed backticks as text.
+      case .diagrams:
+        await _today(
+          'Diagram: in Read or edit > Source, write a line ```mermaid, the '
+          'diagram, and a line ```.',
+        );
+      case .habits:
+        await _today(
+          'Habits: in Read or edit > Source, write a line ```habits and a '
+          'line ``` on a page with repeating tasks.',
+        );
       case .pdfReader:
         await _library(.libraryNotes, 'Tap a PDF on a page to read it.');
-      case .todayAgenda ||
+      case .lineHints ||
+          .todayAgenda ||
           .todayLinkedReferences ||
           .todayContinueReading ||
           .todayIdeaHub ||

@@ -96,7 +96,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     projectBibsUnread = false;
     // Not earlier: a page of one is still saved through it.
     mounts = const [];
-    groupReadOnly = false;
+    groupReadOnly = groupAsksWho = false;
     _mountPaths = const {};
     _autoClusterStarted = false;
     _clusterSnapshot = null;
@@ -195,9 +195,9 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       // Known before the vault shows: what is shared with the app at this
       // moment must not go into a page that takes no text. Not readable now:
       // read again with the mounts.
-      var reads = false;
+      var (reads, asksWho) = (false, false);
       try {
-        reads = await _readsGroup(opened);
+        (:reads, :asksWho) = await _readsGroup(opened);
       } on Object catch (error, stack) {
         AppLog.instance?.record('read who is in the vault', error, stack);
       }
@@ -214,6 +214,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       _changedCalendars = null;
       _forgetShown();
       groupReadOnly = reads;
+      groupAsksWho = asksWho;
       vault = opened;
       entry = next;
       // The page of the vault before is not one of this vault: it leaves the
@@ -323,7 +324,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       notifyListeners();
       startupMark('fast-path-done');
       _startVaultWatch(opened, storage ?? next.storage, generation);
-      unawaited(_loadVendoredPackages(opened, generation, loadedFiles));
+      unawaited(_loadVendoredPackages(opened, generation));
       moduleUpdates.clear();
       if (onDevice) {
         unawaited(checkModuleUpdates(automatic: true));
@@ -447,11 +448,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     }
   }
 
-  Future<void> _loadVendoredPackages(
-    Vault opened,
-    int generation,
-    Map<String, Uint8List> managedFiles,
-  ) async {
+  Future<void> _loadVendoredPackages(Vault opened, int generation) async {
     final loadedFiles = <String, Uint8List>{};
     // Load user-vendored Typst packages (e.g. @preview/<name>:<ver> dropped
     // into _system/packages/<name>/<ver>/...) so notes can import them.
@@ -496,9 +493,48 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       }
     }
     if (!_owns(opened, generation)) return;
-    loadedFiles.addAll(managedFiles);
+    // Not the files as they were when the box opened: a sync may have brought
+    // others meanwhile.
+    loadedFiles.addAll(typstPackageFiles);
     typstPackageFiles = loadedFiles;
     typstPackagesReady = true;
+    notifyListeners();
+  }
+
+  /// What the preview and the PDF are made with, after a sync changed [paths].
+  Future<void> _reloadTypstFiles(
+    Vault opened,
+    int generation,
+    Set<String> paths,
+  ) async {
+    final changed = <String, Uint8List?>{};
+    for (final path in paths) {
+      try {
+        final bytes = await opened.storage.exists(path)
+            ? await _again(() => opened.storage.readBytes(path))
+            : null;
+        if (!_owns(opened, generation)) return;
+        if (path == Vault.bibliographyPath) {
+          bibliographySource = utf8.decode(bytes ?? const []);
+        } else if (path == Vault.zoteroBibPath) {
+          zoteroBibSource = utf8.decode(bytes ?? const []);
+        } else {
+          changed[path] = changed['/$path'] = bytes;
+        }
+        if (path == Vault.helperPath && bytes != null) {
+          helperSource = utf8.decode(bytes);
+        }
+      } catch (error, stack) {
+        // The one before stays until the box is opened again.
+        unawaited(AppLog.instance?.record('read $path again', error, stack));
+      }
+    }
+    // On the files as they are now: opening the box may have read more meanwhile.
+    typstPackageFiles = {
+      for (final MapEntry(:key, :value) in typstPackageFiles.entries)
+        if (!changed.containsKey(key)) key: value,
+      for (final MapEntry(:key, :value) in changed.entries) key: ?value,
+    };
     notifyListeners();
   }
 
@@ -506,14 +542,9 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     final opened = vault;
     Map<String, List<String>>? snapshot;
     try {
-      if (opened != null &&
-          await opened.storage.exists('_system/clusters/snapshot.json')) {
+      if (opened != null && await opened.storage.exists(clusterSnapshotPath)) {
         final json =
-            jsonDecode(
-                  await opened.storage.readText(
-                    '_system/clusters/snapshot.json',
-                  ),
-                )
+            jsonDecode(await opened.storage.readText(clusterSnapshotPath))
                 as Map;
         final raw = json['clusters'];
         if (json['schema'] == 1 &&
@@ -540,6 +571,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     if (identical(vault, opened)) {
       _clusterSnapshot = snapshot;
       _clusterNames = names;
+      _derivedRevision = -1;
     }
   }
 
@@ -550,7 +582,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     try {
       final json = await readSettingsMap(
         opened.storage,
-        '_system/clusters/names.json',
+        clusterNamesPath,
         schema: 1,
       );
       final raw = json?['names'];
@@ -582,14 +614,10 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     if (opened == null) return;
     try {
       var stale = true;
-      if (await opened.storage.exists('_system/clusters/snapshot.json')) {
+      if (await opened.storage.exists(clusterSnapshotPath)) {
         try {
           final snapshot = ClusterSnapshot.fromJson(
-            jsonDecode(
-                  await opened.storage.readText(
-                    '_system/clusters/snapshot.json',
-                  ),
-                )
+            jsonDecode(await opened.storage.readText(clusterSnapshotPath))
                 as Map,
           );
           stale =

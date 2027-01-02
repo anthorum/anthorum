@@ -5,18 +5,20 @@ import 'package:anthorum_core/anthorum_core.dart'
 
 import 'package:anthorum_ui/vault_storage.dart';
 
+import 'write_turns.dart';
+
 class FavoritesStore {
   FavoritesStore(this.storage);
 
   final VaultStorage storage;
-  static const _path = '_system/favorites.json';
+  static const path = '_system/favorites.json';
   static const _version = 1;
 
   Future<List<String>> load() async {
-    final data = await readSettingsMap(storage, _path, schema: _version);
+    final data = await readSettingsMap(storage, path, schema: _version);
     if (data == null) return const [];
     final ids = data['ids'];
-    if (ids is! List) throw UnreadableSettings(storage, _path);
+    if (ids is! List) throw UnreadableSettings(storage, path);
 
     return [
       for (final id in ids)
@@ -34,7 +36,7 @@ class FavoritesStore {
     }
 
     final data = {'schema': _version, 'ids': deduped};
-    await storage.writeText(_path, jsonEncode(data));
+    await storage.writeText(path, jsonEncode(data));
   }
 }
 
@@ -46,11 +48,16 @@ List<String> toggleFavorite(List<String> ids, String id) {
   return [id, ...ids];
 }
 
-Future<List<String>> toggleStoredFavorite(
+/// Makes [id] a favorite or not ([on], what the person saw and wanted): the
+/// file can know of another device's star that the screen did not show yet.
+Future<List<String>> setStoredFavorite(
   FavoritesStore store,
   String id,
-) async {
-  final ids = toggleFavorite(await store.load(), id);
-  await store.save(ids);
-  return ids;
-}
+  bool on,
+) => inWriteTurn(store.storage, FavoritesStore.path, () async {
+  final ids = await store.load();
+  if (ids.contains(id) == on) return ids;
+  final next = toggleFavorite(ids, id);
+  await store.save(next);
+  return next;
+});

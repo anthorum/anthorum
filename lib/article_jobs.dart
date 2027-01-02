@@ -50,26 +50,49 @@ class SharedArticle {
 
   /// Re-sharing must not reset a claimed or completed job. [device] is the
   /// device whose app saves the page itself (Save from the web); without it
-  /// the job waits for the article worker.
-  Future<void> enqueue(
+  /// the job waits for the article worker. Null when the page is asked for now,
+  /// for a job that failed as well; else what its job says already.
+  Future<String?> enqueue(
     VaultStorage storage, {
     DateTime? now,
     String? device,
   }) async {
-    if (await storage.exists(path)) return;
+    String? from;
+    if (await storage.exists(path)) {
+      final job = ArticleJob._read(await storage.readText(path));
+      final status = job?['status'];
+      // Just now half written by a worker or a sync: there is a job. One that
+      // stays broken shows nowhere, so the page is asked for again.
+      final written = (await storage.stat(path))?.modified;
+      final broken =
+          status is! String &&
+          written != null &&
+          (now ?? DateTime.now()).difference(written) >
+              const Duration(minutes: 1);
+      if (!broken && status != 'failed' && status != 'error') {
+        return status is String ? status : 'queued';
+      }
+      from = job?['origin'] as String?;
+    }
     await storage.createDirectory('_system/jobs/articles');
     await storage.writeText(
       path,
       jsonEncode({
         'url': url,
         if (title != null) 'title': title,
-        if (origin != null) 'origin': origin,
+        'origin': ?from ?? origin,
         'device': ?device,
         'shared_at': (now ?? DateTime.now()).toUtc().toIso8601String(),
         'status': 'queued',
       }),
     );
+    return null;
   }
+
+  /// What to say when [enqueue] found a job with [status].
+  static String askedBefore(String status) => status == 'done'
+      ? 'This link is saved already'
+      : 'This link waits in Incoming already';
 }
 
 class ArticleJob {
@@ -88,6 +111,15 @@ class ArticleJob {
 
   /// The device whose app saves the page itself.
   final String? device;
+
+  static Map<String, dynamic>? _read(String text) {
+    try {
+      final job = jsonDecode(text);
+      return job is Map<String, dynamic> ? job : null;
+    } on FormatException {
+      return null;
+    }
+  }
 }
 
 Future<void> _editJob(

@@ -36,6 +36,7 @@ The app does the repairs by itself (Incoming > Did by itself, and `anthorum heal
 | Question | Command |
 |---|---|
 | Where is a name or a text, who uses it? | `git grep -n` |
+| How do two files, functions or pages connect? | `anthorum explore <box> <one> --to <other>`, on a box that holds the repo map |
 | Which code does nobody use? | `tool/explore.sh --dead [PATH...]` |
 | Which files import each other in a circle? | `tool/explore.sh --cycles` |
 | Which tests does this change need? | `tool/explore.sh --tests [FILE...]` |

@@ -71,6 +71,10 @@ relation, `--depth 2` adds the most connected neighbours. For a diagram of
 the same neighbourhood, `anthorum graph export "$VAULT" --about checkClaims
 --format mermaid` (or `graphml`; MCP: `explore` with `format`).
 
+How two things connect: `anthorum explore "$VAULT" "Page A" --to "Page B"`.
+What is close to a page but not linked to it, with open tasks and last change:
+`anthorum explore "$VAULT" "Page A" --near` (MCP: `to`, `near`).
+
 ## Reading
 
 | Need | Call |

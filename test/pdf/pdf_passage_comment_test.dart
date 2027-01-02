@@ -94,6 +94,9 @@ void main() {
       expect(find.byType(PdfReaderScreen), findsNothing);
       await tester.tap(find.text('Actions'));
       await settle();
+      // The passage is saved already: the way out does not say Cancel.
+      expect(find.text('Cancel'), findsNothing);
+      expect(find.text('Done'), findsOneWidget);
       await tester.tap(find.text(choice));
       await settle();
       if (choice == 'Comment') {

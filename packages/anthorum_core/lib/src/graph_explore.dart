@@ -7,7 +7,9 @@ import 'agent_facts.dart';
 import 'enrich.dart' show enrichFeedbackDir;
 import 'fact_store.dart';
 import 'file_users.dart';
+import 'graph.dart' show kConceptMinNotes, tagToNotes;
 import 'graph_claims.dart';
+import 'graph_paths.dart';
 import 'graph_repo_claims.dart';
 import 'maintenance.dart';
 import 'models.dart';
@@ -71,6 +73,50 @@ class ExploreData {
 
   Future<void> readPassages(VaultStorage storage) async =>
       passages = await readPassageShas(storage, citedNotes(facts));
+
+  /// Note path to its number of open tasks.
+  late final openTasks = openTasksByPage(index?.tasks ?? const []);
+
+  /// What `to` and `near` walk. Only nodes that are really here: an id that
+  /// only a claim names (a missing page, a page closed to this reader) is never
+  /// passed through.
+  late final ways = GraphWays<String>(_steps());
+
+  Iterable<({String from, String to, String by})> _steps() sync* {
+    final papers = <String, String>{}, ids = <String, String>{};
+    for (final MapEntry(key: id, value: note) in notes.entries) {
+      ids[note.path] = id;
+      if (note.properties['citekey'] case final String key when key != '') {
+        papers['cite:$key'] = id;
+      }
+    }
+    bool here(String id) =>
+        notes.containsKey(id) ||
+        files.containsKey(id) ||
+        defs.containsKey(id) ||
+        maps.containsKey(id.toLowerCase());
+    for (final c in claims) {
+      if (!const {'extracted', 'inferred'}.contains(c.sure) || !here(c.s)) {
+        continue;
+      }
+      final to = papers[c.o] ?? c.o;
+      if (here(to) || c.r == 'cites' || c.r == 'about') {
+        yield (from: c.s, to: to, by: c.r);
+      }
+    }
+    if (index case final index?) {
+      for (final MapEntry(key: tag, value: paths) in tagToNotes(
+        index,
+      ).entries) {
+        if (paths.length < kConceptMinNotes) continue;
+        for (final path in paths) {
+          if (ids[path] case final id?) {
+            yield (from: id, to: '#$tag', by: 'tag');
+          }
+        }
+      }
+    }
+  }
 
   int count(String id) =>
       (outgoing[id]?.length ?? 0) + (incoming[id]?.length ?? 0);
@@ -172,6 +218,7 @@ const _headings = {
   'part_of': ('part of', 'has parts'),
   'about': ('about', 'subject of'),
   'cites': ('cites', 'cited by'),
+  'tag': ('has the tag', 'is the tag of'),
 };
 
 final _codeId = RegExp(
@@ -184,12 +231,16 @@ Future<String> exploreGraph(
   int depth = 1,
   String? relation,
   int budget = 1500,
+  String? to,
+  bool near = false,
   ExploreCache? cache,
   Iterable<String>? checkoutDirs,
 }) async {
   final data = cache == null
       ? await loadExploreData(storage)
       : await cache.load(storage);
+  if (to != null) return wayText(data, from: what, to: to, budget: budget);
+  if (near) return closeText(data, what: what, budget: budget);
   return exploreText(
     data,
     what: what,
@@ -200,6 +251,181 @@ Future<String> exploreGraph(
         ? null
         : await findRepoCheckouts(data.maps, checkoutDirs),
   );
+}
+
+String _kindOf(ExploreData data, String id) {
+  if (data.notes[id] case final note?) return note.kind;
+  if (id.startsWith('?')) return 'unresolved';
+  if (id.startsWith('cite:')) return 'work';
+  final m = _codeId.firstMatch(id);
+  if (m == null) return 'node';
+  return m[3] != null
+      ? 'declaration'
+      : m[2] != null
+      ? 'file'
+      : 'repository';
+}
+
+String? _placeOf(ExploreData data, String id) {
+  if (data.notes[id] case final note?) return note.path;
+  if (data.defs[id] case final def?) {
+    return '${data.defFiles[id]}:${def.line}';
+  }
+  return null;
+}
+
+/// The one node [query] names, or the answer that says which it could be.
+({String? id, bool guess, String other}) _theOne(
+  ExploreData data,
+  String query,
+) {
+  final (candidates, guess: guess) = _resolve(data, query);
+  if (candidates.isEmpty) {
+    final nearest = 'Nearest names: ${_nearest(data, query).join(', ')}';
+    final hits = _wordMatches(data, query);
+    if (hits.isEmpty) {
+      return (
+        id: null,
+        guess: guess,
+        other: 'Nothing matches "$query". $nearest',
+      );
+    }
+    return (
+      id: null,
+      guess: guess,
+      other: [
+        'No node is named "$query". Word matches (not graph facts):',
+        for (final (id, words) in hits)
+          '- $id  (${_kindOf(data, id)}${_placeOf(data, id) == null ? '' : ', ${_placeOf(data, id)}'}; ${words.join(', ')})',
+        'Call explore again with one of these ids. $nearest',
+      ].join('\n'),
+    );
+  }
+  if (candidates.length > 1) {
+    final top = candidates.toList()
+      ..sort((a, b) {
+        final c = data.count(b).compareTo(data.count(a));
+        return c != 0 ? c : a.compareTo(b);
+      });
+    final listed = top.take(8).toList();
+    final (inside, show) = _shortIds(listed);
+    return (
+      id: null,
+      guess: guess,
+      other: [
+        guess
+            ? 'No node is named "$query"; these names contain it:'
+            : 'Several nodes match "$query":',
+        ?inside,
+        for (final id in listed)
+          '- ${show(id)}  (${_kindOf(data, id)}${_placeOf(data, id) == null ? '' : ', ${_placeOf(data, id)}'})',
+        'Call explore again with one of these ids',
+      ].join('\n'),
+    );
+  }
+  return (id: candidates.single, guess: guess, other: '');
+}
+
+/// What [id] is called in a way: a note's title beside its id.
+String _lineOf(ExploreData data, String id, String Function(String) show) =>
+    data.notes[id] == null
+    ? show(id)
+    : '$id  ${data.notes[id]!.title}${_stateOf(data, id)}';
+
+/// Open tasks and the last change of a note, as far as known.
+String _stateOf(ExploreData data, String id) {
+  final note = data.notes[id]!;
+  final open = data.openTasks[note.path] ?? 0;
+  return [
+    if (open > 0) ' · $open open ${open == 1 ? 'task' : 'tasks'}',
+    if (note.modifiedMillis case final at?)
+      ' · changed ${_day(DateTime.fromMillisecondsSinceEpoch(at, isUtc: true))}',
+  ].join();
+}
+
+/// `explore` with `to`: the way from one node to another, a line per node and
+/// the relation between two lines.
+String wayText(
+  ExploreData data, {
+  required String from,
+  required String to,
+  int budget = 1500,
+}) {
+  final a = _theOne(data, from.trim()), b = _theOne(data, to.trim());
+  if (a.id == null) return 'Where it starts is not clear. ${a.other}';
+  if (b.id == null) return 'Where it ends is not clear. ${b.other}';
+  final way = data.ways.between(a.id!, b.id!);
+  final (inside, show) = _shortIds([
+    a.id!,
+    b.id!,
+    for (final step in way ?? const <WayStep<String>>[]) step.to,
+  ]);
+  final ends = '${show(a.id!)} to ${show(b.id!)}';
+  if (way == null) return [?inside, 'No way from $ends'].join('\n');
+  if (way.isEmpty) {
+    return [?inside, '${show(a.id!)}: both are the same'].join('\n');
+  }
+  final room = budget.clamp(200, 10000) * 4;
+  final out = [
+    ?inside,
+    'From $ends, ${way.length} ${way.length == 1 ? 'step' : 'steps'}:',
+    '- ${_lineOf(data, a.id!, show)}',
+  ];
+  var used = out.fold(0, (n, l) => n + l.length + 1);
+  for (final (i, step) in way.indexed) {
+    final names = _headings[step.by] ?? (step.by, '${step.by} (incoming)');
+    final line =
+        '  ${step.forward ? names.$1 : names.$2}\n'
+        '- ${_lineOf(data, step.to, show)}';
+    if (used + line.length + 30 > room) {
+      out.add('... ${way.length - i} more steps');
+      break;
+    }
+    used += line.length + 1;
+    out.add(line);
+  }
+  return out.join('\n');
+}
+
+/// `explore` with `near`: what shares the most with a node and is not linked
+/// to it. For a note only notes, each with its open tasks and last change.
+String closeText(ExploreData data, {required String what, int budget = 1500}) {
+  final (:id, guess: _, :other) = _theOne(data, what.trim());
+  if (id == null) return other;
+  final note = data.notes.containsKey(id);
+  final close = data.ways.closeTo(
+    id,
+    limit: 20,
+    keep: (other) => note
+        ? data.notes.containsKey(other)
+        : data.files.containsKey(other) || data.defs.containsKey(other),
+  );
+  final (inside, show) = _shortIds([
+    id,
+    for (final c in close) ...[c.id, ...c.shared.take(3)],
+  ]);
+  if (close.isEmpty) {
+    return [
+      ?inside,
+      'Nothing is close to ${show(id)} without a link',
+    ].join('\n');
+  }
+  final room = budget.clamp(200, 10000) * 4;
+  final out = [?inside, 'Close to ${show(id)}, not linked with it:'];
+  var used = out.fold(0, (n, l) => n + l.length + 1);
+  for (final (i, c) in close.indexed) {
+    final more = c.shared.length - 3;
+    final line =
+        '- ${_lineOf(data, c.id, show)} · in common: '
+        '${c.shared.take(3).map(show).join(', ')}${more > 0 ? ', +$more' : ''}';
+    if (used + line.length + 30 > room) {
+      out.add('... ${close.length - i} more');
+      break;
+    }
+    used += line.length + 1;
+    out.add(line);
+  }
+  return out.join('\n');
 }
 
 /// [exploreGraph] on data already loaded.
@@ -222,59 +448,9 @@ String exploreText(
     return m == null ? null : data.maps[m[1]!.toLowerCase()];
   }
 
-  String kindOf(String id) {
-    if (data.notes[id] case final note?) return note.kind;
-    if (id.startsWith('?')) return 'unresolved';
-    if (id.startsWith('cite:')) return 'work';
-    final m = _codeId.firstMatch(id);
-    if (m == null) return 'node';
-    return m[3] != null
-        ? 'declaration'
-        : m[2] != null
-        ? 'file'
-        : 'repository';
-  }
-
-  String? placeOf(String id) {
-    if (data.notes[id] case final note?) return note.path;
-    if (data.defs[id] case final def?) {
-      return '${data.defFiles[id]}:${def.line}';
-    }
-    return null;
-  }
-
   // a. Resolve.
-  final (candidates, guess: guess) = _resolve(data, query);
-  if (candidates.isEmpty) {
-    final nearest = 'Nearest names: ${_nearest(data, query).join(', ')}';
-    final hits = _wordMatches(data, query);
-    if (hits.isEmpty) return 'Nothing matches "$query". $nearest';
-    return [
-      'No node is named "$query". Word matches (not graph facts):',
-      for (final (id, words) in hits)
-        '- $id  (${kindOf(id)}${placeOf(id) == null ? '' : ', ${placeOf(id)}'}; ${words.join(', ')})',
-      'Call explore again with one of these ids. $nearest',
-    ].join('\n');
-  }
-  if (candidates.length > 1) {
-    final top = candidates.toList()
-      ..sort((a, b) {
-        final c = data.count(b).compareTo(data.count(a));
-        return c != 0 ? c : a.compareTo(b);
-      });
-    final listed = top.take(8).toList();
-    final (inside, show) = _shortIds(listed);
-    return [
-      guess
-          ? 'No node is named "$query"; these names contain it:'
-          : 'Several nodes match "$query":',
-      ?inside,
-      for (final id in listed)
-        '- ${show(id)}  (${kindOf(id)}${placeOf(id) == null ? '' : ', ${placeOf(id)}'})',
-      'Call explore again with one of these ids',
-    ].join('\n');
-  }
-  final id = candidates.single;
+  final (:id, :guess, :other) = _theOne(data, query);
+  if (id == null) return other;
   // A type that uses its own members says nothing new about the type.
   bool ownMember(Claim c) => c.s == id && c.o.startsWith('$id.');
   final around = {
@@ -313,12 +489,12 @@ String exploreText(
   if (guess) {
     out.add('No node is named "$query". A guess, the only name with it:');
   }
-  out.add('${show(id)}  ${kindOf(id)}');
+  out.add('${show(id)}  ${_kindOf(data, id)}');
   final m = _codeId.firstMatch(id);
   if (data.notes[id] case final note?) {
     out.add('${note.title} - ${note.path}');
   } else if (data.defs[id] case final def?) {
-    out.add('${def.kind} ${def.name} - ${placeOf(id)}');
+    out.add('${def.kind} ${def.name} - ${_placeOf(data, id)}');
     final members = [
       for (final d
           in data.files[id.split('#').first]?.members ?? const <RepoDef>[])
@@ -442,7 +618,7 @@ String exploreText(
         ? 'line $callLine'
         : def != null
         ? 'line ${def.line}'
-        : placeOf(other);
+        : _placeOf(data, other);
     // A card naming a file: the task's title is the claim's quote.
     final task = c.r == 'mentions' && c.by == 'human' && _codeId.hasMatch(c.o)
         ? c.src.quote

@@ -711,12 +711,14 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
         loadAudioProposals(
           v.storage,
           decisions,
+          index: currentIndex,
           limit: audioLimit,
           summary: home.actionableSidecars,
         ),
         loadFillDrafts(
           v.storage,
           decisions,
+          index: currentIndex,
           onUnreadable: () => problem ??= suggestionsNotAllRead,
         ),
       ]);

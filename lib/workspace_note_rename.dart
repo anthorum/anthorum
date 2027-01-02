@@ -297,6 +297,11 @@ extension _NoteRename on WorkspaceController {
       }
       // Before the links: if rewriting them stops, the old ones still open.
       await _redirectOldNames(opened, record, title, const {});
+      // Its computer has not read the request yet: it looks for the new file.
+      if (newPath != path &&
+          await opened.storage.exists(_fillRequestPath(oldNote.id))) {
+        await _writeFillRequest(opened, oldNote.id, newPath);
+      }
       for (final other in referrers) {
         if (!_owns(opened, generation)) {
           return const RenameNoteResult.failure(

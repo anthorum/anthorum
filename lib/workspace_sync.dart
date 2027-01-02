@@ -454,6 +454,9 @@ extension _WorkspaceSync on WorkspaceController {
     var kindsChanged = false;
     var mountsChanged = false;
     var groupChanged = false;
+    var favoritesChanged = false;
+    var groupsOfTopicsChanged = false;
+    final typstChanged = <String>{};
     // Inside the try from here on. `_startSyncForeground` swallows its own
     // throws, but a platform channel that never *completes* would strand
     // `syncing` at true with no sync running — and every Sync-dashboard action
@@ -543,6 +546,16 @@ extension _WorkspaceSync on WorkspaceController {
           }
           if (path == mountsSettingsPath) mountsChanged = true;
           if (path == groupSpacePath) groupChanged = true;
+          if (path == FavoritesStore.path) favoritesChanged = true;
+          if (path == clusterSnapshotPath || path == clusterNamesPath) {
+            groupsOfTopicsChanged = true;
+          }
+          if (typstPackageFiles.containsKey(path) ||
+              path.startsWith('_system/packages/') ||
+              path == Vault.bibliographyPath ||
+              path == Vault.zoteroBibPath) {
+            typstChanged.add(path);
+          }
         },
       );
       final result = await sync.sync(
@@ -564,6 +577,12 @@ extension _WorkspaceSync on WorkspaceController {
         groupChanged = false;
         await reloadGroupRole();
         onGroupChanged?.call();
+      }
+      if (favoritesChanged) favoritesRevision++;
+      // The screens that show them ask for [refreshDerived] when they draw.
+      if (groupsOfTopicsChanged) await reloadClusterSnapshot();
+      if (typstChanged.isNotEmpty) {
+        await _reloadTypstFiles(opened, generation, typstChanged);
       }
       if (!_owns(opened, generation)) return false;
       final revisionConflicts = await _ingestRevisions(

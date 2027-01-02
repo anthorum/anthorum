@@ -19,6 +19,8 @@ import 'package:anthorum_core/anthorum_core.dart'
         mountsSettingsPath,
         CompositeVaultStorage,
         runClusterStep,
+        clusterNamesPath,
+        clusterSnapshotPath,
         ClusterSnapshot,
         exportIcsCalendarNow,
         readGroupMe,
@@ -91,6 +93,7 @@ import 'github/github_outbox.dart';
 import 'github/module_updates.dart';
 import 'package:anthorum_ui/extension.dart';
 import 'extensions.dart';
+import 'favorites.dart' show FavoritesStore;
 import 'play_build.dart';
 import 'retrieval/hybrid_search.dart' show withRecentResults;
 import 'retrieval/recent_writes.dart';
@@ -138,6 +141,7 @@ import 'vault_registry.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'vault_watcher.dart';
 import 'page_requests.dart';
+import 'page_versions.dart' show keepTextFromOutside;
 import 'typst_body_check.dart';
 import 'vault_worker.dart';
 import 'write_turns.dart';
@@ -579,10 +583,19 @@ class WorkspaceController extends ChangeNotifier {
   /// The owner of the open shared vault lets this person only read it.
   bool groupReadOnly = false;
 
-  /// Whether this person only reads [opened].
-  Future<bool> _readsGroup(Vault opened) async {
+  /// This device does not know whose it is, in a box where someone only reads:
+  /// it came from a server, and no page is changed until the person says it.
+  bool groupAsksWho = false;
+
+  /// Whether this person only reads [opened], and whether that is so only
+  /// because nobody said yet who they are.
+  Future<({bool reads, bool asksWho})> _readsGroup(Vault opened) async {
     final space = await readGroupSpace(opened.storage);
-    return space != null && space.readsOnly(await readGroupMe(opened.storage));
+    if (space == null) return (reads: false, asksWho: false);
+    final me = await readGroupMe(opened.storage);
+    final asksWho =
+        me == null && space.people.any((p) => space.readsOnly(p.id));
+    return (reads: asksWho || space.readsOnly(me), asksWho: asksWho);
   }
 
   /// Reads the role again while words typed here could not be saved.
@@ -592,11 +605,14 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> reloadGroupRole() async {
     final opened = vault;
     if (opened == null) return;
-    final reads = await _readsGroup(opened);
-    if (reads == groupReadOnly || !identical(vault, opened)) return;
+    final (:reads, :asksWho) = await _readsGroup(opened);
+    if (!identical(vault, opened) ||
+        reads == groupReadOnly && asksWho == groupAsksWho) {
+      return;
+    }
     // Words typed until now are saved while the page still takes them.
     // A save is also not done when typing went on during it.
-    if (reads) {
+    if (reads && !groupReadOnly) {
       flushEditor?.call();
       for (var tries = 0; dirty; tries++) {
         if (tries == 5 || tries > 0 && saveUnanswered) {
@@ -606,12 +622,13 @@ class WorkspaceController extends ChangeNotifier {
         }
         await save();
         // The role can be given back meanwhile.
-        final still = await _readsGroup(opened);
+        final still = (await _readsGroup(opened)).reads;
         if (_disposed || !identical(vault, opened) || !still) return;
         flushEditor?.call();
       }
     }
     groupReadOnly = reads;
+    groupAsksWho = asksWho;
     notifyListeners();
   }
 
@@ -643,7 +660,9 @@ class WorkspaceController extends ChangeNotifier {
   String? get readOnlyLine {
     // Said with a button of its own.
     if (ownVault != null) return null;
-    if (groupReadOnly && note != null) return readsOnlyLine;
+    if (groupReadOnly && note != null) {
+      return groupAsksWho ? whoLine : readsOnlyLine;
+    }
     final name = extensionName;
     // What someone shared is no extension of this person.
     return name == null || noteIsShared ? name : 'extension · $name';
@@ -652,6 +671,10 @@ class WorkspaceController extends ChangeNotifier {
   /// What someone who only reads a shared vault is told on its pages.
   static const readsOnlyLine =
       'You can read this box. You can’t change its pages.';
+
+  /// The same, until the person said who they are ([groupAsksWho]).
+  static const whoLine =
+      'To change pages, open About this box and say who you are.';
 
   String source = '';
   String status = 'Opening box...';
@@ -705,6 +728,9 @@ class WorkspaceController extends ChangeNotifier {
   DateTime? lastEditAt;
   String helperSource = '';
   Map<String, Uint8List> typstPackageFiles = const {};
+
+  /// Counts the syncs that changed the favorites.
+  int favoritesRevision = 0;
   bool typstPackagesReady = true;
   String bibliographySource = '';
   String zoteroBibSource = '';
@@ -977,8 +1003,8 @@ class WorkspaceController extends ChangeNotifier {
     }
     _derivingRevision = revision;
     final CommunityMap next;
+    final snapshot = _clusterSnapshot;
     try {
-      final snapshot = _clusterSnapshot;
       if (snapshot != null) {
         next = await compute(communitiesFromSnapshotIsolate, (
           current,
@@ -999,6 +1025,8 @@ class WorkspaceController extends ChangeNotifier {
     // A newer index landed while the isolate was working — its own
     // refreshDerived call owns the result now, so drop this one.
     if (_disposed || indexRevision != revision || index == null) return;
+    // Other groups were read meanwhile.
+    if (!identical(snapshot, _clusterSnapshot)) return refreshDerived();
     communities = next;
     _derivedRevision = revision;
     notifyListeners();
@@ -1347,16 +1375,24 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> requestFill(NoteRef note) async {
     final opened = vault;
     if (opened == null) return;
-    var id = note.id.replaceAll(RegExp(r'[^\w.-]'), '_');
-    // Two ids in another script would give one name: the hash keeps them apart.
-    if (id != note.id) {
-      id += '-${sha1.convert(utf8.encode(note.id)).toString().substring(0, 8)}';
-    }
+    await _writeFillRequest(opened, note.id, note.path);
+  }
+
+  Future<void> _writeFillRequest(Vault opened, String id, String path) async {
     await opened.storage.createDirectory('_system/enrich/fill/requests');
     await opened.storage.writeText(
-      '_system/enrich/fill/requests/$id.json',
-      '${jsonEncode({'note': note.path, 'requested_at': DateTime.now().toUtc().toIso8601String()})}\n',
+      _fillRequestPath(id),
+      '${jsonEncode({'note': path, 'requested_at': DateTime.now().toUtc().toIso8601String()})}\n',
     );
+  }
+
+  String _fillRequestPath(String noteId) {
+    var id = noteId.replaceAll(RegExp(r'[^\w.-]'), '_');
+    // Two ids in another script would give one name: the hash keeps them apart.
+    if (id != noteId) {
+      id += '-${sha1.convert(utf8.encode(noteId)).toString().substring(0, 8)}';
+    }
+    return '_system/enrich/fill/requests/$id.json';
   }
 
   /// How long a calendar change waits before it goes to the secret link.
@@ -1379,6 +1415,8 @@ class WorkspaceController extends ChangeNotifier {
   /// Saves the list of calendars at once, one save after the other, so the
   /// last change is the one that stays. Then fetches them: a server that does
   /// not answer holds up neither this save nor the next.
+  ///
+  /// `before` is the list the person changed: what a sync brought since stays.
   Future<void> configureCalendars(Map<String, dynamic> config) {
     final opened = vault;
     if (opened == null) return Future.value();
@@ -1389,13 +1427,15 @@ class WorkspaceController extends ChangeNotifier {
       );
     }
     final feeds = config['feeds'] as List? ?? const [];
+    final before = config['before'] as List?;
     _changedCalendars = feeds;
     final save = _calendarSaves.then((_) async {
       if (!_owns(opened, generation)) return;
       // The list syncs with the vault; downloaded bodies stay on this device.
+      var saved = feeds;
       await _writeSettings(opened, (settings) async {
         final previous = settings['calendars'] as Map?;
-        await _writeSharedCalendars(opened, feeds);
+        saved = await _writeSharedCalendars(opened, feeds, before);
         settings['calendars'] = {
           if (previous?['cache'] != null) 'cache': previous!['cache'],
         };
@@ -1405,9 +1445,11 @@ class WorkspaceController extends ChangeNotifier {
       // Known without the refresh below, which may fail.
       _calendars = {
         ..._calendars,
-        'feeds': _calendarFeeds({'feeds': feeds}),
+        'feeds': _calendarFeeds({'feeds': saved}),
       };
       _calendarsUnread = false;
+      if (identical(_changedCalendars, feeds)) _changedCalendars = null;
+      notifyListeners();
     });
     _calendarSaves = save.then((_) {}, onError: (_, _) {});
     return save
@@ -1784,6 +1826,7 @@ class WorkspaceController extends ChangeNotifier {
         await _recordDeletion(opened, path, source);
       }
       _queueMutationRefresh();
+      queueCloudSync();
       return true;
     });
   }
@@ -2740,7 +2783,7 @@ class WorkspaceController extends ChangeNotifier {
     final opened = vault;
     if (opened == null) return;
     final trimmed = name.trim();
-    const path = '_system/clusters/names.json';
+    const path = clusterNamesPath;
     final next = await inWriteTurn(opened.storage, path, () async {
       // From the file: a sync may have brought names since. A damaged one throws.
       final all = await readSettingsMap(opened.storage, path, schema: 1);

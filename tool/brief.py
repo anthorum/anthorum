@@ -18,6 +18,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import textwrap
@@ -40,6 +41,7 @@ FACTS = "notes/records/fact"
 DECIDED = "Decided by the owner (private, not for the repository):"
 LEARNED = "Learned by earlier work (from commit messages, check before you rely on it):"
 NIGHT = "Nightly integration run did not pass"  # the title in nightly.yml
+PARTS = "Parts that do not fit together"  # the start of the titles of parts_check.py
 WAITING = 20  # proposals that may wait at once, as in fact_store.dart
 
 
@@ -90,6 +92,21 @@ def state(fact, root=ROOT):
     return said
 
 
+def held(folder):
+    """The decisions whose passage in a note the owner changed or removed since, as the app holds them back.
+
+    The exported copy has none of them: the export leaves them out."""
+    if (folder / "_system/decisions/facts-copied.txt").exists():
+        return set()
+    program = shutil.which("anthorum") or str(Path.home() / ".local/bin/anthorum")
+    try:
+        out = subprocess.run([program, "facts", str(folder), "--status", "held"],
+                             capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return set(re.findall(r"^(\S+) \[", out.stdout, re.M)) if out.returncode == 0 else None
+
+
 def decisions(root=ROOT):
     """The accepted decisions that hold today for this repository, newest first: (statement and state, reason).
 
@@ -107,8 +124,16 @@ def decisions(root=ROOT):
         repos = {c.split(":")[0].split("@")[0].lower() for c in listed(fact.get("cites")) if not c.startswith("note:")}
         if content_hash(fact) == decided and (not repos or REPO.lower() in repos) \
                 and (fact.get("valid_from") or today) <= today < (fact.get("valid_until") or "9999"):
-            found.append((fact.get("recorded_at", ""), f"- {fact['statement']}{state(fact, root)}", fact.get("reason", "")))
-    return [(said, why) for _, said, why in sorted(found, reverse=True)]
+            found.append((fact.get("recorded_at", ""), name, fact))
+    on_notes = {name for _, name, fact in found if any(c.startswith("note:") for c in listed(fact.get("cites")))}
+    back = held(folder) if on_notes else set()
+    lines = []
+    for at, name, fact in found:
+        if name in (back or ()):
+            continue
+        unsure = " (could not check its note)" if back is None and name in on_notes else ""
+        lines.append((at, f"- {fact['statement']}{state(fact, root)}{unsure}", fact.get("reason", "")))
+    return [(said, why) for _, said, why in sorted(lines, reverse=True)]
 
 
 def behind(folder, today=None):
@@ -182,16 +207,31 @@ def remember(what, why, cites, source, agent, root=ROOT, said=""):
 
 
 def red_night():
-    """What a session must know first: a test failed last night. "" when none did (GitHub had no free Mac) or nobody can say."""
+    """What a session must know first: a test failed last night, or the daily reading found parts that do not fit together.
+    "" when neither did (GitHub had no free Mac) or nobody can say."""
     if os.environ.get("CI"):
         return ""
+    # Anybody can open an issue with such a title: only those of our own job and of members count.
+    asked = (f'.[] | select((.user.login == "github-actions[bot]" and .title == "{NIGHT}" and (.body | contains("\\"failure\\""))) or '
+             f'((.title | startswith("{PARTS}")) and (.author_association | IN("OWNER", "MEMBER")))) | '
+             f'"\\(.title == "{NIGHT}") \\(.comments) \\(.html_url)"')
     try:
-        run = subprocess.run(["gh", "api", "repos/anthorum/anthorum/issues?state=open&creator=github-actions%5Bbot%5D", "--jq",
-                              f'.[] | select(.title == "{NIGHT}" and (.body | contains("\\"failure\\""))) | "\\(.comments) \\(.html_url)"'],
+        run = subprocess.run(["gh", "api", "repos/anthorum/anthorum/issues?state=open&per_page=100", "--jq", asked],
                              capture_output=True, text=True, timeout=5)
     except (OSError, subprocess.TimeoutExpired):
         return ""
-    return night_line(run.stdout.strip() if run.returncode == 0 else "")
+    found = [line.split(" ", 1) for line in run.stdout.splitlines()] if run.returncode == 0 else []
+    return (night_line("\n".join(rest for night, rest in found if night == "true"))
+            + parts_line([rest for night, rest in found if night == "false"]))
+
+
+def parts_line(found):
+    """The same for the issues of the daily reading (tool/parts_check.py), `<comments> <url>` each."""
+    free = [line.split(" ", 1)[1] for line in found if line.startswith("0 ")]
+    taken = [line.split(" ", 1)[1] for line in found if not line.startswith("0 ")]
+    return ((f"The daily reading of how the parts work together found faults and NOBODY HAS THEM. Before other work: write on the "
+             f"issue that you take it, check each fault yourself, then repair it: {' '.join(free)}\n\n" if free else "")
+            + (f"Parts that do not fit together, a session has it: {' '.join(taken)}\n\n" if taken else ""))
 
 
 def night_line(found):

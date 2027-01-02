@@ -843,6 +843,10 @@
       "status": "covered",
       "test": "test/design/settings_dialog_frames_test.dart"
     },
+    "graph_connections_sheet": {
+      "status": "covered",
+      "test": "test/design/graph_connections_frames_test.dart"
+    },
     "graph_local_depth": {
       "status": "covered",
       "test": "test/design/atlas_depth_frames_test.dart",
@@ -1126,6 +1130,10 @@
       "test": "test/design/page_versions_frames_test.dart"
     },
     "page_version_whole": {
+      "status": "covered",
+      "test": "test/design/page_versions_frames_test.dart"
+    },
+    "page_version_words": {
       "status": "covered",
       "test": "test/design/page_versions_frames_test.dart"
     },
@@ -1725,7 +1733,7 @@
     }
   },
   "baseline": {
-    "covered": 256,
+    "covered": 258,
     "manual": 11,
     "drift": 259,
     "hashes": {
@@ -1793,6 +1801,7 @@
       "gantt_levels": "7c01ff50adf2a9c183b96b689b99618ad7e80a45e87558cec304c6a2ed68120c",
       "gantt_levels_desktop": "3a59a9d6fbd074692db2c3bf79e76e6d78453a79f4932547f37f0f71ff3da284",
       "github_sign_in_code": "75c21df19a9e19ea151057bd66a618c25c08c10786ffd7423c4634a3a13fc059",
+      "graph_connections_sheet": "a81edd2156637a0a70964de7fc9b86e75bc86bbeed40696e2110e84eb0680216",
       "graph_local_depth": "7ab960a45c239ecb35dc3c29a4bad8fa17dbe32fb4ad12b474a74919b83359f9",
       "graph_problem_ring": "95d08c57afc52e237af954909d04a079a798b04b7c6d8d9b1fd9c3e31cab2b6b",
       "graph_scope": "f0000a9ed2a0f335a82ed61672332eed478699ab6b88a5914047f1c8e50c0a49",
@@ -1853,6 +1862,7 @@
       "page_version_lines": "66f5e1bb1b53429292ef4dc4327bbba59840d3bc16778e4e85ebea8d46ba4a92",
       "page_version_restored": "bdcb263a4c09ae74ed22ece68e87605f38f0b2d203daf2b772c832811aa633ea",
       "page_version_whole": "86645c1d1273399ee64697bf02ae497a717ebbdfe3e1ea2df86cd9f53dcc647e",
+      "page_version_words": "e5b756b2ee1a75375c25d77a750a0f2f15d1faa495187f26624d687776e20ed3",
       "page_versions": "abb54cd601ab16f165e80cdeb8186ea74a624e16e3947a4d58c86af49637c3ba",
       "page_versions_desktop": "c49a1ad5afd50b09cac6bee251843739370f5f8b60cbce0564daa820d592843c",
       "pair_confirm_sheet": "5e400a322e53ff2e7a989cc1217e72b3ad3eea6e8a5876535645fd178f3ab197",

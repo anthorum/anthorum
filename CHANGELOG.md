@@ -7,11 +7,23 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
-- `anthorum mcp <box> --http` lets a chat on the web (Claude, ChatGPT) read your box and suggest changes, through a tunnel of your own. It asks for a key, never writes to a note by itself, and does not show notes with the tag `private` or in the folders you close. How to: docs/mcp.md, Online door.
 - Settings > AI > **Online access** (Mac): one switch lets Claude and ChatGPT on the web read a box and suggest changes, through Tailscale, while Anthorum runs. It is off until you turn it on, for one box at a time, and shows the address and the key to paste into the chat.
+
+## 0.56.0+246
+
+In short: the graph shows how two pages connect, and Older versions marks the words that changed. A chat on the web (Claude, ChatGPT) can read your box through a door you open yourself, and only suggests changes. Seven features have one name each. A saved search, star or calendar that you remove stays removed on every device. About forty faults are repaired after a check of the whole app before the first testers.
+
+After the update: nothing to do. Update every device: sync between two devices needs this version on both.
+
+### Added
+
+- Graph: tap a page, then **How it connects**. It lists the pages that are close to it but not linked yet, each with its open tasks and last change, and shows the way to any page you choose, step by step.
+- `anthorum explore <box> <page> --to <other>` and `--near` answer the same in the command line, over pages, tags and mapped code; agents have `to` and `near` in `explore`.
+- `anthorum mcp <box> --http` lets a chat on the web (Claude, ChatGPT) read your box and suggest changes, through a tunnel of your own. It asks for a key, never writes to a note by itself, and does not show notes with the tag `private` or in the folders you close. How to: docs/mcp.md, Online door.
 
 ### Changed
 
+- **Older versions** of a page shows which words of a line changed, in bold, and says when lines only moved to another place. What comes back is as before.
 - **Kept copies** is the new name of the list of copies that sync keeps before it replaces or deletes a file (box page > Files and sync). **Older versions** now only means the versions of one page, in its ⋮ menu.
 - One name for seven features that had two: **Pages that link here** (was Backlinks), **Scans** (was Digitisation), **Recordings** in Library (was Audio), **Search by meaning** (was Semantic search), **Make part of another page** (was Convert namespace) and **Packs** (was Extension packs). **Review** now only means comments on a text: for two versions after a sync you **Choose one by one**, a scan is **Checked**, and Incoming says **Decide**. Only the words changed.
 - Graph: on a computer Timeline is a list of days and Structure an outline, as on a phone; before, both shrank to one thin row. On Network seen from afar, no topic lies on another.
@@ -19,7 +31,6 @@ their history is in the commit log and the GitHub release notes.
 - One name where there were two: **Send this page as PDF** also in Search, **Details** on a recording, **Person or place** when you mark text, and shared box instead of shared space.
 - Tap a person in a box card or on the box's page to see their right and, for the owner of the box, change it: **Can edit**, **Can comment** or **Reads only**. It works on a box that is not open. It replaces the "can edit" switch.
 - A third right in a shared box, **Can comment**: the person reads every page, highlights and comments, and no page changes through them. Their comments reach the others by a sync between connected devices, or as a file (**Send changes** on the box's page). A device with an older version treats them as someone who only reads.
-- A third right in a shared box, **Can comment**: the person reads every page, highlights and comments, and no page changes through them. Their comments reach the others as a file (**Send changes** on the box's page), not yet by a sync between devices. A device with an older version treats them as someone who only reads.
 - Repair questions of one kind show five cards and "and N more". **Never ask this here** in the menu of such a card ends that kind for the box, and Settings > Repairs turns it on again.
 - "Last repair run" says when pages were last repaired and whether the app or the background job did it. A later try that was refused is named after it.
 - Claude Code and Codex change pages only as suggestions, which wait in Incoming. Their work log, tasks and the roadmap are still written at once. A box whose own setting lets agents write keeps it.
@@ -27,12 +38,45 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A shared box that two people sync through one shared Nextcloud folder no longer takes the second person for the first. Who you are stays on your device; on a second device of your own, the box's page asks once. When someone in the box only reads, it asks as soon as the box opens, and pages can't be changed before that. The last changes you sent stay on their device too, so two devices no longer ask which copy to keep.
+- Incoming: a task, title or date heard in a recording, and a Fill info draft, can be added after the page was renamed. A suggestion for a deleted page can be rejected.
+- **Fill info** says that it may find nothing, instead of promising a draft.
+- Topics: when one splits, accepting it keeps both parts; before, the smaller or larger one could disappear. The name you gave a topic stays with it when its main tag changes, and topics and names from another device show after the sync, not only when the box opens again.
+- Library > Pages > Favorites lists everything with a star, also articles, recordings and chapters of a book.
+- Moving a project to its own box takes along the cited sources when the list of sources is written in braces, `{key: {…}}`.
+- The manual's Typst example works when you copy it: it named two functions that do not exist.
+- PDF: the list after **Passage saved** closes with **Done**. It said Cancel, as if the passage would go away again.
+- **Older versions**: the first change to a page that came by an import, a sync or another program keeps its text from before. Until now that text was in no version.
+- Graph: on Network the dots of a small box keep apart; before, pages without links lay on each other in a heap.
+- Graph: when the open page has no links, Nearby says so and has a button for all pages. It said that the graph is empty, also when other pages are linked.
+- Graph on a phone: the title of a page with a suggested link is readable again beside Accept and Reject; before, the buttons took its whole room.
+- Online door: a chat can no longer suggest a new section for a page that names a closed note; the name it never saw would have been gone once you accepted. It can still add text to such a page.
+- After you say yes to a big sync with a connected device, it starts at once, also while sync waits for Wi-Fi or its time.
+- A single deleted page now asks for a sync to Nextcloud right away, as an edit does.
+- Two devices that each saved a search under one name keep both: the second shows as "name (2)", and deleting one no longer deletes the other.
+- A saved search, a star or a calendar that you remove on one device stays removed after a sync; before, it often came back from another device. A calendar renamed on one device no longer shows twice, and two devices that change different settings both keep their change.
+- A star, a saved search or a calendar that you set again after removing it stays. Pairing again with a device that has a new box no longer removes them here, and a settings file that is no text no longer stops at every sync.
+- A link on today's page becomes a link to its saved page only when you asked for it there or choose **Save links as articles**.
+- Settings > Calendars: a change no longer undoes what another device changed while the page was open, and that change shows on the page.
+- Ticking a task that is an item of a list keeps the bullet and the indent.
+- A star set on another device shows at once after a sync, and a tap on a star that was not shown yet no longer removes it. Journal days with a star are under Library > Pages > Favorites.
+- A theme, a Typst package or a list of sources that arrives by sync is used at once, not only when the box is opened again.
+- A shared box synced over Nextcloud between your own devices no longer asks which copy of its internal lists to keep, and a kept copy is no longer sent to the whole group because of that choice.
+- Habits shows repeating tasks written in a list item, as Preview does.
+- A link saved before says so when you share or save it again; one that failed is tried again. **Save links as articles** also links pages that another note asked for.
+- A translation that you removed from a screenshot's page can be asked for again.
+- Help says how to write Habits and a Diagram; it pointed to the plus, which has neither. They are written in Read or edit > Source.
+- Graph: the Network map no longer fails to draw when every page with one tag also has a bigger tag of another topic.
+- Online door: a chat can no longer suggest text with `[closed]` in it, which would have replaced the name of a closed note in your page once you accepted.
 - Decisions made before the repository moved to anthorum/anthorum count for it under both names: `recall` and `facts export` found only 12 of 32 with the new name.
 - Graph: on Territory a topic's name no longer lies over page names. On Timeline each day counts the pages listed beside it, and a day whose pages are all listed under a later day is left out; its date still stands on the page's line.
 - Repo map on a phone draws the eight main folders and groups the rest, so that dots and names no longer cover each other.
 - Graph: every dot and its name are inside the screen when a map opens, dots no longer lie on each other, no dot covers a name, and the bar of the chosen page no longer hides dots. The line buttons above the map show their line's colour again.
 - Repo map: Layers opens on its top folder instead of an empty corner, and long folder names show their end, so that two folders no longer read the same.
 - A wide whiteboard or diagram opens on the card where it starts, not half off the screen.
+- **Put back** of a project no longer refuses because you deleted a board in its box.
+- Removing a tag in page details no longer changes a `tags::` line inside a code block.
+- Two lines that hold only `|` stay text, not a table that can't be drawn.
 
 ## 0.55.0+244
 

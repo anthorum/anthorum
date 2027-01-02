@@ -43,13 +43,24 @@ class _CalendarsPageState extends State<CalendarsPage> {
   void initState() {
     super.initState();
     _open = this;
+    widget.settings.workspace?.addListener(_listChanged);
     if (_unread) unawaited(_readAgain());
   }
 
   @override
   void dispose() {
     if (identical(_open, this)) _open = null;
+    widget.settings.workspace?.removeListener(_listChanged);
     super.dispose();
+  }
+
+  /// A sync can bring another device's calendars while this page is open.
+  void _listChanged() {
+    if (!mounted) return;
+    setState(() {
+      feeds = _read(widget.settings);
+      _unread = widget.settings.calendarSettings()['unread'] == true;
+    });
   }
 
   Future<void> _readAgain() async {
@@ -69,18 +80,23 @@ class _CalendarsPageState extends State<CalendarsPage> {
 
   /// Changes the list and saves it at once: leaving with Back loses nothing.
   void _change(VoidCallback change) {
+    List<Map<String, dynamic>> copy() => [
+      for (final feed in feeds) Map<String, dynamic>.from(feed),
+    ];
+    final before = copy();
     setState(change);
-    final list = [for (final feed in feeds) Map<String, dynamic>.from(feed)];
+    final list = copy();
     final save = widget.settings.onConfigureCalendars;
     final messenger = ScaffoldMessenger.of(context);
     if (save == null) return;
     // Not queued here: the workspace must know the list at once, also when
     // this page is left and opened again while a save is running.
     unawaited(
-      save({'feeds': list, if (_unread) 'unread': true}).onError<Object>((
-        error,
-        stack,
-      ) {
+      save({
+        'feeds': list,
+        'before': before,
+        if (_unread) 'unread': true,
+      }).onError<Object>((error, stack) {
         showError(messenger, 'save the calendars', error, stack: stack);
         // The list as it is, without the change that was not saved.
         if (mounted) setState(() => feeds = _read(widget.settings));
@@ -302,9 +318,10 @@ class _CalendarsPageState extends State<CalendarsPage> {
       }
       if (mounted ? this : _open case final page?) {
         // There already when the removal could not be saved.
-        final list = page.feeds;
-        if (list.any((there) => there['id'] == feed['id'])) return;
-        page._change(() => list.insert(index.clamp(0, list.length), feed));
+        if (page.feeds.any((there) => there['id'] == feed['id'])) return;
+        page._change(
+          () => page.feeds.insert(index.clamp(0, page.feeds.length), feed),
+        );
         return;
       }
       // The page is closed, the message still stands.
@@ -312,7 +329,10 @@ class _CalendarsPageState extends State<CalendarsPage> {
       if (now.any((there) => there['id'] == feed['id'])) return;
       unawaited(
         settings.onConfigureCalendars
-            ?.call({'feeds': now..insert(index.clamp(0, now.length), feed)})
+            ?.call({
+              'before': [...now],
+              'feeds': now..insert(index.clamp(0, now.length), feed),
+            })
             .onError<Object>((error, stack) {
               showError(messenger, 'save the calendars', error, stack: stack);
             }),
@@ -325,8 +345,10 @@ class _CalendarsPageState extends State<CalendarsPage> {
       context: context,
       builder: (_) => _CalendarEditor(feed: feeds[index]),
     );
-    if (!mounted) return;
-    if (feed != null) _change(() => feeds[index] = feed);
+    if (!mounted || feed == null) return;
+    // The list can be another one by now.
+    final at = feeds.indexWhere((there) => there['id'] == feed['id']);
+    _change(() => at < 0 ? feeds.add(feed) : feeds[at] = feed);
   }
 }
 

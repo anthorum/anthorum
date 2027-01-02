@@ -376,6 +376,112 @@ void main() {
     expect(badDepth.exitCode, 1);
   });
 
+  group('to and near', () {
+    Future<String> way(String from, String to) =>
+        exploreGraph(storage, what: from, to: to);
+
+    test('the way between two pages, and from a page into the code', () async {
+      expect((await way('Work log', 'Design doc')).split('\n'), [
+        'From log to design, 2 steps:',
+        startsWith('- log  Work log'),
+        '  links to',
+        startsWith('- sync-notes  Sync notes'),
+        '  links to',
+        startsWith('- design  Design doc'),
+      ]);
+      expect(
+        await way('helper', 'sync.dart'),
+        startsWith('Where it starts is not clear. Several nodes match'),
+      );
+      expect(await way('sync.dart', 'util.dart'), contains('\n  imports\n'));
+    });
+
+    test('no way, the same page, a name that is not there', () async {
+      expect(await way('retry-a', 'design'), 'No way from retry-a to design');
+      expect(await way('hub', 'hub'), 'hub: both are the same');
+      expect(
+        await way('design', 'qqqqqq'),
+        startsWith('Where it ends is not clear. '),
+      );
+    });
+
+    test('what is close but not linked', () async {
+      final out = await exploreGraph(storage, what: 'log', near: true);
+      expect(out.split('\n'), [
+        'Close to log, not linked with it:',
+        allOf(startsWith('- design  Design doc'), endsWith('sync-notes')),
+      ]);
+      expect(
+        await exploreGraph(storage, what: 'retry-a', near: true),
+        'Nothing is close to retry-a without a link',
+      );
+    });
+
+    test('a page that only a link names is never passed through', () {
+      Claim link(String from, String to) => Claim(
+        s: from,
+        r: 'links_to',
+        o: to,
+        src: ClaimSource(id: from),
+        by: 'human',
+        sure: 'extracted',
+        at: '2026-12-21',
+      );
+      NoteRef note(String id) => NoteRef(
+        id: id,
+        path: 'notes/$id.typ',
+        title: id,
+        kind: 'note',
+        outgoingLinks: const [],
+      );
+      final data = ExploreData(
+        index: VaultIndex(
+          notesByPath: {
+            for (final id in ['open-a', 'open-b']) 'notes/$id.typ': note(id),
+          },
+          backlinksByTarget: const {},
+          tasks: const [],
+        ),
+        indexDate: null,
+        claims: [link('open-a', 'closed'), link('open-b', 'closed')],
+        maps: const {},
+        mapDates: const {},
+        facts: const [],
+        decisions: const [],
+      );
+      expect(
+        wayText(data, from: 'open-a', to: 'open-b'),
+        'No way from open-a to open-b',
+      );
+      expect(
+        closeText(data, what: 'open-a'),
+        'Nothing is close to open-a without a link',
+      );
+    });
+
+    test('the command line and MCP take both, but not together', () async {
+      final to = await cli(['explore', temp.path, 'log', '--to', 'design']);
+      expect(to.stdout, startsWith('From log to design, 2 steps:'));
+      final near = await cli(['explore', temp.path, 'log', '--near']);
+      expect(near.stdout, startsWith('Close to log'));
+      final call = await cli([
+        'call', temp.path, 'explore', '{"what":"log","to":"design"}', //
+      ]);
+      expect(call.stdout, contains('From log to design, 2 steps:'));
+      for (final bad in const [
+        '{"what":"log","to":"design","near":true}',
+        '{"what":"log","near":true,"format":"mermaid"}',
+      ]) {
+        final out = await cli(['call', temp.path, 'explore', bad]);
+        expect(out.exitCode, 1, reason: bad);
+      }
+      final both = await cli([
+        'explore', temp.path, 'log', '--near', '--to', 'design', //
+      ]);
+      expect(both.exitCode, isNot(0));
+    });
+  });
+
   test(
     'the MCP server keeps the data and reloads when a claim file changes',
     () async {
