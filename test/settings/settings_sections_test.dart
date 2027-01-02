@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum_openlabtwin/anthorum_openlabtwin.dart';
 import 'package:anthorum_ui/extension.dart';
+import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/widgets/settings/settings_catalog.dart';
 import 'package:anthorum/workspace_controller.dart';
@@ -235,6 +236,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(calendars['feeds'], isEmpty);
     expect(find.textContaining('another box was opened'), findsOneWidget);
+  });
+
+  testWidgets('a calendar of another device shows on the open page', (
+    tester,
+  ) async {
+    Map<String, Object?> feed(String id) => {
+      'id': id,
+      'kind': 'ics',
+      'name': id,
+      'url': '',
+    };
+    final calendars = <String, dynamic>{
+      'feeds': [feed('one')],
+    };
+    Map<String, dynamic>? saved;
+    final workspace = WorkspaceController(
+      taskScheduler: TaskScheduler(),
+      reconcileTasks: (_) async {},
+    );
+    addTearDown(workspace.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: sheet(
+            workspace: workspace,
+            calendars: calendars,
+            onConfigure: (value) async => calendars.addAll(saved = value),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Calendars'));
+    await tester.pumpAndSettle();
+    calendars['feeds'] = [feed('two'), feed('one')];
+    workspace.notifyListeners();
+    await tester.pumpAndSettle();
+    expect(find.text('two'), findsOneWidget);
+    await tester.tap(find.byTooltip('Remove calendar').last);
+    await tester.pumpAndSettle();
+    expect(saved!['before'], [feed('two'), feed('one')]);
+    expect(saved!['feeds'], [feed('two')]);
   });
 
   testWidgets('a removed calendar comes back on the page opened again', (

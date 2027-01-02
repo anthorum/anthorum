@@ -117,6 +117,30 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
+  testWidgets('a link asked for from another note is linked here too', (
+    tester,
+  ) async {
+    final (home, storage) = await _mount(tester);
+    await storage.writeText(
+      _job('https://github.com/VERT-sh/VERT'),
+      jsonEncode({
+        'url': 'https://github.com/VERT-sh/VERT',
+        'status': 'done',
+        'origin': 'notes/other.typ',
+        'note_path': 'articles/vert.typ',
+      }),
+    );
+    // By itself the app touches only the note the link was asked from.
+    expect(await home.relinkArticlesForTesting(), 0);
+    await home.saveLinksAsArticlesForTesting();
+    await tester.pumpAndSettle();
+    expect(
+      home.workspace.source,
+      contains('+ #tylog.ref-note("vert")[VERT file converter]\n'),
+    );
+    await tester.pumpWidget(const SizedBox());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
   testWidgets('a finished job relinks its origin today after refresh', (
     tester,
   ) async {

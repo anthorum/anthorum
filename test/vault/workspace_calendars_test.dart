@@ -680,6 +680,51 @@ void main() {
     await controller.shutdown();
   });
 
+  test('a change keeps what a sync brought since the list was shown', () async {
+    final storage = MemoryVault();
+    const path = '_system/settings/calendars.json';
+    final controller = WorkspaceController(
+      taskScheduler: TaskScheduler(),
+      inspector: ScanInspector(),
+      reconcileTasks: (_) async {},
+      fetchFeed: (_) async => throw const SocketException('offline'),
+    );
+    addTearDown(controller.dispose);
+    await controller.openVault(
+      const VaultEntry(id: 'v', name: 'V', path: '/v'),
+      storage: storage,
+    );
+    Map<String, Object?> feed(String id, [String name = 'n']) => {
+      'id': id,
+      'kind': 'ics',
+      'name': name,
+    };
+    final shown = [feed('a'), feed('b'), feed('c'), feed('d')];
+    await storage.writeText(path, jsonEncode({'feeds': shown}));
+    await controller.refreshCalendarFeeds(force: true);
+    // The other device added e, renamed b and removed c.
+    await storage.writeText(
+      path,
+      jsonEncode({
+        'feeds': [feed('a'), feed('b', 'theirs'), feed('d'), feed('e')],
+      }),
+    );
+    // Here a got a name, d went and f came.
+    await controller.configureCalendars({
+      'before': shown,
+      'feeds': [feed('a', 'mine'), feed('b'), feed('c'), feed('f')],
+    });
+    final wanted = [
+      feed('a', 'mine'),
+      feed('b', 'theirs'),
+      feed('e'),
+      feed('f'),
+    ];
+    expect((jsonDecode(await storage.readText(path)) as Map)['feeds'], wanted);
+    expect(controller.calendarSettings['feeds'], wanted);
+    await controller.shutdown();
+  });
+
   test(
     'a list that was damaged when read is read again before a save',
     () async {

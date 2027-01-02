@@ -45,7 +45,7 @@ void main() {
     agentWritesPath: () =>
         writeAgentWrites(storage, const AgentWrites(propose: true)),
     '_system/favorites.json': () =>
-        toggleStoredFavorite(FavoritesStore(storage), 'new'),
+        setStoredFavorite(FavoritesStore(storage), 'new', true),
   };
   // These files have no schema number.
   const noSchema = {aiSettingsPath, kindsSyncPath, agentWritesPath};

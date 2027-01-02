@@ -228,7 +228,7 @@ never edits the daily note.
 - Audio is made on the Studio (Chatterbox, language model unloaded meanwhile) and checked by transcribing it
   back; under 0.9 it is made again, up to 4 times, and the best clip is kept with its score in the job.
 - Limits: editing a processed block makes a second note (blocks are identified by their text); a failed job is
-  not retried on its own; names are transliterated as written.
+  tried again at the next daily run, up to 3 times; names are transliterated as written.
 - Questions: `#pt-ask` (or `#pt-ask-audio`) marks a question about Portuguese ("Таш бэйм? Как отвечать?").
   The answer goes to `projects/my-portuguese/<date>-ask-<hash8>.typ`, written in the question's language:
   `== Question`, `== Answer`, a `== Replies` table (Portuguese, pronunciation in the question's letters,

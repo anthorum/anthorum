@@ -75,7 +75,7 @@ void main() {
     final store = FavoritesStore(LocalVaultStorage(dir));
     await store.save(['a', 'b']);
 
-    expect(await toggleStoredFavorite(store, 'c'), ['c', 'a', 'b']);
+    expect(await setStoredFavorite(store, 'c', true), ['c', 'a', 'b']);
     expect(
       jsonDecode(
         await File('${dir.path}/_system/favorites.json').readAsString(),
@@ -93,8 +93,17 @@ void main() {
     final store = FavoritesStore(LocalVaultStorage(dir));
     await store.save(['a', 'b']);
 
-    expect(await toggleStoredFavorite(store, 'a'), ['b']);
+    expect(await setStoredFavorite(store, 'a', false), ['b']);
     expect(await store.load(), ['b']);
+  });
+
+  test('a star the screen did not show yet stays', () async {
+    final dir = await Directory.systemTemp.createTemp('anthorum_favorites_');
+    addTearDown(() => deleteTempDir(dir));
+    final store = FavoritesStore(LocalVaultStorage(dir));
+    await store.save(['a', 'b']); // Synced; the screen still shows no star.
+    expect(await setStoredFavorite(store, 'a', true), ['a', 'b']);
+    expect(await store.load(), ['a', 'b']);
   });
 
   test('stored toggle leaves corrupt file bytes unchanged', () async {
@@ -106,7 +115,7 @@ void main() {
     final before = await file.readAsBytes();
 
     await expectLater(
-      toggleStoredFavorite(FavoritesStore(LocalVaultStorage(dir)), 'c'),
+      setStoredFavorite(FavoritesStore(LocalVaultStorage(dir)), 'c', true),
       throwsA(isA<UnreadableSettings>()),
     );
     expect(await file.readAsBytes(), before);
