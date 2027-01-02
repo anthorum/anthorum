@@ -71,6 +71,10 @@ optional = true
 version = "0.6.1"
 optional = true
 
+# A relay of their own for the tunnel's tests.
+[dev-dependencies]
+iroh = { version = "1.4.0", default-features = false, features = ["tls-ring", "test-utils"] }
+
 # Each changed in one place, see its ANTHORUM.md.
 [patch.crates-io]
 rayon-core = { path = "vendor/rayon-core" }
