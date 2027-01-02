@@ -73,7 +73,8 @@ def test_new_parts_first_then_changed_ones_and_the_longest_unread_get_half():
 
 def test_a_fault_needs_both_sides_and_a_reading_to_the_end(repo):
     end = {"read": "list"}
-    assert p.answers(lines(fault()), "list", repo) is None
+    assert p.answers("no fault found", "list", repo) is None and p.answers(lines(fault(harm="ugly")), "list", repo) is None
+    assert len(p.answers(lines(fault()), "list", repo)[0]) == 1  # Codex forgets the last line
     assert p.answers(lines(fault(), end), "list", repo)[0][0]["harm"] == "text lost"
     for bad in (fault(where=["lib/list.dart:1"]), fault(harm="ugly"), fault(where=["lib/list.dart:1", "../x:1"]), fault(fault=3)):
         assert p.answers(lines(bad, end), "list", repo) == ([], {})
@@ -156,9 +157,12 @@ def test_the_mac_job_starts_it_in_the_night_and_the_days_note_names_it(tmp_path,
     monkeypatch.setattr(roadmap_sync, "run", lambda *words, cwd=None: "")
     monkeypatch.setattr(roadmap_sync.Path, "home", lambda: tmp_path)
     monkeypatch.setattr(roadmap_sync.subprocess, "Popen", lambda words, **more: started.append((words, more)))
+    (tmp_path / ".nvm/versions/node/v9/bin").mkdir(parents=True)
+    (tmp_path / ".nvm/versions/node/v9/bin/codex").write_text("")
     assert roadmap_sync.read_parts(datetime.datetime(2027, 1, 3, 3, 59)) == [] and not started
     assert roadmap_sync.read_parts(datetime.datetime(2027, 1, 3, 4, 1)) == ["the reading of the parts started"]
     assert started[0][0][-1] == "daily" and started[0][1]["start_new_session"]
+    assert started[0][1]["env"]["PATH"].endswith("/.local/bin:" + str(tmp_path / ".nvm/versions/node/v9/bin"))
     (tmp_path / "parts.json").write_text(json.dumps({"days": {DAY: "24 of 24 parts read"}}))
     assert roadmap_sync.read_parts(datetime.datetime(2027, 1, 3, 5, 0)) == [] and len(started) == 1
     assert work_log.parts_read(tmp_path, DAY) == "24 of 24 parts read" and work_log.parts_read(tmp_path / "none", DAY) == ""

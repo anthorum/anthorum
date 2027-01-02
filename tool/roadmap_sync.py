@@ -646,8 +646,10 @@ def read_parts(now=None):
                 run("git", "clone", "-q", "--single-branch", "--branch", "main", f"https://github.com/{REPO}.git", str(repo))
             run("git", "fetch", "-q", "origin", "main", cwd=repo)
             run("git", "checkout", "-q", "-f", "--detach", "FETCH_HEAD", cwd=repo)
-        # launchd stops what is left of its job; a session of its own stays. Claude is in ~/.local/bin.
-        path = f"{os.environ.get('PATH', '')}:{Path.home() / '.local/bin'}"
+        # launchd stops what is left of its job; a session of its own stays. Its PATH knows neither
+        # Claude (~/.local/bin) nor Codex (beside the node of nvm, the newest first).
+        nodes = sorted(Path.home().glob(".nvm/versions/node/*/bin/codex"), key=lambda p: p.stat().st_mtime, reverse=True)
+        path = ":".join([os.environ.get("PATH", ""), str(Path.home() / ".local/bin"), *(str(p.parent) for p in nodes)])
         log = Path.home() / "Library/Logs/Anthorum/parts-check.log"
         log.parent.mkdir(parents=True, exist_ok=True)
         with open(log, "a", encoding="utf-8") as out:

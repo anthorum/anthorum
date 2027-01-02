@@ -155,15 +155,14 @@ def brief(name, part, state):
                  *(f"{fid}: {f['fault']} ({', '.join(f['where'])})" for fid, f in mine.items())]
     if no := state["parts"].get(name, {}).get("no"):
         text += ["", "Looked at before and no fault. Leave these out, unless the code there changed since:", *(f"- {n}" for n in no)]
-    return "\n".join(text)
+    # Said again at the end: Codex left the line out when it only stood above the joints.
+    return "\n".join([*text, "", f'Your answer ends with this line, also when there is no fault: {json.dumps({"read": name})}'])
 
 
 def answers(text, name, root=ROOT):
-    """(faults, what became of the ones found before), or None when the part was not read to its end."""
-    rows = worker.rows(text)
-    if not any(row.get("read") == name for row in rows):
-        return None
-    found, again = [], {}
+    """(faults, what became of the ones found before), or None when nothing says that the part was read: neither
+    the last line nor a whole fault."""
+    rows, found, again = worker.rows(text), [], {}
     for row in rows:
         where = row.get("where")
         if isinstance(row.get("again"), str) and isinstance(row.get("true"), bool):
@@ -174,7 +173,7 @@ def answers(text, name, root=ROOT):
             if len({w.split(":")[0] for w in there}) > 1:  # a joint has two sides
                 found.append({"fault": " ".join(row["fault"].split())[:400], "steps": " ".join(str(row.get("steps") or "").split())[:400],
                               "harm": row["harm"], "where": there[:6], "secret": row.get("secret") is not False})
-    return found, again
+    return (found, again) if found or any(row.get("read") == name for row in rows) else None
 
 
 def ask_all(texts, folder, jobs, readers=None):
