@@ -867,6 +867,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "ID.119",
+  text: "a sync that fails while two folder listings overlap left an error nobody waited for",
+  status: "done",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
 == Goals
 
 #tylog.task(

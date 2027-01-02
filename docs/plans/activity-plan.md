@@ -4711,6 +4711,7 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.115 Measure how exact the big computer's default model (Qwen4-35B-A3B UD-IQ1_S) is against larger quantizations with the gold labels (tool extract_bench), after 4 January: it was chosen on speed only (2026-12-16); Kindex scores quantizations (raised 2027-01-01)
 - [x] `idea` ID.117 the Network map threw on a tag whose topic group won no page (separateZones); an online rewrite could put [closed] in place of a closed note's name (found 2027-01-02)
 - [ ] `idea` ID.118 A code block typed with three backticks in the editor becomes plain text: Habits and diagrams can only be written in Source (found 2027-01-02)
+- [x] `idea` ID.119 a sync that fails while two folder listings overlap left an error nobody waited for; it failed 1 of 150 nightly random runs (16082) (found 2027-01-02)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 
