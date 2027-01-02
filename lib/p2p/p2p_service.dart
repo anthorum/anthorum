@@ -1110,6 +1110,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   ) async {
     final state = _peerConfig(peerId).syncStatePath;
     if (await storage.exists(state)) await storage.delete(state);
+    await forgetSharedLists(storage, _peerConfig(peerId));
     // Nobody is left to answer for.
     await dropSyncReview(storage, peerId);
     await savePutBack(storage, peerId, const {});

@@ -1677,9 +1677,7 @@ extension _PathSync on NextcloudSync {
     List<int> text, {
     required String? after,
   }) async {
-    if (!isMergedJsonPath(path) ||
-        path.startsWith('_system/workers/') ||
-        text.length > Vault.syncedTextLimit) {
+    if (!isMergedJsonPath(path) || path.startsWith('_system/workers/')) {
       return;
     }
     await vault.rememberSharedList(

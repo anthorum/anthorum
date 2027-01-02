@@ -35,6 +35,7 @@ their history is in the commit log and the GitHub release notes.
 - A single deleted page now asks for a sync to Nextcloud right away, as an edit does.
 - Two devices that each saved a search under one name keep both: the second shows as "name (2)", and deleting one no longer deletes the other.
 - A saved search, a star or a calendar that you remove on one device stays removed after a sync; before, it often came back from another device. A calendar renamed on one device no longer shows twice, and two devices that change different settings both keep their change.
+- A star, a saved search or a calendar that you set again after removing it stays. Pairing again with a device that has a new box no longer removes them here, and a settings file that is no text no longer stops at every sync.
 - A link on today's page becomes a link to its saved page only when you asked for it there or choose **Save links as articles**.
 - Settings > Calendars: a change no longer undoes what another device changed while the page was open, and that change shows on the page.
 - Ticking a task that is an item of a list keeps the bullet and the indent.
