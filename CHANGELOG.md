@@ -29,6 +29,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Graph on a phone: the title of a page with a suggested link is readable again beside Accept and Reject; before, the buttons took its whole room.
 - After you say yes to a big sync with a connected device, it starts at once, also while sync waits for Wi-Fi or its time.
 - A single deleted page now asks for a sync to Nextcloud right away, as an edit does.
 - Two devices that each saved a search under one name keep both: the second shows as "name (2)", and deleting one no longer deletes the other.
