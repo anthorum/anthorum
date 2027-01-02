@@ -71,7 +71,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Features without a command or an MCP tool",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "later"),
+  properties: (left: "partly built; left: Choose which features agents need", column: "later"),
 )
 
 #tylog.task(
@@ -95,7 +95,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Full Material 3 alignment",
   status: "todo",
   tags: ("idea",),
-  properties: (left: "partly built; left: the list per component and the automatic check; sheets follow Material 3", column: "later"),
+  properties: (left: "partly built; left: List differences per component and add the automatic check", column: "later"),
 )
 
 #tylog.task(
@@ -303,7 +303,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "A share's recipient watches the owner type, read-only (owner asked about working together, 2026-12-24",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "later"),
+  properties: (left: "partly built; left: readers of a shared box already receive typing; a live read-only view for file shares, and the owner's yes", column: "later"),
 )
 
 #tylog.task(
@@ -399,7 +399,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Architecture picture on the Repo map page: the areas of a repository as boxes with their links, drawn from...",
   status: "todo",
   tags: ("idea",),
-  properties: (left: "partly built; left: the picture itself; the page shows sizes, layers and dead code", column: "later"),
+  properties: (left: "partly built; left: the picture itself with findings on each box and a tap list; the page shows sizes, layers and dead code", column: "later"),
 )
 
 #tylog.task(
@@ -512,7 +512,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "An AI answer is checked against the passages found",
   status: "todo",
   tags: ("idea",),
-  properties: (left: "partly built; left: a check that a passage supports an answer", column: "later"),
+  properties: (left: "partly built; left: a check that a passage supports an answer; weak results are already marked", column: "later"),
 )
 
 #tylog.task(
@@ -592,7 +592,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Try the five new role questions (Q1-NOMATCH, Q2-COUNT, Q3-COLOUR, D3-VAGUE, D3-REPEAT) with claude:sonnet...",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "later"),
+  properties: (left: "partly built; left: Try the five new role questions with claude:sonnet on the Mac", column: "later"),
 )
 
 #tylog.task(
@@ -640,7 +640,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "The stop after a half-done deletion is forgotten when the app restarts, so a box that stays closed may...",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "later"),
+  properties: (left: "partly built; left: Keep the stop after a half-done deletion across app restarts", column: "later"),
 )
 
 #tylog.task(
@@ -720,7 +720,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "A paired device that no person in the list names yet counts as an editor until its first finished sync",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "later"),
+  properties: (left: "partly built; left: Treat an unnamed paired device as a reader without blocking new people from joining", column: "later"),
 )
 
 #tylog.task(
@@ -766,7 +766,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.105",
   text: "the tutorial named buttons the app had renamed (Share as PDF, Library > Notes, filter chips): no check...",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "later"),
 )
@@ -838,7 +838,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.114",
   text: "seven features had two names on screens (Backlinks, Digitisation, Audio, Semantic search, Convert...",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "later"),
 )
@@ -2095,7 +2095,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Roadmap level: projects as bars, milestones",
   status: "todo",
   tags: ("g2",),
-  properties: (left: "partly built; left: projects as bars; milestones are drawn", column: "later"),
+  properties: (left: "partly built; left: Projects as bars", column: "later"),
 )
 
 #tylog.task(
@@ -2460,7 +2460,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Local model compares real screenshots with the feature maps",
   status: "todo",
   tags: ("g4",),
-  properties: (left: "partly built; left: Verify that the explorer's real screenshots are reviewed against each map", column: "later"),
+  properties: (left: "built; left: Verify that the explorer's real screenshots are reviewed against each map", column: "later"),
 )
 
 #tylog.task(
@@ -2590,7 +2590,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Shared content updates in the background on Wi-Fi and charging",
   status: "todo",
   tags: ("g5",),
-  properties: (left: "partly built; left: checks in the background on Wi-Fi and charging", column: "later"),
+  properties: (left: "partly built; left: Checks in the background on Wi-Fi and charging", column: "later"),
 )
 
 #tylog.task(
@@ -2654,7 +2654,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Devices page: rename, sync now, empty and error states",
   status: "todo",
   tags: ("g5",),
-  properties: (left: "partly built; left: frames for the empty and the error state", column: "later"),
+  properties: (left: "partly built; left: Frames for the empty and error states", column: "later"),
 )
 
 #tylog.task(
@@ -2678,7 +2678,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Device kind and receipts, first part",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "later"),
+  properties: (left: "partly built; left: Add device kind and the remaining sync redesign receipts", column: "later"),
 )
 
 #tylog.task(
@@ -2718,7 +2718,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "New Devices dashboard with real data",
   status: "todo",
   tags: ("g5",),
-  properties: (left: "partly built; left: Jobs (DV.7)", column: "later"),
+  properties: (left: "partly built; left: Jobs, which is DV.7", column: "later"),
 )
 
 #tylog.task(
@@ -2752,7 +2752,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   status: "todo",
   dependencies: ("RC.1",),
   tags: ("g5",),
-  properties: (left: "partly built; left: the section Connected vaults and the contact book in it; a folder can be connected read-only", column: "later", 
+  properties: (left: "partly built; left: the section Connected vaults and the contact book in it", column: "later", 
     "done-when": "The contact book vault is connected on the Mac and the phone, listed under Connected vaults, found by search with its name, and nothing in the main vault can change it",
   ),
 )
@@ -2810,7 +2810,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Direction per vault and device",
   status: "todo",
   tags: ("g5",),
-  properties: (left: "partly built; left: only send or only receive between own devices; a person who only reads a shared vault is refused", column: "later"),
+  properties: (left: "partly built; left: only send or only receive between own devices", column: "later"),
 )
 
 #tylog.task(
@@ -2842,7 +2842,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Devices tell each other name, app version, free space and vault name (after RC.1)",
   status: "todo",
   tags: ("g5",),
-  properties: (left: "partly built; left: app version, free space and the vault name later on; the name of the device is sent", column: "later"),
+  properties: (left: "partly built; left: App version, free space and vault name still need to be sent", column: "later"),
 )
 
 #tylog.task(
@@ -2850,7 +2850,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "How this device can be reached",
   status: "todo",
   tags: ("g5",),
-  properties: (left: "partly built; left: how this device can be reached and the firewall hint; the way to each other device is shown", column: "later"),
+  properties: (left: "partly built; left: Show how this device can be reached and the Windows firewall hint", column: "later"),
 )
 
 #tylog.task(
@@ -3386,7 +3386,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Draw the last 27 screens in FigCraft",
   status: "todo",
   tags: ("g8",),
-  properties: (left: "partly built; left: about 14 widgets and 80 dialogs still without a frame, `design/screen_inventory.json`", column: "later"),
+  properties: (left: "partly built; left: about 14 widgets and 80 dialogs still without a frame, design/screen_inventory.json", column: "later"),
 )
 
 #tylog.task(
@@ -3635,7 +3635,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Long note names in links look right, and a saved web page opens from its link",
   status: "todo",
   tags: ("g8",),
-  properties: (left: "partly built; left: open a saved web page from its link on a real phone", column: "later"),
+  properties: (left: "built; left: open a saved web page from its link on a real phone", column: "later"),
 )
 
 #tylog.task(
@@ -4796,7 +4796,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "The desk of the role review proves that a helper opened each picture (24 Dec",
   status: "todo",
   tags: ("g11",),
-  properties: (column: "later"),
+  properties: (left: "partly built; left: An answer without proof that the helper opened the picture counts as not reviewed", column: "later"),
 )
 
 #tylog.task(
@@ -5349,7 +5349,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "How the parts work together is read again every day, by itself (owner, 2027-01-02: \"we need to recheck...",
   status: "todo",
   tags: ("g11",),
-  properties: (left: "partly built; left: every part read once, about 13 January", column: "later"),
+  properties: (left: "built; left: every part read once by the nightly runs on the Mac, about 13 January", column: "later"),
 )
 
 == Later: parked, no date
@@ -5605,7 +5605,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Agent atlas: new map views (sources, repository, memory timeline)",
   status: "todo",
   tags: ("later",),
-  properties: (column: "later"),
+  properties: (left: "partly built; left: Source lens, memory timeline, cross-links view; gate: macOS verify, no layout shift", column: "later"),
 )
 
 #tylog.task(
@@ -5663,7 +5663,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Command palette (⌘K) for every action",
   status: "todo",
   tags: ("later",),
-  properties: (left: "partly built; left: commands of extensions and the rest of the actions; Search already finds actions and settings", column: "later"),
+  properties: (left: "partly built; left: Commands of extensions and the rest of the actions, keyboard palette, frames and screen test", column: "later"),
 )
 
 #tylog.task(
@@ -5743,7 +5743,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.58",
   text: "Bots can remove a field from their own notes",
-  status: "todo",
+  status: "done",
   tags: ("later",),
   properties: (column: "later"),
 )
@@ -5869,7 +5869,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Open review files by double-click or share",
   status: "todo",
   tags: ("later",),
-  properties: (left: "partly built; left: open a `.tylogreview` by a double click or from a messenger, tap a mark; Anthorum opens one from inside the app", column: "later"),
+  properties: (left: "partly built; left: Open a review by double click or from a messenger; tap a mark", column: "later"),
 )
 
 #tylog.task(
@@ -5877,7 +5877,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Your own notes in shared spaces are searchable",
   status: "todo",
   tags: ("later",),
-  properties: (left: "partly built; left: the notes in `mine/`; its screenshots are found", column: "later"),
+  properties: (left: "partly built; left: Make notes in mine searchable in shared spaces", column: "later"),
 )
 
 #tylog.task(
@@ -5885,7 +5885,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Group space inside your personal vault",
   status: "todo",
   tags: ("later",),
-  properties: (left: "partly built; left: Mount a group space into the personal vault, edit a member's transports, and open .tylogsync externally", column: "later"),
+  properties: (left: "partly built; left: Mount a group space into the personal vault as ext/<id>/, and edit a member's transports", column: "later"),
 )
 
 #tylog.task(
@@ -5893,7 +5893,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Group work over direct sync, Nextcloud or GitHub",
   status: "todo",
   tags: ("later",),
-  properties: (column: "later"),
+  properties: (left: "partly built; left: a GitHub repo as a carrier for a shared box", column: "later"),
 )
 
 #tylog.task(
@@ -5935,7 +5935,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Editor: export PDF, PNG, SVG, HTML",
   status: "todo",
   tags: ("later",),
-  properties: (left: "partly built; left: PNG, SVG, HTML and the lens; PDF works", column: "later"),
+  properties: (left: "partly built; left: PNG, SVG, HTML and the Export code lens", column: "later"),
 )
 
 #tylog.task(
@@ -5951,7 +5951,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Editor: rename notes; create a note from a dead link",
   status: "todo",
   tags: ("later",),
-  properties: (left: "partly built; left: renaming; \"create the page\" on a dead link works", column: "later"),
+  properties: (left: "partly built; left: renaming notes and symbols", column: "later"),
 )
 
 #tylog.task(
@@ -6075,7 +6075,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Link suggestions learn from what you ignore",
   status: "todo",
   tags: ("later",),
-  properties: (left: "partly built; left: rejects by name or target, and \"ignored\" as a weak no; three declines in a row stop a check", column: "later"),
+  properties: (left: "partly built; left: rejects by name pattern or target; broken or reverted pages as a negative signal; ignored-as-weak-no was later removed on purpose by SIM.2", column: "later"),
 )
 
 #tylog.task(
@@ -6091,7 +6091,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Find repeated titles and missing images, with a fix",
   status: "todo",
   tags: ("later",),
-  properties: (left: "partly built; left: a finder for repeated titles, and a card that repairs a missing file; a missing file is reported", column: "later"),
+  properties: (left: "partly built; left: A finder for repeated titles and a card that repairs a missing file", column: "later"),
 )
 
 #tylog.task(
@@ -6136,7 +6136,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "IADE exam materials from Obsidian, one pack per class",
   status: "todo",
   tags: ("later",),
-  properties: (left: "partly built; left: build each class pack from the real vault and install it, see W60.54", column: "later"),
+  properties: (left: "built; left: build each class pack from the real vault and install it, see W60.54", column: "later"),
 )
 
 #tylog.task(
@@ -6262,7 +6262,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "List the app on F-Droid",
   status: "todo",
   tags: ("later",),
-  properties: (left: "partly built; left: the build without the updater exists for Play; the F-Droid build and the listing do not", column: "later"),
+  properties: (left: "partly built; left: The F-Droid build and listing do not exist; reproduce the build from source including Rust", column: "later"),
 )
 
 #tylog.task(
@@ -6270,7 +6270,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "iPhone and iPad release in the App Store",
   status: "todo",
   tags: ("later",),
-  properties: (column: "later"),
+  properties: (left: "partly built; left: Apple developer account and App Store release", column: "later"),
 )
 
 === Articles
@@ -6456,7 +6456,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "\"Invite to edit\" on a vault that already has notes",
   status: "todo",
   tags: ("later",),
-  properties: (column: "later"),
+  properties: (left: "partly built; left: Invite to edit an existing vault with its files as the agreed start", column: "later"),
 )
 
 #tylog.task(
@@ -6472,7 +6472,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Links from the main vault to a moved project, and back, are cross-vault links (after SR.9)",
   status: "todo",
   tags: ("later",),
-  properties: (left: "partly built; left: links back from the project; links from the main vault work", column: "later"),
+  properties: (left: "partly built; left: Links back from the project", column: "later"),
 )
 
 #tylog.task(
