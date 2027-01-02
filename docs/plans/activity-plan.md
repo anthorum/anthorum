@@ -4717,6 +4717,7 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.121 The small model improves itself on the user's own computer: approved corrections become training examples, it trains again at night, and the new model replaces the old one only when it scores better on a fixed test set it never trained on; follows the distilled small model (D0-D3) (owner's question, 2027-01-02)
 - [ ] `idea` ID.122 Share my AI with a person in a box: one action on the person sends the AI setup (no keys), and a tap on the received file installs it (owner 2027-01-02; today the way is Settings > AI > Share as setup, then Install from file on the other phone)
 - [ ] `idea` ID.123 Frames taken from one video and the parts of one long capture show as one card in Incoming, not one card each (owner 2027-01-02; belongs to ID.10)
+- [ ] `idea` ID.124 Two devices both change the same timed entry while offline: sync keeps both versions as two entries and asks nothing (lib/nextcloud_sync/line_merge.dart, flush); the skipped case in test/p2p/long_offline_both_write_test.dart shows it (found 2027-01-02)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 
