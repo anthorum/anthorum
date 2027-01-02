@@ -29,6 +29,8 @@ Future<List<String>> _pump(WidgetTester tester) async {
               activeVaultId: 'a',
               onAddVault: () => calls.add('add'),
               onVault: (e) => calls.add('vault ${e.id}'),
+              onAbout: (e) => calls.add('about ${e.id}'),
+              onScan: () => calls.add('scan'),
             ),
           ),
           child: const Text('open'),
@@ -51,6 +53,22 @@ void main() {
       await tester.pumpAndSettle();
       expect(calls, [want], reason: name);
       expect(find.text('Boxes'), findsNothing, reason: 'sheet closes');
+    }
+  });
+
+  testWidgets('a box has its page behind a button, and one row makes a box', (
+    tester,
+  ) async {
+    for (final (press, want) in [
+      (find.byTooltip('About Phone'), 'about t'),
+      (find.text('New box'), 'add'),
+      (find.text('Scan a code'), 'scan'),
+    ]) {
+      final calls = await _pump(tester);
+      expect(find.textContaining(RegExp('^New .*box')), findsOneWidget);
+      await tester.tap(press);
+      await tester.pumpAndSettle();
+      expect(calls, [want]);
     }
   });
 

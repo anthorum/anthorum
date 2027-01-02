@@ -2600,6 +2600,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (!mounted) return;
     await showAppSheet<void>(
       context,
+      isScrollControlled: true,
       builder: (context) => VaultsSheet(
         vaults: vaults,
         activeVaultId: registry?.activeId,
@@ -2609,10 +2610,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         },
         onVault: (entry) {
           act();
-          unawaited(_vaultPage.showVaultPage(entry));
+          unawaited(_vaultPage.openFromList(entry));
         },
+        onAbout: (entry) => then(() => _vaultPage.showVaultPage(entry))(),
         onOpenSharedFile: then(_shares.openSharedFile),
-        onNewGroupSpace: then(_group.newGroupSpace),
+        onScan: then(_group.addBoxByCode),
         onDashboard: then(() => _p2p.showSyncOverview(boxes: true)),
         onOpenSample:
             registry == null ||

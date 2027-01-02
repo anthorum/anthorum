@@ -720,7 +720,7 @@ class _HomeHost
   Future<void> newEntry(Surface surface) => switch (surface) {
     .createEntity => _s._magic.createEntity(),
     .createDocument => _s._documents.newDocument(),
-    .vaultsGroupSpace => _s._group.newGroupSpace(),
+    .vaultsScan => _s._group.addBoxByCode(),
     _ => _s._vaults.openSampleVault(),
   };
 
@@ -910,7 +910,11 @@ class _HomeHost
       _s._group.openVaultForCode(code);
 
   @override
-  Future<void> showDevices() => _s._p2p.showDevices();
+  Future<void> showDevices({PairingCode? code}) =>
+      _s._p2p.showDevices(code: code);
+
+  @override
+  Future<void> addBoxByCode() => _s._group.addBoxByCode();
 
   @override
   Future<void> openInvitation() => _s._shares.openSharedFile();

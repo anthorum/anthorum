@@ -9,7 +9,8 @@ import 'package:anthorum_core/anthorum_core.dart'
         endGroupSpace,
         markGroupLeft,
         readGroupMe,
-        readGroupSpace;
+        readGroupSpace,
+        vaultIsFresh;
 import 'package:flutter/services.dart' show Uint8List;
 import 'package:material_ui/material_ui.dart';
 
@@ -26,6 +27,7 @@ import '../vault_registry.dart';
 import '../widgets/group_sheet.dart';
 import '../widgets/join_sheet.dart';
 import '../widgets/send_group_file.dart';
+import '../widgets/settings/devices_page.dart' show askPairingCode;
 import 'home_flow.dart';
 
 /// What [GroupFlow] needs from the home screen besides [HomeHost].
@@ -36,7 +38,13 @@ abstract interface class GroupHost implements HomeHost {
 
   Future<void> switchVault(VaultEntry entry);
 
-  Future<void> removeVault(VaultEntry entry, {Future<void> Function()? onBack});
+  Future<void> removeVault(
+    VaultEntry entry, {
+    Future<void> Function()? onBack,
+    bool quiet,
+  });
+
+  Future<void> showDevices({PairingCode? code});
 
   /// Takes [entry] off the list; its files stay. [asked]: the person said yes.
   Future<void> forgetVault(VaultEntry entry, {bool asked});
@@ -79,6 +87,37 @@ class GroupFlow extends HomeFlow<GroupHost> {
     await home.openVault(entry);
     if (!context.mounted || workspace.entry?.id != entry.id) return;
     showSnack(context, 'Started $name. Tap Share with someone to invite them');
+  }
+
+  /// Boxes > Scan a code: adds the box whose code another device shows and
+  /// connects the two. The open box takes no part in it.
+  Future<void> addBoxByCode() async {
+    final registry = vaultRegistry;
+    if (registry == null || !await saveToLeave() || !context.mounted) return;
+    final code = await askPairingCode(context);
+    if (code == null || !context.mounted) return;
+    // A code without a name is from a very old version, or is not a code.
+    if (code.node.isEmpty || code.vaultName == null) {
+      showSnack(context, 'This is not the code of a box');
+      return;
+    }
+    final before = registry.active;
+    final known = {for (final entry in registry.entries) entry.id};
+    if (!await openVaultForCode(code) || !context.mounted) return;
+    await home.showDevices(code: code);
+    // Not connected after all: the empty box made for it goes again.
+    final made = registry.active;
+    if (!context.mounted ||
+        code.space != null ||
+        known.contains(made.id) ||
+        made.peers.isNotEmpty ||
+        !await vaultIsFresh(made.storage)) {
+      return;
+    }
+    await home.switchVault(before);
+    if (registry.activeId == before.id) {
+      await home.removeVault(made, quiet: true);
+    }
   }
 
   /// Opens the shared vault that [code] is for, a new one on this device when

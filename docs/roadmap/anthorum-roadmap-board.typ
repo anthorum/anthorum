@@ -3092,7 +3092,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "TP.4",
   text: "The list of boxes has one \"New box\" (sharing is a step on the box, not a second kind), a row \"Scan a code\"...",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "next"),
 )

@@ -129,7 +129,7 @@ enum Surface {
 
   // More > Vaults.
   vaultsTutorial(SurfacePlace.vaults, 'Open the tutorial'),
-  vaultsGroupSpace(SurfacePlace.vaults, 'New shared box'),
+  vaultsScan(SurfacePlace.vaults, 'Scan a code'),
   shares(SurfacePlace.vaults, 'Send some pages'),
 
   // Entity page header actions.

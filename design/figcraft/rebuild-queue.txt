@@ -6,3 +6,9 @@ settings_online_access_dark.json	missing
 settings_online_access_light.json	missing
 settings_online_access_open_dark.json	missing
 settings_online_access_open_light.json	missing
+start_existing_sheet_dark.json	stale
+start_existing_sheet_light.json	stale
+sync_devices_page_dark.json	stale
+sync_devices_page_light.json	stale
+vaults_sheet_dark.json	stale
+vaults_sheet_light.json	stale

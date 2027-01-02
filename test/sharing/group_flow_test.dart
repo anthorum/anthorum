@@ -104,6 +104,7 @@ class _GroupHost implements GroupHost {
   Future<void> removeVault(
     VaultEntry entry, {
     Future<void> Function()? onBack,
+    bool quiet = false,
   }) async => removed.add(entry.id);
   @override
   Future<void> forgetVault(VaultEntry entry, {bool asked = false}) async {

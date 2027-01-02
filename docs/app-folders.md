@@ -26,7 +26,8 @@ sees, on every device:
 - **Show me how it works** makes the same first vault and then opens the
   tutorial, which lives in app storage (`docs/sample-vault.md`).
 - **I already use Anthorum** (or **I have pages or an invitation**) asks where the notes are: on another device (opens
-  Add device), in Nextcloud (opens the sign-in) or in a folder on this device
+  Add device), in a box someone shares (scans its code and puts that box beside
+  the empty first one), in Nextcloud (opens the sign-in) or in a folder on this device
   (a vault, or a copied Anthorum folder with its `System/`; not on iPhone).
 - On a computer one line says where everything is saved, with **Change** for
   another place (Anthorum makes its `Anthorum` folder there).

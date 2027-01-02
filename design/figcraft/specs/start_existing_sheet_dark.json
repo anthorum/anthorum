@@ -54,6 +54,12 @@
          },
          {
           "t": "tile",
+          "lead": "qr_code_scanner",
+          "title": "In a box someone shares with me",
+          "sub": "Scan the code on their device"
+         },
+         {
+          "t": "tile",
           "lead": "cloud_outlined",
           "title": "In Nextcloud",
           "sub": "Sign in and download them"

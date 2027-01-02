@@ -104,7 +104,7 @@
           "lead": "folder_outlined",
           "title": "Journal",
           "sub": "Open now · Only on this phone",
-          "trail": "chevron_right",
+          "trail": "info_outline",
           "name": "Vault",
           "selected": true
          },
@@ -113,7 +113,7 @@
           "lead": "folder_outlined",
           "title": "Thesis",
           "sub": "Only on this phone",
-          "trail": "chevron_right",
+          "trail": "info_outline",
           "name": "Vault"
          },
          {
@@ -121,7 +121,7 @@
           "lead": "folder_shared_outlined",
           "title": "Family tree",
           "sub": "From Ana · you can only read it",
-          "trail": "chevron_right",
+          "trail": "info_outline",
           "name": "Vault"
          },
          {
@@ -134,13 +134,13 @@
           "t": "tile",
           "lead": "create_new_folder_outlined",
           "title": "New box",
-          "sub": "Kept on this phone"
+          "sub": "Only yours until you share it"
          },
          {
           "t": "tile",
-          "lead": "group_outlined",
-          "title": "New shared box",
-          "sub": "Everyone in it can edit"
+          "lead": "qr_code_scanner",
+          "title": "Scan a code",
+          "sub": "Add a box from another device or person"
          },
          {
           "t": "tile",

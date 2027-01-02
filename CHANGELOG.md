@@ -8,6 +8,12 @@ their history is in the commit log and the GitHub release notes.
 ### Added
 
 - Settings > AI > **Online access** (Mac): one switch lets Claude and ChatGPT on the web read a box and suggest changes, through Tailscale, while Anthorum runs. It is off until you turn it on, for one box at a time, and shows the address and the key to paste into the chat.
+- Boxes > **Scan a code** adds a box from another device or person as quickly as it is shared. The first start page has it too, under **I have pages or an invitation**. The box that is open stays as it is, and a device without a camera takes the code as text.
+
+### Changed
+
+- A tap in the list of boxes opens the box at once. Only the very first tap shows its page; later the page is behind the button beside its name.
+- One **New box** in the list instead of New box and New shared box: any box can be shared later. **Share with someone** still starts a new shared box.
 
 ## 0.56.0+246
 

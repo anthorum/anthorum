@@ -10,10 +10,10 @@ flows:
     why: "making a new vault is the first thing a person does after choosing where it lives"
     expect: "New box"
     on: [vaults_sheet]
-  - id: VAULT-ADD-GROUP
+  - id: VAULT-ADD-SCAN
     verb: add
-    why: "classmates need one space they all edit, not five separate boxes each"
-    expect: "New shared box"
+    why: "a box someone shows me must join mine as quickly as it was shared"
+    expect: "Scan a code"
     on: [vaults_sheet]
   - id: VAULT-ADD-SHARED
     verb: add

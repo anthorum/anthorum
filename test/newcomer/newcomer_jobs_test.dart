@@ -1,6 +1,7 @@
 // Jobs of a person who has read nothing, each from start to end on the
 // made-up phone, by visible words only (NU.6). What still fails is named in
 // the job's own list, which may only get shorter.
+import 'dart:async';
 import 'dart:io';
 
 // ignore: depend_on_referenced_packages
@@ -9,6 +10,7 @@ import 'package:flutter_local_notifications_platform_interface/flutter_local_not
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:anthorum/app_mobile.dart' show HomeScreen;
 import 'package:anthorum/group_spaces.dart';
 import 'package:anthorum/nextcloud_sync.dart' show loadSyncConflicts;
 import 'package:anthorum/p2p/p2p_node.dart';
@@ -16,6 +18,7 @@ import 'package:anthorum/p2p/pairing_code.dart';
 import 'package:anthorum/p2p/partial_files.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/widgets/start_page.dart';
 import 'package:anthorum/widgets/outside_reader.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show GroupRole, endGroupSpace, readGroupMe, readGroupSpace, setGroupRole;
@@ -120,9 +123,9 @@ Future<void> _joinByCode(Job job, SecondPhone friend) async {
     ).encode();
   });
   await job.tap('More');
-  await job.tap('Share with someone');
-  await job.tap('I have their code');
-  await job.tap('Type or paste a code');
+  await job.tap('Boxes');
+  await job.tap('Scan a code');
+  await job.tap('Type a code');
   await job.type(code);
   await job.tap('Connect');
   await job.expectWords('Join $tripName');
@@ -400,6 +403,98 @@ void main() {
           expect(await readGroupMe(friend.vault.storage), 'me');
           expect(await loadSyncConflicts(friend.vault), isEmpty);
         });
+      } finally {
+        await job.tester.runAsync(friend.close);
+      }
+    },
+  );
+
+  for (final first in [false, true]) {
+    _job(
+      'scan the code of a box that nobody shares yet'
+      '${first ? ', on the first start page' : ''}',
+      taps: 7,
+      begin: Start.empty,
+      (job) async {
+        final folder = Directory('${job.app.box.path}/second');
+        final friend = SecondPhone(folder, P2pNode.instance as StandInNode);
+        try {
+          late String code;
+          await job.tester.runAsync(() async {
+            await Vault(job.app.notes).saveNote('notes/Secret.typ', 'Mine.');
+            code = PairingCode(
+              await friend.showCode(),
+              vaultName: 'Garden',
+            ).encode();
+            await friend.vault.saveNote('notes/Tomatoes.typ', 'Water them.');
+          });
+          final dynamic home = job.tester.state(find.byType(HomeScreen));
+          final registry = home.vaultRegistry as VaultRegistry;
+          Future<void> scan() async {
+            if (first) {
+              unawaited(
+                home.connectStartForTesting(StartWay.code) as Future<void>,
+              );
+              await job.settle();
+            } else {
+              await job.tap('More');
+              await job.tap('Boxes');
+              await job.tap('Scan a code');
+            }
+            await job.tap('Type a code');
+            await job.type(code);
+            await job.tap('Connect');
+          }
+
+          await scan();
+          await job.expectWords('Galaxy of Oskar');
+          await job.tester.runAsync(friend.sync);
+          await job.back();
+          await job.tap('Library');
+          await job.expectWords('Tomatoes');
+          expect(registry.active.name, 'Garden');
+          expect(registry.entries.map((e) => e.name), ['My notes', 'Garden']);
+          expect(
+            File('${registry.active.path}/notes/Secret.typ').existsSync(),
+            isFalse,
+          );
+          expect(
+            File('${job.app.notes.path}/notes/Tomatoes.typ').existsSync(),
+            isFalse,
+          );
+        } finally {
+          await job.tester.runAsync(friend.close);
+        }
+      },
+    );
+  }
+
+  _job(
+    'a code that no longer works leaves no empty box',
+    taps: 6,
+    begin: Start.empty,
+    (job) async {
+      final friend = SecondPhone(
+        Directory('${job.app.box.path}/second'),
+        P2pNode.instance as StandInNode,
+      );
+      try {
+        await job.tap('More');
+        await job.tap('Boxes');
+        await job.tap('Scan a code');
+        await job.tap('Type a code');
+        await job.type(const PairingCode('old', vaultName: 'Garden').encode());
+        await job.tap('Connect');
+        await job.expectWords('Share Garden');
+        await job.back();
+        final dynamic home = job.tester.state(find.byType(HomeScreen));
+        final registry = home.vaultRegistry as VaultRegistry;
+        expect(
+          await job.until(
+            () => registry.entries.length == 1 && registry.active.id == 'mine',
+          ),
+          isTrue,
+        );
       } finally {
         await job.tester.runAsync(friend.close);
       }

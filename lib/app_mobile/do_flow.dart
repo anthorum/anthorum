@@ -208,7 +208,7 @@ class DoFlow extends HomeFlow<DoHost> {
         home.showSettingsPage('Maintenance');
       case .vaultsTutorial || .firstStart:
         await home.newEntry(.vaultsTutorial);
-      case .vaultsGroupSpace:
+      case .vaultsScan:
         await home.newEntry(surface);
       case .entityTimeline ||
           .entityBoard ||

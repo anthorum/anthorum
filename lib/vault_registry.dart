@@ -318,6 +318,7 @@ class VaultRegistry {
     this.deviceTags = const {},
     this.vaultOffers = const [],
     this.keepSyncingAsked = false,
+    this.boxPageShown = false,
     this.pausedDevices = const [],
     this.pausedVaults = const [],
     this.syncPaces = const {},
@@ -387,6 +388,9 @@ class VaultRegistry {
 
   /// Android: the one-time "Keep Anthorum syncing" battery prompt was shown.
   bool keepSyncingAsked;
+
+  /// The first tap on a box in the list showed the page of that box.
+  bool boxPageShown;
 
   /// Paired devices whose P2P sync is paused, by node id (in every vault).
   List<String> pausedDevices;
@@ -592,6 +596,7 @@ class VaultRegistry {
       },
       deviceTags: _deviceTags(json['deviceTags']),
       keepSyncingAsked: json['keepSyncingAsked'] == true,
+      boxPageShown: json['boxPageShown'] == true,
       pausedDevices: _strings(json['pausedDevices']),
       pausedVaults: _strings(json['pausedVaults']),
       syncPaces: switch (json['syncPaces']) {
@@ -963,6 +968,11 @@ class VaultRegistry {
     return save();
   }
 
+  Future<void> setBoxPageShown() {
+    boxPageShown = true;
+    return save();
+  }
+
   Future<void> setAutoUpdate(bool enabled) {
     autoUpdate = enabled;
     return save();
@@ -1331,6 +1341,7 @@ class VaultRegistry {
         'shelfPrefs': shelfPrefs,
         if (deviceTags.isNotEmpty) 'deviceTags': deviceTags,
         if (keepSyncingAsked) 'keepSyncingAsked': true,
+        if (boxPageShown) 'boxPageShown': true,
         if (pausedDevices.isNotEmpty) 'pausedDevices': pausedDevices,
         if (pausedVaults.isNotEmpty) 'pausedVaults': pausedVaults,
         if (syncPaces.isNotEmpty) 'syncPaces': syncPaces,

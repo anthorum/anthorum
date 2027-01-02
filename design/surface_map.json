@@ -35,7 +35,7 @@
       "Your year": "moreYear"
     },
     "lib/app_mobile/module_flow.dart": "extensionPacks",
-    "lib/first_page.dart": "vaultsGroupSpace",
+    "lib/first_page.dart": "vaultsScan",
     "lib/knowledge_screen.dart": "barSearch",
     "lib/pdf/pdf_reader_screen.dart": "pdfReader",
     "lib/rich_editor/block_palette.dart": {
@@ -240,6 +240,7 @@
     "lib/widgets/start_page.dart": {
       "I have an invitation": "firstStart",
       "In Nextcloud": "firstStart",
+      "In a box someone shares with me": "firstStart",
       "In a folder on this device": "firstStart",
       "On my other device": "firstStart"
     },
@@ -269,9 +270,9 @@
     "lib/widgets/vaults_sheet.dart": {
       "Boxes and devices": "settingsSync",
       "New box": "moreVaults",
-      "New shared box": "vaultsGroupSpace",
       "Open an invitation or a file someone sent": "shares",
-      "Open the tutorial": "vaultsTutorial"
+      "Open the tutorial": "vaultsTutorial",
+      "Scan a code": "vaultsScan"
     },
     "lib/widgets/whiteboard.dart": "whiteboard",
     "lib/widgets/whiteboard_colors.dart": "whiteboard",
