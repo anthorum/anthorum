@@ -6,6 +6,8 @@ extensions_browse_dark.json	stale
 extensions_browse_light.json	stale
 extensions_get_more_dark.json	stale
 extensions_get_more_light.json	stale
+graph_connections_sheet_dark.json	missing
+graph_connections_sheet_light.json	missing
 incoming_asks_dark.json	stale
 incoming_asks_light.json	stale
 incoming_new_page_type_dark.json	stale

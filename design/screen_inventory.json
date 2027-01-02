@@ -130,6 +130,9 @@
     "GiveVaultSheet": [
       "sync_give_vault_sheet"
     ],
+    "GraphConnectionsSheet": [
+      "graph_connections_sheet"
+    ],
     "GroupEndDialog": [
       "group_end_dialog"
     ],

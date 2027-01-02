@@ -247,10 +247,15 @@ const cliCommandGroups = <String, List<CliCommand>>{
       'explore',
       [
         'anthorum explore <vault> <what> [--depth 1|2] [--relation <r>] [--budget <tokens>] [--checkout <dir>]',
+        'anthorum explore <vault> <what> --to <other> | --near [--budget <tokens>]',
       ],
       [
         'Shows a note, repository, file or declaration with its claims '
             'grouped by relation; reads only.',
+        '`--to` shows how two of them connect, step by step; a busy tag or page '
+            'counts as a detour.',
+        '`--near` lists what shares the most with it and is not linked to it, '
+            'pages with their open tasks and last change.',
         '`--checkout` names a folder with the code of a mapped repository; the '
             'working directory counts by itself.',
       ],

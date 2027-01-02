@@ -280,6 +280,12 @@ The fence is green.
       ])
         for (final format in const ['text', 'mermaid', 'graphml'])
           {'what': what, 'depth': 2, 'format': format, 'unsure': true},
+      for (final id in ['Garden', ...closedIds]) ...[
+        {'what': 'open-note', 'to': id},
+        {'what': id, 'to': 'open-note'},
+        {'what': id, 'near': true},
+      ],
+      {'what': 'open-note', 'near': true},
     ],
   };
 
@@ -332,6 +338,8 @@ The fence is green.
       ('add_task', (String id) => {'id': id, 'text': 'x'}),
       ('edit_note', (String id) => {'id': id, 'mode': 'append', 'text': 'x'}),
       ('explore', (String id) => {'what': id}),
+      ('explore', (String id) => {'what': 'open-note', 'to': id}),
+      ('explore', (String id) => {'what': id, 'near': true}),
       ('recall', (String id) => {'query': id}),
       ('search', (String id) => {'query': '"$id"'}),
       (

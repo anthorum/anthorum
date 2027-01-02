@@ -264,6 +264,7 @@ final List<Feature> features = [
       'graph_explore.dart',
       'graph_export.dart',
       'graph_note_claims.dart',
+      'graph_paths.dart',
     ],
     cli: 'explore',
     mcp: 'explore',
@@ -637,6 +638,9 @@ const List<({String function, String cli, String? mcp})> doors = [
   // No MCP tool until `explore` (GF.4).
   (function: 'allClaims', cli: 'graph claims', mcp: null),
   (function: 'exploreGraph', cli: 'explore', mcp: 'explore'),
+  // GT.1: `--to`, `--near`; MCP through explore's `to` and `near`.
+  (function: 'wayText', cli: 'explore', mcp: 'explore'),
+  (function: 'closeText', cli: 'explore', mcp: 'explore'),
   // RC.89: reads a checkout, so no MCP tool.
   (function: 'findDeadCode', cli: 'dead-code', mcp: null),
   // FAST.49: reads a checkout, so no MCP tool.

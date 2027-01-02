@@ -123,6 +123,9 @@
     "lib/widgets/entity_relationships.dart": "relations",
     "lib/widgets/entity_timeline.dart": "entityTimeline",
     "lib/widgets/github_project_board.dart": "boardGitHub",
+    "lib/widgets/graph_connections_sheet.dart": {
+      "Connect to another page": "moreGraph"
+    },
     "lib/widgets/heal_cards.dart": {
       "Never ask this here": "moreIncoming"
     },

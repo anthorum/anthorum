@@ -17,6 +17,7 @@ import '../write_turns.dart';
 import '../atlas_views.dart';
 import 'package:anthorum_ui/date_format.dart';
 import 'package:anthorum_ui/desktop.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'package:anthorum_ui/ds/snack.dart';
@@ -31,6 +32,7 @@ import '../vault_registry.dart';
 import '../voronoi_view.dart';
 import '../widgets/atlas_bar.dart';
 import '../widgets/enrich_review.dart';
+import '../widgets/graph_connections_sheet.dart';
 import '../widgets/save_or_share.dart';
 import '../widgets/work_surface.dart';
 import '../workspace_controller.dart';
@@ -477,6 +479,9 @@ class GraphFlow extends HomeFlow<GraphHost> {
                   initialSelectedPath: _graphSelectedPath,
                   onSelectionChanged: (path) =>
                       rebuild(() => _graphSelectedPath = path),
+                  onConnections: index == null
+                      ? null
+                      : (path) => unawaited(_showConnections(index, path)),
                   onProposedTap: (path) async {
                     if (v == null || data == null) return;
                     final entity = data.candidates
@@ -542,6 +547,19 @@ class GraphFlow extends HomeFlow<GraphHost> {
         ),
       ],
     );
+  }
+
+  /// How the page at [path] connects: over the whole box, whatever the map
+  /// hides now.
+  Future<void> _showConnections(VaultIndex index, String path) async {
+    final page = index.notesByPath[path];
+    if (page == null) return;
+    final chosen = await showAppSheet<String>(
+      context,
+      isScrollControlled: true,
+      builder: (_) => GraphConnectionsSheet(index: index, page: page),
+    );
+    if (chosen != null && context.mounted) await openPath(chosen);
   }
 
   /// Territory: cells from the filtered index, hues from the whole vault's

@@ -843,6 +843,10 @@
       "status": "covered",
       "test": "test/design/settings_dialog_frames_test.dart"
     },
+    "graph_connections_sheet": {
+      "status": "covered",
+      "test": "test/design/graph_connections_frames_test.dart"
+    },
     "graph_local_depth": {
       "status": "covered",
       "test": "test/design/atlas_depth_frames_test.dart",
@@ -1721,7 +1725,7 @@
     }
   },
   "baseline": {
-    "covered": 255,
+    "covered": 256,
     "manual": 11,
     "drift": 259,
     "hashes": {
@@ -1789,6 +1793,7 @@
       "gantt_levels": "7c01ff50adf2a9c183b96b689b99618ad7e80a45e87558cec304c6a2ed68120c",
       "gantt_levels_desktop": "3a59a9d6fbd074692db2c3bf79e76e6d78453a79f4932547f37f0f71ff3da284",
       "github_sign_in_code": "75c21df19a9e19ea151057bd66a618c25c08c10786ffd7423c4634a3a13fc059",
+      "graph_connections_sheet": "a81edd2156637a0a70964de7fc9b86e75bc86bbeed40696e2110e84eb0680216",
       "graph_local_depth": "7ab960a45c239ecb35dc3c29a4bad8fa17dbe32fb4ad12b474a74919b83359f9",
       "graph_problem_ring": "95d08c57afc52e237af954909d04a079a798b04b7c6d8d9b1fd9c3e31cab2b6b",
       "graph_scope": "f0000a9ed2a0f335a82ed61672332eed478699ab6b88a5914047f1c8e50c0a49",

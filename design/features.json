@@ -376,7 +376,8 @@
         "lib/widgets/atlas_bar.dart",
         "packages/anthorum_ui/lib/widgets/graph_label.dart",
         "packages/anthorum_core/lib/graph.dart",
-        "packages/anthorum_core/lib/src/graph.dart"
+        "packages/anthorum_core/lib/src/graph.dart",
+        "lib/widgets/graph_connections_sheet.dart"
       ]
     },
     "clusters": {
@@ -1811,7 +1812,8 @@
         "packages/anthorum_core/lib/src/graph_explore.dart",
         "packages/anthorum_core/lib/src/graph_export.dart",
         "packages/anthorum_core/lib/src/graph_note_claims.dart",
-        "spec/"
+        "spec/",
+        "packages/anthorum_core/lib/src/graph_paths.dart"
       ]
     },
     "lsp_editors": {
