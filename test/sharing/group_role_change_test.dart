@@ -73,6 +73,42 @@ void main() {
     return (controller, storage);
   }
 
+  test('no page is changed until a new device knows whose it is', () async {
+    final storage = _Vault();
+    await Vault.withStorage(storage).ensureCreated();
+    await createGroupSpace(storage, _trip(GroupRole.read));
+    final controller = WorkspaceController(
+      taskScheduler: TaskScheduler(),
+      inspector: ScanInspector(),
+      reconcileTasks: (_) async {},
+    );
+    addTearDown(controller.dispose);
+    var asked = 0;
+    controller.onGroupChanged = () => asked++;
+    await controller.openVault(
+      const VaultEntry(id: 'trip', name: 'Trip', path: '/trip'),
+      storage: storage,
+    );
+    expect(controller.groupReadOnly, isTrue);
+    expect(controller.readOnlyLine, WorkspaceController.whoLine);
+    await pumpEventQueue();
+    expect(asked, greaterThan(0));
+
+    // The one who only reads goes on reading, the owner writes.
+    await writeGroupMe(storage, 'ana');
+    await controller.reloadGroupRole();
+    expect(controller.readOnlyLine, WorkspaceController.readsOnlyLine);
+    await writeGroupMe(storage, 'teo');
+    await controller.reloadGroupRole();
+    expect(controller.groupReadOnly, isFalse);
+
+    // Where everyone edits, nobody has to say it first.
+    await storage.delete(groupMePath);
+    storage.role(GroupRole.edit);
+    await controller.reloadGroupRole();
+    expect(controller.groupReadOnly, isFalse);
+  });
+
   test('a role given back while the page is saved counts', () async {
     final (controller, storage) = await open();
     storage.role(GroupRole.read);
