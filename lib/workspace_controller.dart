@@ -139,6 +139,7 @@ import 'vault_registry.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'vault_watcher.dart';
 import 'page_requests.dart';
+import 'page_versions.dart' show keepTextFromOutside;
 import 'typst_body_check.dart';
 import 'vault_worker.dart';
 import 'write_turns.dart';

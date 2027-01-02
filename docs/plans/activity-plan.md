@@ -4712,6 +4712,7 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [x] `idea` ID.117 the Network map threw on a tag whose topic group won no page (separateZones); an online rewrite could put [closed] in place of a closed note's name (found 2027-01-02)
 - [ ] `idea` ID.118 A code block typed with three backticks in the editor becomes plain text: Habits and diagrams can only be written in Source (found 2027-01-02)
 - [x] `idea` ID.119 a sync that fails while two folder listings overlap left an error nobody waited for; it failed 1 of 150 nightly random runs (16082) (found 2027-01-02)
+- [ ] `idea` ID.120 Graph: with few pages every dot shows its name; today Network names a dot only beside the chosen page (found 2027-01-02)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 
