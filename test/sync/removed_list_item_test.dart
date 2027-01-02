@@ -16,9 +16,7 @@ void main() {
   late List<Vault> devices;
 
   Future<void> sync(int device) async {
-    final result = await NextcloudSync(
-      nextcloudConfig(server),
-    ).sync(devices[device]);
+    await NextcloudSync(nextcloudConfig(server)).sync(devices[device]);
     expect(await loadSyncConflicts(devices[device]), isEmpty);
   }
 
