@@ -246,7 +246,7 @@ class _TwoLines extends StatelessWidget {
 }
 
 // Frame: page_version, page_version_lines, page_version_whole
-// Frame: page_version_restored
+// Frame: page_version_restored, page_version_words
 class _VersionView extends StatefulWidget {
   const _VersionView({
     super.key,
@@ -276,6 +276,8 @@ class _VersionViewState extends State<_VersionView> {
     widget.now,
     widget.version.body,
   );
+  late final _words = changedWordsOf(_blocks, _shown);
+  late final _moved = movedBlocks(_blocks);
   final _ticked = <int>{};
   final _opened = <int>{};
   bool _whole = false;
@@ -377,6 +379,28 @@ class _VersionViewState extends State<_VersionView> {
     );
   }
 
+  static String _shown(ConflictBlock block) =>
+      block.text.replaceAll('\r\n', '\n').trimRight();
+
+  /// [text] of the block at [index], with its changed words in bold.
+  TextSpan _marked(int index, String text) {
+    const bold = TextStyle(fontWeight: FontWeight.w700);
+    final parts = <TextSpan>[];
+    var at = 0;
+    for (final (:start, :end) in _words[index] ?? const <TextStretch>[]) {
+      parts
+        ..add(TextSpan(text: text.substring(at, start)))
+        ..add(TextSpan(text: text.substring(start, end), style: bold));
+      at = end;
+    }
+    return TextSpan(
+      children: [
+        ...parts,
+        TextSpan(text: text.substring(at)),
+      ],
+    );
+  }
+
   Widget _changes(ThemeData theme) => ListView.separated(
     padding: const EdgeInsets.symmetric(
       horizontal: kSpace16,
@@ -402,7 +426,7 @@ class _VersionViewState extends State<_VersionView> {
     final scheme = theme.colorScheme;
     final block = _blocks[index];
     final count = block.lineCount;
-    final lines = block.text.replaceAll('\r\n', '\n').trimRight();
+    final lines = _shown(block);
     final text = lines.isNotEmpty
         ? lines
         : count == 1
@@ -423,14 +447,20 @@ class _VersionViewState extends State<_VersionView> {
       );
     }
     final old = block.side == ConflictSide.remote;
+    final moved = _moved.contains(index);
     final title = Text(
-      old ? 'Only in this version' : 'Added since',
+      switch ((old, moved)) {
+        (true, false) => 'Only in this version',
+        (true, true) => 'Moved since, still in the page',
+        (false, false) => 'Added since',
+        (false, true) => 'Moved here since',
+      },
       style: theme.textTheme.labelMedium?.copyWith(
         color: old ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
       ),
     );
-    final body = Text(
-      text,
+    final body = Text.rich(
+      lines.isEmpty ? TextSpan(text: text) : _marked(index, lines),
       style: theme.textTheme.bodyMedium?.copyWith(
         color: old ? scheme.onPrimaryContainer : scheme.onSurface,
       ),

@@ -88,6 +88,22 @@ void main() {
       _check(tester, 'page_version_lines', brightness);
     });
 
+    testWidgets('page_version_words ${brightness.name} frame', (tester) async {
+      await _pump(tester, brightness, gardenWordsPage());
+      _check(tester, 'page_version_words', brightness);
+
+      final bold = <String>[];
+      for (final text in tester.widgetList<Text>(find.byType(Text))) {
+        text.textSpan?.visitChildren((span) {
+          if (span is TextSpan && span.style?.fontWeight == FontWeight.w700) {
+            bold.add(span.text!);
+          }
+          return true;
+        });
+      }
+      expect(bold, ['May', 'April']);
+    });
+
     testWidgets('page_version_whole ${brightness.name} frame', (tester) async {
       await _pump(tester, brightness, gardenVersionPage());
       await tester.tap(find.byTooltip('Show the whole page'));

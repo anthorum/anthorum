@@ -11,6 +11,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Changed
 
+- **Older versions** of a page shows which words of a line changed, in bold, and says when lines only moved to another place. What comes back is as before.
 - **Kept copies** is the new name of the list of copies that sync keeps before it replaces or deletes a file (box page > Files and sync). **Older versions** now only means the versions of one page, in its ⋮ menu.
 - One name for seven features that had two: **Pages that link here** (was Backlinks), **Scans** (was Digitisation), **Recordings** in Library (was Audio), **Search by meaning** (was Semantic search), **Make part of another page** (was Convert namespace) and **Packs** (was Extension packs). **Review** now only means comments on a text: for two versions after a sync you **Choose one by one**, a scan is **Checked**, and Incoming says **Decide**. Only the words changed.
 - Graph: on a computer Timeline is a list of days and Structure an outline, as on a phone; before, both shrank to one thin row. On Network seen from afar, no topic lies on another.
@@ -26,6 +27,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Graph: the Network map no longer fails to draw when every page with one tag also has a bigger tag of another topic.
+- Online door: a chat can no longer suggest text with `[closed]` in it, which would have replaced the name of a closed note in your page once you accepted.
 - Decisions made before the repository moved to anthorum/anthorum count for it under both names: `recall` and `facts export` found only 12 of 32 with the new name.
 - Graph: on Territory a topic's name no longer lies over page names. On Timeline each day counts the pages listed beside it, and a day whose pages are all listed under a later day is left out; its date still stands on the page's line.
 - Repo map on a phone draws the eight main folders and groups the rest, so that dots and names no longer cover each other.

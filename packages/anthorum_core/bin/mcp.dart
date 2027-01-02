@@ -1181,6 +1181,15 @@ Future<Object> _callTool(
         (mode == 'append' && heading != null)) {
       return reply('Invalid arguments', error: true);
     }
+    // The chat saw `[closed]` where the page names a closed note: its text
+    // would put that mark in place of the real name.
+    if (online != null && text.contains(closedMark)) {
+      return reply(
+        'Unable to edit note: leave out $closedMark, it stands for a note '
+        'that is closed here; add your text without it',
+        error: true,
+      );
+    }
     try {
       final (:path, :title) = await editNoteText(
         root,

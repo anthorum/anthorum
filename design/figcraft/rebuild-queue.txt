@@ -20,6 +20,8 @@ library_screenshots_dark.json	stale
 library_screenshots_light.json	stale
 library_screenshots_table_dark.json	stale
 library_screenshots_table_light.json	stale
+page_version_words_dark.json	missing
+page_version_words_light.json	missing
 person_sheet_dark.json	missing
 person_sheet_light.json	missing
 scan_collection_dark.json	stale

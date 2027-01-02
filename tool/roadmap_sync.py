@@ -51,6 +51,7 @@ JOB = Path(os.environ.get("ANTHORUM_ROADMAP_JOB")
 QUIET = 300  # seconds without an edit before the note is read
 BACKUPS = 30
 MOST = 300  # seconds for one command: a hung one would keep the lock, and no later pass would run
+READ_FROM = 4  # the hour from which the parts are read: the owner sleeps and needs no Claude
 MANY = 5  # more missing tasks than this is a damaged note, not a clean-up
 
 FIELDS = ("id", "text", "status", "tags", "priority", "scheduled", "due", "dependencies")
@@ -628,6 +629,38 @@ def export_decisions(note):
         return [f"decisions: {step} failed ({type(error).__name__})"]
 
 
+def read_parts(now=None):
+    """Once a day, from 4 in the morning: starts the reading of how the parts work together (tool/parts_check.py), in a
+    full checkout of its own. It can take an hour or two, so this job does not wait for it. A failure never stops the sync."""
+    now = now or datetime.datetime.now()
+    if now.hour < READ_FROM:
+        return []
+    try:
+        import parts_check  # it uses this file
+        if not parts_check.may_start(parts_check.load(), now.date().isoformat(), now.timestamp()) or not (lock := parts_check.running()):
+            return []
+        with lock:  # nobody reads the checkout while it changes
+            repo = JOB / "parts"
+            if not (repo / ".git").exists():
+                shutil.rmtree(repo, ignore_errors=True)
+                run("git", "clone", "-q", "--single-branch", "--branch", "main", f"https://github.com/{REPO}.git", str(repo))
+            run("git", "fetch", "-q", "origin", "main", cwd=repo)
+            run("git", "checkout", "-q", "-f", "--detach", "FETCH_HEAD", cwd=repo)
+        # launchd stops what is left of its job; a session of its own stays. Its PATH knows neither
+        # Claude (~/.local/bin) nor Codex (beside the node of nvm, the newest first). They go in front: an old
+        # Codex of Homebrew can't use today's model.
+        nodes = sorted(Path.home().glob(".nvm/versions/node/*/bin/codex"), key=lambda p: p.stat().st_mtime, reverse=True)
+        path = ":".join([*(str(p.parent) for p in nodes), str(Path.home() / ".local/bin"), os.environ.get("PATH", "")])
+        log = Path.home() / "Library/Logs/Anthorum/parts-check.log"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        with open(log, "a", encoding="utf-8") as out:
+            subprocess.Popen([sys.executable, str(repo / "tool/parts_check.py"), "daily"], cwd=repo, stdin=subprocess.DEVNULL,
+                             stdout=out, stderr=out, env={**os.environ, "PATH": path}, start_new_session=True)
+        return ["the reading of the parts started"]
+    except Exception as error:  # whatever it is, the roadmap goes on
+        return [f"the parts are not read: {error}"]
+
+
 def old_reports():
     """Clears testers' error reports of more than 90 days. A failure never stops the sync."""
     try:
@@ -669,7 +702,7 @@ def main(argv):
         said = stopped = str(error)
     if not args.dry_run:
         notes = [*notes, *export_decisions(args.note), *development_note(args.note),
-                 *workers_note(), *old_reports()]
+                 *workers_note(), *old_reports(), *read_parts()]
     now = time.strftime("%Y-%m-%d %H:%M")
     print(now, "STOPPED:" if stopped else "", said)
     for note in notes:
