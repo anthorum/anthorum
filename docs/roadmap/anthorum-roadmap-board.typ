@@ -3086,7 +3086,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "A page edited on two devices at once keeps each empty line once: after the merge two empty lines stood a...",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "next"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3167,6 +3167,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   status: "todo",
   tags: ("g5",),
   properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "TP.14",
+  text: "A tall sheet can always be closed: it leaves a free strip under the status bar to tap, and a pull down on...",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "next"),
 )
 
 == G6 Paper archive results
