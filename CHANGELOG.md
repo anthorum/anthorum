@@ -9,6 +9,10 @@ their history is in the commit log and the GitHub release notes.
 
 - Settings > AI > **Online access** (Mac): one switch lets Claude and ChatGPT on the web read a box and suggest changes, through Tailscale, while Anthorum runs. It is off until you turn it on, for one box at a time, and shows the address and the key to paste into the chat.
 
+### Changed
+
+- Incoming says when new screenshots have not been read for more than two hours, since when and why. Before, they were missing without a word.
+
 ### Fixed
 
 - Two connected devices find each other also in a network that blocks the address lookup or one of the relays: Anthorum then tries every relay. Before, they stayed apart although another relay was open.

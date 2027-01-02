@@ -143,6 +143,34 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a reading job that stands still is said, and gone after', (
+    tester,
+  ) async {
+    final (_, storage) = await openIncomingVault(tester, repair: false);
+    const status = '_system/screenshots/status.json';
+    const why = 'Another run has not ended.';
+    await storage.writeText(
+      status,
+      jsonEncode({
+        'skipped_since': DateTime.now()
+            .subtract(const Duration(hours: 5))
+            .toUtc()
+            .toIso8601String(),
+        'skipped_why': why,
+      }),
+    );
+    await openIncomingFromMore(tester);
+    expect(find.textContaining(why), findsOneWidget);
+
+    // The job reads again and takes the words out.
+    await storage.writeText(status, jsonEncode({'processed': 22}));
+    await tester.pageBack();
+    await playFor(tester);
+    await openIncomingFromMore(tester);
+    expect(find.textContaining(why), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('every place that left has its words in Incoming', (
     tester,
   ) async {
