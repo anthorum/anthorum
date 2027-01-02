@@ -9,6 +9,7 @@ import 'package:anthorum_core/table.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/settle.dart';
 import '../support/temp_dir.dart';
 
 const _shot = NoteRef(
@@ -169,13 +170,10 @@ void main() {
     });
 
     await tester.pumpWidget(_list(storage: storage));
-    for (var i = 0; i < 5; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pumpAndSettle();
-    }
-    await tester.tap(find.byKey(const Key('database-chip-v1')));
+    final chip = find.byKey(const Key('database-chip-v1'));
+    await settleUntil(tester, () => chip.evaluate().isNotEmpty);
+    await tester.pumpAndSettle();
+    await tester.tap(chip);
     await tester.pumpAndSettle();
 
     expect(find.text('Browser · 1'), findsOneWidget);
