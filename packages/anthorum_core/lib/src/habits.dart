@@ -59,6 +59,23 @@ List<Habit> habitsIn(String source) => [
     ?habitOf(call.source),
 ];
 
+/// The task calls of [source] by the id of the task.
+Map<String?, String> taskCallsIn(String source) => {
+  for (final call in locateTypstCalls(source, names: const {'tylog.task'}))
+    taskField(call.source, 'id'): call.source,
+};
+
+/// [text] with its tasks as they are in [calls], or just the one with the id
+/// [only]. What is around a call stays, as the `- ` of a list.
+String withTaskCalls(String text, Map<String?, String> calls, {String? only}) {
+  var out = text;
+  for (final MapEntry(key: id, value: call) in taskCallsIn(text).entries) {
+    if (only != null && id != only) continue;
+    out = out.replaceFirst(call, calls[id] ?? call);
+  }
+  return out;
+}
+
 /// Ticks or unticks habit [id] on [day] (a UTC midnight). Unticking takes every
 /// completion of that day out. Today is ticked as the task's own box does; an
 /// earlier day is stored as its noon, so it stays that day in most time zones.

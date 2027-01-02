@@ -105,8 +105,9 @@ class ArticleJob {
 
   static Map<String, dynamic>? _read(String text) {
     try {
-      return jsonDecode(text) as Map<String, dynamic>;
-    } catch (_) {
+      final job = jsonDecode(text);
+      return job is Map<String, dynamic> ? job : null;
+    } on FormatException {
       return null;
     }
   }

@@ -1545,27 +1545,16 @@ class AnthorumEditingController extends TextEditingController {
 
   void refreshTaskStripLayout() => notifyListeners();
 
-  /// Takes the tasks of [source] over. Those inside other text, as an item of a
-  /// list, stay as they are, except [inText].
+  /// Takes the tasks of [source] over. Those inside other text stay as they
+  /// are, except [inText].
   void _updateTaskSources(String source, {String? inText}) {
-    final calls = {
-      for (final call in locateTypstCalls(source, names: const {'tylog.task'}))
-        taskField(call.source, 'id'): call.source,
-    };
+    final calls = taskCallsIn(source);
     for (final block in document.blocks.toList()) {
       final line = block.style == AnthorumBlockStyle.taskLine;
       if (!line && inText == null) continue;
       final base = block.dirty ? _serializeBlock(block) : block.originalSource;
-      var updated = base;
-      for (final call in locateTypstCalls(base, names: const {'tylog.task'})) {
-        final id = taskField(call.source, 'id');
-        if (!line && id != inText) continue;
-        // Only the call: `- ` before it makes the line an item of a list.
-        updated = updated.replaceFirst(call.source, calls[id] ?? call.source);
-      }
-      if (updated != base) {
-        document.replaceProtected(block.id, updated);
-      }
+      final updated = withTaskCalls(base, calls, only: line ? null : inText);
+      if (updated != base) document.replaceProtected(block.id, updated);
     }
   }
 
