@@ -239,7 +239,7 @@ In a page, type `::` after a word at the start of a line to pick a detail name y
 Star a page: tap the star at the top of the page (or ⋮ > Add to favorites on a narrow phone). Tap again to remove it.
 Item actions: tap a row or card to open it; ⋮ holds the rest, and long-press opens the same menu (nothing is deleted by a long-press). Entity headers keep Details and Timeline visible; Add parent, Board, Fill info, Loans, Family tree, Add picture, Edit details and Add to Google Calendar are in their menu. On a wide window, Add parent is also beside Part of. Cards in Incoming show one main button with Skip line and Not a loan in ⋮.
 
-Library > Pages shows a Favorites chip (starred pages, newest first) and a Recent chip (pages you opened lately).
+Library > Pages shows a Favorites chip (starred pages and journal days) and a Recent chip (pages you opened lately).
 Favorites sync with the box in `_system/favorites.json`.
 
 ## Folding
@@ -270,7 +270,7 @@ Tap **Make task** when Anthorum offers it: a line that names a deadline in plain
 
 **Task reminders.** Settings > General > Task reminders asks for permission and schedules them. Android and macOS notify; Windows and Linux do not.
 
-**Habits.** A repeating task is a habit. An empty code block with the language `habits` draws every repeating task of the same page as a year of days; tick today with the box beside it, or tap the year to pick another day.
+**Habits.** A repeating task is a habit. An empty code block with the language `habits` (write it in **Read or edit** > **Source**) draws every repeating task of the same page as a year of days; tick today with the box beside it, or tap the year to pick another day.
 
 **Boards of tasks.** A board of tasks can be shown as Kanban, Gantt or Table. Gantt draws one bar per task from its scheduled to its due date; drag a bar to move it (hold first on a phone), drag an end to change its length, and choose Week, Month or Quarter zoom. The buttons **GitHub repository** and **Sync with GitHub** show when the Developer extension is on, or when the board already has a GitHub repository or issue.
 
@@ -353,7 +353,7 @@ A formula stands between dollar signs, in Typst's math language. Without spaces 
 
 ### Diagrams from text
 
-Write a diagram as [Mermaid](https://mermaid.js.org) text between a line that is exactly ```` ```mermaid ```` and a line that is exactly ```` ``` ````, at the start of the line or indented in a list item. Preview and the PDF draw it, also in the chapters of a thesis project, and your text stays as you wrote it.
+In **Read or edit** > **Source**, write a diagram as [Mermaid](https://mermaid.js.org) text between a line that is exactly ```` ```mermaid ```` and a line that is exactly ```` ``` ````, at the start of the line or indented in a list item. Preview and the PDF draw it, also in the chapters of a thesis project, and your text stays as you wrote it.
 
 | Drawn, and opens as a whiteboard with **Convert to whiteboard** | Drawn only |
 |---|---|
@@ -511,7 +511,7 @@ Settings > Calendars lists your calendars; there are none by default. Add calend
 - **IADE:** your classes (by group, optionally programme and degree), the lab schedule, or both.
 - **Other (ICS link):** any calendar that publishes an ICS address.
 
-Links must use https. Each calendar refreshes every few hours (6 by default); tap one to edit it, or delete it to remove its events. Changes are saved when you tap Done. Repeating events in a calendar link show only their first date. The IADE option appears when OpenLabTwin is on.
+Links must use https. Each calendar refreshes every few hours (6 by default); tap one to edit it, or delete it to remove its events. Every change is saved at once. Repeating events show on each of their days. The IADE option appears when OpenLabTwin is on.
 
 To show your own events and tasks in another calendar:
 

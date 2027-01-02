@@ -393,6 +393,22 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a star that a sync brought shows while the box stays open', (
+    tester,
+  ) async {
+    final (storage, home) = await mountTaskTimers(tester);
+    await _showOpenPage(tester, home);
+    await tester.tap(find.byTooltip('Add to favorites'));
+    await tester.pumpAndSettle();
+    await FavoritesStore(storage).save(const []);
+    home.workspace
+      ..favoritesRevision += 1
+      ..notifyListeners();
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Add to favorites'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   test('Delete page… is offered for regular pages only (AU.4)', () {
     bool can(String path) => canDeletePage(scanNote(path, ''));
     expect(can('notes/a.typ'), isTrue);

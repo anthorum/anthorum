@@ -323,7 +323,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       notifyListeners();
       startupMark('fast-path-done');
       _startVaultWatch(opened, storage ?? next.storage, generation);
-      unawaited(_loadVendoredPackages(opened, generation, loadedFiles));
+      unawaited(_loadVendoredPackages(opened, generation));
       moduleUpdates.clear();
       if (onDevice) {
         unawaited(checkModuleUpdates(automatic: true));
@@ -447,11 +447,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     }
   }
 
-  Future<void> _loadVendoredPackages(
-    Vault opened,
-    int generation,
-    Map<String, Uint8List> managedFiles,
-  ) async {
+  Future<void> _loadVendoredPackages(Vault opened, int generation) async {
     final loadedFiles = <String, Uint8List>{};
     // Load user-vendored Typst packages (e.g. @preview/<name>:<ver> dropped
     // into _system/packages/<name>/<ver>/...) so notes can import them.
@@ -496,9 +492,47 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       }
     }
     if (!_owns(opened, generation)) return;
-    loadedFiles.addAll(managedFiles);
+    // Not the files as they were when the box opened: a sync may have brought
+    // others meanwhile.
+    loadedFiles.addAll(typstPackageFiles);
     typstPackageFiles = loadedFiles;
     typstPackagesReady = true;
+    notifyListeners();
+  }
+
+  /// What the preview and the PDF are made with, after a sync changed [paths].
+  Future<void> _reloadTypstFiles(
+    Vault opened,
+    int generation,
+    Set<String> paths,
+  ) async {
+    final files = {...typstPackageFiles};
+    for (final path in paths) {
+      try {
+        final bytes = await opened.storage.exists(path)
+            ? await _again(() => opened.storage.readBytes(path))
+            : null;
+        if (!_owns(opened, generation)) return;
+        if (path == Vault.bibliographyPath) {
+          bibliographySource = utf8.decode(bytes ?? const []);
+        } else if (path == Vault.zoteroBibPath) {
+          zoteroBibSource = utf8.decode(bytes ?? const []);
+        } else if (bytes != null) {
+          files[path] = files['/$path'] = bytes;
+        } else {
+          files
+            ..remove(path)
+            ..remove('/$path');
+        }
+        if (path == Vault.helperPath && bytes != null) {
+          helperSource = utf8.decode(bytes);
+        }
+      } catch (error, stack) {
+        // The one before stays until the box is opened again.
+        unawaited(AppLog.instance?.record('read $path again', error, stack));
+      }
+    }
+    typstPackageFiles = files;
     notifyListeners();
   }
 

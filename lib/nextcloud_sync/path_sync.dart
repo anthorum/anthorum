@@ -2084,7 +2084,7 @@ Uint8List? _mergeSides(
   sides,
 ) =>
     // Before the lines: two lists joined by line are no JSON any more.
-    (sides.path == groupSpacePath
+    (sides.path == groupSpacePath || sides.path == groupRolesPath
         ? mergeGroupRecords(sides.local, sides.remote)
         : null) ??
     mergeAddedLines(

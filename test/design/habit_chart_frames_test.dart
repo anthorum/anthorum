@@ -193,6 +193,32 @@ void main() {
     expect(habitsIn(e.saved.last).first.days, isNot(contains(today)));
   });
 
+  for (final before in ['- ', '- Evening: ']) {
+    testWidgets('a repeating task after "$before" is a habit too', (
+      tester,
+    ) async {
+      const task =
+          '#anthorum.task(id: "read", text: "Read", recurrence: "RRULE:FREQ=DAILY")';
+      final e = await pump(
+        tester,
+        source: '- One\n$before$task\n\n```habits\n```\n',
+      );
+      await tester.tap(find.byKey(const ValueKey('habit-today-read')));
+      await tester.pumpAndSettle();
+      expect(
+        habitsIn(e.saved.last).single.days,
+        contains(habitDay(DateTime.now())),
+      );
+      expect(
+        e.saved.last,
+        startsWith('- One\n$before#anthorum.task(id: "read"'),
+      );
+      await tester.tap(find.byKey(const ValueKey('habit-today-read')));
+      await tester.pumpAndSettle();
+      expect(habitsIn(e.saved.last).single.days, isEmpty);
+    });
+  }
+
   testWidgets('a tap on the year ticks another day', (tester) async {
     final e = await pump(
       tester,

@@ -11,6 +11,7 @@ import 'package:anthorum_core/anthorum_core.dart'
     show
         GroupSide,
         commentersOf,
+        groupRolesPath,
         groupSideOf,
         groupSpacePath,
         isCommentPath,

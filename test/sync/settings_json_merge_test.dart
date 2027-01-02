@@ -46,32 +46,85 @@ void main() {
     expect(json['note'], 'x');
   });
 
-  test('notes, other folders and unreadable copies are left to the conflict',
-      () {
+  test(
+    'notes, other folders and unreadable copies are left to the conflict',
+    () {
+      expect(
+        mergeSettingsJson(
+          local: _file({'scan': true}),
+          remote: _file({'scan': false}),
+          path: 'notes/settings.json',
+        ),
+        isNull,
+      );
+      expect(
+        mergeSettingsJson(
+          local: utf8.encode('{broken'),
+          remote: _file({'scan': false}),
+          path: _path,
+        ),
+        isNull,
+      );
+      expect(
+        mergeSettingsJson(
+          local: utf8.encode('[1]'),
+          remote: utf8.encode('{"a": 1}'),
+          path: '_system/settings/ai.json',
+        ),
+        isNull,
+      );
+    },
+  );
+
+  test('two devices of one person both opened changes of a shared box', () {
+    Object? both(String name, Object? local, Object? remote, Object? base) {
+      List<int> file(Object? json) => utf8.encode(jsonEncode(json));
+      final path = '_system/group/$name.json';
+      expect(isAppStatePath(path), name != 'me');
+      final merged = mergeSettingsJson(
+        local: file(local),
+        remote: file(remote),
+        base: file(base),
+        path: path,
+      );
+      return merged == null ? null : jsonDecode(utf8.decode(merged));
+    }
+
     expect(
-      mergeSettingsJson(
-        local: _file({'scan': true}),
-        remote: _file({'scan': false}),
-        path: 'notes/settings.json',
+      both(
+        'conflicts',
+        {
+          'a (from Ana).typ': {'of': 'a.typ'},
+          'old.typ': {'of': 'o.typ'},
+        },
+        {
+          'b (from Rui).typ': {'of': 'b.typ'},
+        },
+        {
+          'old.typ': {'of': 'o.typ'},
+        },
       ),
-      isNull,
+      {
+        'a (from Ana).typ': {'of': 'a.typ'},
+        'b (from Rui).typ': {'of': 'b.typ'},
+      },
     );
+    expect(both('applied', ['1', '2'], ['1', '3'], ['1']), ['1', '2', '3']);
+    expect(both('state', {'a': '1', 'b': '2'}, {'a': '9'}, {'a': '1'}), {
+      'a': '9',
+      'b': '2',
+    });
     expect(
-      mergeSettingsJson(
-        local: utf8.encode('{broken'),
-        remote: _file({'scan': false}),
-        path: _path,
+      both(
+        'seen',
+        {'ana': '2026-12-01T10:00:00.000Z'},
+        {'ana': '2026-12-02T10:00:00.000Z'},
+        {'ana': '2026-11-01T10:00:00.000Z'},
       ),
-      isNull,
+      {'ana': '2026-12-02T10:00:00.000Z'},
     );
-    expect(
-      mergeSettingsJson(
-        local: utf8.encode('[1]'),
-        remote: utf8.encode('{"a": 1}'),
-        path: '_system/settings/ai.json',
-      ),
-      isNull,
-    );
+    // Who a device belongs to is not for two copies to settle.
+    expect(both('me', {'id': 'ana'}, {'id': 'rui'}, {}), isNull);
   });
 
   group('any settings file', () {
@@ -81,8 +134,18 @@ void main() {
 
     test('different keys changed on each device both stay', () {
       final merged = mergeSettingsJson(
-        local: json({'model': 'qwen', 'tasks': {'ocr': {'host': 'pc'}}}),
-        remote: json({'model': 'gemma', 'tasks': {'mentions': {'on': true}}}),
+        local: json({
+          'model': 'qwen',
+          'tasks': {
+            'ocr': {'host': 'pc'},
+          },
+        }),
+        remote: json({
+          'model': 'gemma',
+          'tasks': {
+            'mentions': {'on': true},
+          },
+        }),
         base: json({'model': 'gemma', 'tasks': {}}),
         path: ai,
       );
@@ -107,9 +170,15 @@ void main() {
 
     test('lists keep additions from both and drop removals', () {
       final merged = mergeSettingsJson(
-        local: json({'calendars': ['home', 'work', 'lab']}),
-        remote: json({'calendars': ['work', 'family']}),
-        base: json({'calendars': ['home', 'work']}),
+        local: json({
+          'calendars': ['home', 'work', 'lab'],
+        }),
+        remote: json({
+          'calendars': ['work', 'family'],
+        }),
+        base: json({
+          'calendars': ['home', 'work'],
+        }),
         path: '_system/settings/calendars.json',
       );
       expect(read(merged), {
@@ -131,20 +200,41 @@ void main() {
   test('derived app state merges instead of conflicting', () {
     List<int> json(Object value) => utf8.encode(jsonEncode(value));
     final merged = mergeSettingsJson(
-      local: json({'clusters': {'a': ['n1']}, 'at': '11:32'}),
-      remote: json({'clusters': {'b': ['n2']}, 'at': '11:40'}),
+      local: json({
+        'clusters': {
+          'a': ['n1'],
+        },
+        'at': '11:32',
+      }),
+      remote: json({
+        'clusters': {
+          'b': ['n2'],
+        },
+        'at': '11:40',
+      }),
       path: '_system/clusters/snapshot.json',
     );
     expect(jsonDecode(utf8.decode(merged!)), {
-      'clusters': {'a': ['n1'], 'b': ['n2']},
+      'clusters': {
+        'a': ['n1'],
+        'b': ['n2'],
+      },
       'at': '11:32',
     });
     final history = mergeSettingsJson(
-      local: json([{'id': 1}]),
-      remote: json([{'id': 1}, {'id': 2}]),
+      local: json([
+        {'id': 1},
+      ]),
+      remote: json([
+        {'id': 1},
+        {'id': 2},
+      ]),
       path: '_system/clusters/history/2026-12-18.json',
     );
-    expect(jsonDecode(utf8.decode(history!)), [{'id': 1}, {'id': 2}]);
+    expect(jsonDecode(utf8.decode(history!)), [
+      {'id': 1},
+      {'id': 2},
+    ]);
     expect(
       mergeSettingsJson(
         local: json({'a': 1}),

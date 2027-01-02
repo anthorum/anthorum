@@ -19,6 +19,9 @@ class SavedSearch {
   final String? tag;
   final String? status;
 
+  SavedSearch _named(String name) =>
+      SavedSearch(name: name, query: query, tag: tag, status: status);
+
   Map<String, Object?> toJson() => {
     'name': name,
     'query': query,
@@ -61,14 +64,29 @@ class SavedSearchStore {
 
   /// The saved searches; empty when there is no file. A file that can't be
   /// used throws [UnreadableSettings]: read as empty, the next save would lose
-  /// every search on every device.
+  /// every search on every device. Two devices can each have saved a search of
+  /// one name: the second gets a number, so that each can be changed alone.
   Future<List<SavedSearch>> load() async {
     final searches = (await _read())?['searches'];
-    return [
+    final read = [
       if (searches is List)
         for (final item in searches)
           if (item is Map<String, Object?>) SavedSearch.fromJson(item),
     ];
+    final taken = {for (final search in read) search.name};
+    final seen = <String>{};
+    return [
+      for (final search in read)
+        seen.add(search.name)
+            ? search
+            : search._named(_free(search.name, taken)),
+    ];
+  }
+
+  static String _free(String name, Set<String> taken) {
+    for (var n = 2; ; n++) {
+      if (taken.add('$name ($n)')) return '$name ($n)';
+    }
   }
 
   Future<Map<String, Object?>?> _read() =>

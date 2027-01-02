@@ -32,6 +32,18 @@ void main() {
     expect((await store.load()).map((s) => s.name), ['a', 'b', 'c']);
   });
 
+  test('two saved searches of one name, from two devices', () async {
+    final store = SavedSearchStore(storage);
+    const own = SavedSearch(name: 'Late', query: 'late');
+    const other = SavedSearch(name: 'Late', query: 'overdue');
+    const third = SavedSearch(name: 'Late (2)', query: 'x');
+    await store.save(const [own, other, third]); // As a sync joins them.
+    final shown = await store.load();
+    expect(shown.map((s) => s.name), ['Late', 'Late (3)', 'Late (2)']);
+    expect(await store.remove(shown.first), [shown[1], third]);
+    expect((await store.load()).map((s) => s.query), ['overdue', 'x']);
+  });
+
   test('kinds', () async {
     await Future.wait([
       for (final kind in ['boat', 'ship'])

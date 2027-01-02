@@ -1545,18 +1545,16 @@ class AnthorumEditingController extends TextEditingController {
 
   void refreshTaskStripLayout() => notifyListeners();
 
-  void _updateTaskSources(String source) {
-    final calls = {
-      for (final call in locateTypstCalls(source, names: const {'tylog.task'}))
-        taskField(call.source, 'id'): call.source,
-    };
+  /// Takes the tasks of [source] over. Those inside other text stay as they
+  /// are, except [inText].
+  void _updateTaskSources(String source, {String? inText}) {
+    final calls = taskCallsIn(source);
     for (final block in document.blocks.toList()) {
-      if (block.style != AnthorumBlockStyle.taskLine) continue;
+      final line = block.style == AnthorumBlockStyle.taskLine;
+      if (!line && inText == null) continue;
       final base = block.dirty ? _serializeBlock(block) : block.originalSource;
-      final updated = calls[taskField(base, 'id')];
-      if (updated != null && updated != base) {
-        document.replaceProtected(block.id, updated);
-      }
+      final updated = withTaskCalls(base, calls, only: line ? null : inText);
+      if (updated != base) document.replaceProtected(block.id, updated);
     }
   }
 
@@ -1638,11 +1636,8 @@ class AnthorumEditingController extends TextEditingController {
   }
 
   /// The repeating tasks of this note, for its ```habits block.
-  List<Habit> _habits() => [
-    for (final block in document.blocks)
-      if (block.style == AnthorumBlockStyle.taskLine)
-        ?habitOf(block.dirty ? _serializeBlock(block) : block.originalSource),
-  ];
+  /// Also those written as an item of a list, as the preview draws them.
+  List<Habit> _habits() => habitsIn(document.toSource(validate: false));
 
   /// Ticks or unticks [habit] on [day], from the year chart.
   void toggleHabit(Habit habit, DateTime day) {
@@ -1650,6 +1645,7 @@ class AnthorumEditingController extends TextEditingController {
       _format(
         () => _updateTaskSources(
           toggleHabitDay(document.toSource(), habit.id, day, DateTime.now()),
+          inText: habit.id,
         ),
       );
     } catch (error, stack) {

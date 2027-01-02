@@ -67,12 +67,14 @@ Future<Map<String, Object?>?> readTranslationJob(
 ) => _readJob(storage, translationJobPath(sourcePath, target));
 
 /// Same key and payload as the worker's screenshot sweep, including old notes.
+/// [retryDone] asks again after the translation was removed from the note.
 Future<void> enqueueScreenshotTranslation(
   VaultStorage storage, {
   required String notePath,
   required String target,
   required String sourceLang,
   DateTime? now,
+  bool retryDone = false,
 }) async {
   final previous = await _readJob(
     storage,
@@ -80,7 +82,11 @@ Future<void> enqueueScreenshotTranslation(
     toWrite: true,
   );
   final status = previous?['status'];
-  if (status != null && status != 'failed') return;
+  if (status != null &&
+      status != 'failed' &&
+      !(retryDone && status == 'done')) {
+    return;
+  }
   final job = {
     ...?previous,
     'note': notePath,

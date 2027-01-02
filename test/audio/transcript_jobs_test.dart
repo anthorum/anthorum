@@ -71,6 +71,18 @@ void main() {
           sourceLang: 'pt',
         );
         expect(await storage.readText(path), job);
+        // Removed from the note: a finished one can be asked for again.
+        await enqueueScreenshotTranslation(
+          storage,
+          notePath: note,
+          target: 'en',
+          sourceLang: 'pt',
+          retryDone: true,
+        );
+        expect(
+          (await readTranslationJob(storage, note, 'en'))!['status'],
+          status == 'done' ? 'queued' : status,
+        );
       }
       const lines = [
         {'text': 'My correction', 'status': 'user'},
