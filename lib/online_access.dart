@@ -230,7 +230,10 @@ class OnlineAccess extends ChangeNotifier {
   void _ended(int turn) {
     if (turn != _turn) return;
     _door = null;
-    _show(OnlineState.error, problem: _problem ?? OnlineProblem.failed);
+    // Tailscale can give its link and not wait for the yes.
+    if (_state != OnlineState.allow) {
+      _show(OnlineState.error, problem: _problem ?? OnlineProblem.failed);
+    }
     _retry = timer(
       _failures++ == 0
           ? const Duration(seconds: 30)

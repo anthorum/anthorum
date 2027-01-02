@@ -63,7 +63,8 @@ class _Funnel {
 
   final _stop = Completer<void>();
   Process? _child;
-  var _asked = false, _opened = false, _busy = false;
+  var _opened = false, _busy = false;
+  String? _asked;
   var _last = '';
 
   void stop([Object? _, Object? _]) {
@@ -169,6 +170,8 @@ class _Funnel {
               'else.',
         );
       }
+      // It gave the link and does not wait: the next try finds the yes.
+      if (_asked != null && !_opened && await child.exitCode == 0) return;
       if (_last.isNotEmpty) stderr.writeln('tailscale: $_last');
       throw _Problem(
         'failed',
@@ -191,14 +194,19 @@ class _Funnel {
     if (line.contains('Available on the internet:')) {
       _opened = true;
       _say({'state': 'open', 'url': '$publicUrl/mcp'});
-    } else if (!_asked) {
-      final link = RegExp(r'https://\S+').stringMatch(line);
-      if (link == null) return;
-      _asked = true;
-      _say({'state': 'allow', 'url': link});
+    } else {
+      // Funnel and the certificates can each ask, so there can be two links.
+      // A link to help in an error is not a question.
+      final link = _askLink.stringMatch(line);
+      if (link == null || link == _asked) return;
+      _say({'state': 'allow', 'url': _asked = link});
     }
   }
 
+  static final _askLink = RegExp(r'https://login\.tailscale\.com/\S+');
+
+  // Tailscale's words (ipn/ipnlocal/serve.go): "foreground listener already
+  // exists for port 443", "port 443 is already serving".
   static final _busyWords = RegExp(
     r'already (exists|serving|in use|being served)',
     caseSensitive: false,

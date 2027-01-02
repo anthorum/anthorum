@@ -152,6 +152,40 @@ $open''');
     await expectClosed(0, pid(), port());
   });
 
+  test('Funnel and the certificates ask one after the other', () async {
+    fake('''
+echo "https://login.tailscale.com/f/funnel?node=made-up"
+echo "https://login.tailscale.com/f/serve?node=made-up"
+$open''');
+    await start();
+    expect(await next(), starting);
+    for (final what in ['funnel', 'serve']) {
+      expect(await next(), {
+        'state': 'allow',
+        'url': 'https://login.tailscale.com/f/$what?node=made-up',
+      });
+    }
+    expect(await next(), opened);
+    await door.stdin.close();
+    await expectClosed(0, pid(), port());
+  });
+
+  test('a link that Tailscale does not wait for is not an error', () async {
+    fake('echo "https://login.tailscale.com/f/funnel?node=made-up"; exit 0');
+    await start();
+    expect(await next(), starting);
+    expect(await next(), containsPair('state', 'allow'));
+    await expectClosed(0, pid(), port());
+  });
+
+  test('a link to help in an error is no question', () async {
+    fake('''
+echo "Funnel not available; HTTPS must be enabled. See https://tailscale.com/s/https." >&2
+exit 1''');
+    await start();
+    await expectError('failed');
+  });
+
   for (final signal in [
     ProcessSignal.sigterm,
     ProcessSignal.sigint,

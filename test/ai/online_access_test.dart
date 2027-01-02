@@ -70,6 +70,23 @@ void main() {
     expect(saved(), isNot(contains('made-up-key')));
   });
 
+  test('the link stays when Tailscale does not wait for the yes', () async {
+    online.follow(registry);
+    await online.turnOn(box('notes'), (_) {});
+    await pumpEventQueue();
+    door.last
+      ..say({'state': 'allow', 'url': 'https://login.example.org/f'})
+      ..end(0);
+    await pumpEventQueue();
+    expect(online.state, OnlineState.allow);
+    expect(online.url, 'https://login.example.org/f');
+    door.timers.last.fire();
+    await pumpEventQueue();
+    door.last.say({'state': 'open', 'url': _address});
+    await pumpEventQueue();
+    expect(online.state, OnlineState.open);
+  });
+
   test('off closes stdin, and the second time makes no key', () async {
     online.follow(registry);
     await online.turnOn(box('notes'), (_) {});

@@ -23,7 +23,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Use the Anthorum MCP from Claude and ChatGPT on the web",
   status: "todo",
   tags: ("idea",),
-  properties: (left: "partly built; left: the switch in Settings that starts the door and the tunnel, a try with a real Claude chat and a real ChatGPT chat", column: "now"),
+  properties: (left: "partly built; left: a try with a real Claude chat and a real ChatGPT chat", column: "now"),
 )
 
 #tylog.task(
@@ -846,7 +846,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.115",
   text: "The tunnel command (mcp_funnel.dart) reads Tailscale's messages by wording from memory: check 'Available...",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "later"),
 )
