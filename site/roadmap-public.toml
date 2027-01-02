@@ -1,28 +1,32 @@
-# Which goals of the roadmap board (docs/roadmap/anthorum-roadmap-board.typ, copy of the vault note) the public roadmap (anthorum.org/roadmap/) shows.
-# Task ids from the board: title = task text, text = its exit property,
-# column = status, timeline = scheduled..due. Thesis and lab goals stay private.
-show = ["g1", "g2", "g5", "g7", "g8"]
+# What the public roadmap (anthorum.org/roadmap/) may show, and in which words.
+# No state here: what is being built, what is next and how far a goal is come
+# from the roadmap board and the releases (site/scripts/roadmap.py).
 
-# Parked ideas shown in the Later column (keep in users' words).
-later = [
-  "Sensors and small devices on the local network",
-  "Syncthing-style introducer for pairing",
-  "Merge two vaults",
-  "Google Play listing",
-  "iPhone and iPad release",
-]
+# Public goals. Tasks of any other goal (thesis, lab, our own tools) stay off the site.
+show = ["g1", "g5", "g7", "g2", "g8"]
 
-# How many releases the Shipped column lists (from CHANGELOG.md).
+# Sections whose tasks have no goal and stay off the site: articles, lab, course material.
+hide = ["AR", "W36", "W60", "PK", "NC", "SHL"]
+
+# How many releases the Shipped column lists.
 releases = 6
 
-# Optional public wording per goal (overrides the ROADMAP.md text).
+# Friendlier words for a goal (needed) or a task (else its title on the board).
 [titles]
-g2 = "Plan in the app: Gantt and roadmap"
-g8 = "Public test"
+g1 = "Sync you can rely on"
+g2 = "Plans and boards"
+g5 = "All your devices together"
+g7 = "Extensions"
+g8 = "Ready for everybody"
+"ID.1" = "Use your box from Claude and ChatGPT on the web"
+"ID.64" = "AI agents see what is already built and what is left"
+"AC.12" = "Two phones that share a box always sync, or say why not"
+"RC.1" = "Three days of sync on a computer and a phone without a fault"
+"AUD.45.50" = "Last checks on real phones, printers and screen readers"
 
 [texts]
-g1 = "Nextcloud and peer-to-peer sync run for days on phone, Mac and Linux without errors."
-g2 = "Boards get a Gantt view; Anthorum's own roadmap lives as a board in the vault."
-g5 = "A devices view: which device syncs what, roles and jobs, pairing devices instead of vaults."
-g7 = "A small core; Digitisation, News desk and OpenLabTwin install from one Installed list."
-g8 = "Downloads on anthorum.org, the Typst package on Universe, VS Code and Zed extensions."
+g1 = "Phone, Mac, Windows and Linux keep the same notes, without errors or lost text."
+g2 = "Boards, timelines and projects made from the tasks in your notes."
+g5 = "See which device syncs what, connect a new one easily, and write together."
+g7 = "A small app, with scans, family trees, courses and more when you want them."
+g8 = "First testers, app stores, editor extensions and a polished app."

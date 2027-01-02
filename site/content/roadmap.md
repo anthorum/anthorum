@@ -4,4 +4,4 @@ layout: roadmap
 description: "What is being built now, what comes next and what shipped recently."
 ---
 
-What I am working on now, what comes next, and what shipped recently. This page is built from the same roadmap board that Anthorum shows as a Gantt chart, and from the [changelog](https://github.com/anthorum/anthorum/blob/main/CHANGELOG.md), each time the site is published.
+What I am building now, what comes next, and what shipped. Nobody types this page: it follows my own plan, a board in Anthorum, and the [releases](https://github.com/anthorum/anthorum/releases).

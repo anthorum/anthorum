@@ -5,20 +5,20 @@ The project website lives in `site/`: a plain Hugo site with its own small layou
 | Page | Source |
 |---|---|
 | Landing `/` | `site/content/_index.md` (lead, platforms, feature cards in the front matter; body below them) |
-| Blog `/blog/` | one Markdown file per post in `site/content/blog/`, named `YYYY-MM-DD-slug.md`; RSS at `/blog/index.xml` |
+| Blog `/blog/` | one Markdown file per post in `site/content/blog/`, named `YYYY-MM-DD-slug.md`; RSS at `/blog/index.xml`. Each release whose notes start with "In short:" gets its post by itself, `release-X.Y.Z.md`, written at the build and not committed |
 | Story `/story/` | `site/content/story.md`: how the app began, in the owner's own words; a short version is on the landing page |
 | Privacy `/privacy/` | `site/content/privacy.md`; Google Play links to it. Update it with any change to what the app sends |
 | Extensions `/extensions/` | the market's list, `index.json` in `anthorum/market`, read when the site is built (once a day and at each change of the site); without it the built-in extensions in `registry/index.json` |
 | Extension guides `/extensions/<id>/` | `site/content/extensions/<id>.md`, one for each built-in extension, linked from its card; pictures in `site/static/images/extensions/`, made with the tutorial's notes. Update them with any change to an extension's screens |
 | Make your own extension `/extensions/make/` | `site/content/extensions/make.md`; update it with any change to packs or the market |
-| Roadmap `/roadmap/` | generated at build by `site/scripts/roadmap.py` into `site/data/roadmap.json` (not committed): timeline and Now/Next from the roadmap board `docs/roadmap/anthorum-roadmap-board.typ`, Shipped from `CHANGELOG.md`; which goals are public and their public wording in `site/roadmap-public.toml` |
+| Roadmap `/roadmap/` | generated at build by `site/scripts/roadmap.py` into `site/data/roadmap.json` (not committed): Now and Next are the tasks in those lists on the board `docs/roadmap/anthorum-roadmap-board.typ`, Later the public goals with their done and open tasks counted, Shipped the releases on GitHub. `site/roadmap-public.toml` says which goals are public and holds friendlier words, never a state |
 
 Write site text for users, not for the repo: no task ids, no personal names, no private data.
 
 ## Local preview
 
 ```sh
-python3 site/scripts/roadmap.py   # roadmap data, needed before the first preview
+python3 site/scripts/roadmap.py   # roadmap and release posts, needs the internet
 hugo server --source site         # http://localhost:1313
 ```
 
@@ -26,7 +26,7 @@ Hugo extended 0.152 or newer (the version CI uses is `HUGO_VERSION` in `.github/
 
 ## Publishing
 
-`.github/workflows/site.yml` builds on every pull request that touches `site/` and publishes to GitHub Pages on push to `main`. `site/static/CNAME` holds the domain.
+`.github/workflows/site.yml` builds on every pull request that touches `site/` and publishes to GitHub Pages on push to `main`, after each run of the release workflow, and once a day. `site/static/CNAME` holds the domain.
 
 One-time setup (done by the owner):
 
@@ -48,4 +48,4 @@ Every page carries a description, a canonical link and Open Graph tags (link pre
 
 ## Roadmap sync
 
-The roadmap board is a project note in the owner's box ("Anthorum roadmap board", id `20261220-anthorum-roadmap-board`), shown in the app as a Gantt chart. Its master copy is the box; `docs/roadmap/anthorum-roadmap-board.typ` is the repo copy the site reads. After moving a bar or changing a status in the app, run `python3 tool/roadmap.py sync <board note>` and merge: the workflow publishes the new roadmap (`docs/ROADMAP.md`, One list). A goal is in Now when one of its tasks is in the board's Now, in Shipped when it is done, else in Next, `scheduled`..`due` to the timeline. Thesis and lab goals are left out by `site/roadmap-public.toml` `show`.
+The roadmap board is a project note in the owner's box ("Anthorum roadmap board", id `20261220-anthorum-roadmap-board`), shown in the app as a Gantt chart. Its master copy is the box; `docs/roadmap/anthorum-roadmap-board.typ` is the repo copy the site reads. The Mac's job brings a change in the app to `main` by itself ([dev/roadmap-sync.md](dev/roadmap-sync.md)), and the workflow publishes it. A task that enters Now or Next shows with its title from the board; give it friendlier words in `site/roadmap-public.toml` when the title reads like a note to a developer. Thesis and lab goals are left out by `show`, sections without a goal by `hide`.

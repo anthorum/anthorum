@@ -1,156 +1,186 @@
 #!/usr/bin/env python3
-"""Build site/data/roadmap.json from the roadmap board and CHANGELOG.md.
+"""Write what the website shows of the plan and of the releases.
 
-Runs before every site build (.github/workflows/site.yml), so the public
-roadmap follows the app's roadmap board without hand edits:
+Runs before every site build (.github/workflows/site.yml), so nobody types a
+state by hand:
 
-- docs/roadmap/anthorum-roadmap-board.typ is the repo copy of the vault's
-  "Anthorum roadmap board" note (the board the app shows as a Gantt chart);
-- goals listed in site/roadmap-public.toml `show` become cards: a goal
-  with a task in the board's Now is in Now, another open goal in Next, a done
-  one in Shipped; their dates draw the timeline;
-- Later lists the public items from roadmap-public.toml;
-- Shipped also lists the newest releases from CHANGELOG.md.
+- Now and Next are the tasks that stand in Now and Next on the roadmap board,
+  docs/roadmap/anthorum-roadmap-board.typ (the repo copy of the vault's board);
+- Later is each public goal with open tasks, and how many of them are done;
+- Shipped is the goals that are done and the newest releases on GitHub;
+- each release whose notes start with "In short:" gets a blog post.
+
+site/roadmap-public.toml says which goals are public and gives a task or goal
+friendlier words. It holds no state.
 """
-import calendar
 import json
+import os
 import re
 import sys
 import tomllib
+import urllib.request
 from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 BOARD = ROOT / "docs/roadmap/anthorum-roadmap-board.typ"
-CHANGELOG = ROOT / "CHANGELOG.md"
 PUBLIC = ROOT / "site/roadmap-public.toml"
 OUT = ROOT / "site/data/roadmap.json"
-
-
-def plain(md):
-    """Markdown cell -> plain text without bold, code or links."""
-    md = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", md)
-    return re.sub(r"[*`~]", "", md).strip()
-
+BLOG = ROOT / "site/content/blog"
+RELEASES = "https://api.github.com/repos/anthorum/anthorum/releases?per_page=50"
 
 TASK = re.compile(r"#tylog\.task\((.*?)\n\)", re.S)
+GOAL = re.compile(r"g\d+")
 
 
 def field(block, name):
-    m = re.search(rf'^\s*{name}:\s*"((?:[^"\\]|\\.)*)"', block, re.M)
-    return m.group(1).replace('\\"', '"') if m else None
+    m = re.search(rf'\b{name}:\s*"((?:[^"\\]|\\.)*)"', block)
+    return m.group(1).replace('\\"', '"') if m else ""
 
 
 def board_tasks(text):
-    """Tasks of the vault's roadmap board note (tylog.task calls)."""
-    tasks = {}
+    """The tasks and goals of the board, in its order."""
+    tasks = []
     for m in TASK.finditer(text):
         b = m.group(1)
-        tid = field(b, "id")
-        if not tid:
-            continue
-        start, due = field(b, "scheduled"), field(b, "due")
-        title = re.sub(r"^G\d+\s+", "", field(b, "text") or tid)
-        title = re.sub(r"\s*\([^)]*\)\s*$", "", title)
-        exit_m = re.search(r'exit:\s*"((?:[^"\\]|\\.)*)"', b)
-        tasks[tid] = {"id": tid, "title": title, "status": field(b, "status") or "todo",
-                      "start": date.fromisoformat(start) if start else None,
-                      "due": date.fromisoformat(due) if due else None,
-                      "text": exit_m.group(1).replace('\\"', '"') if exit_m else ""}
-    return tasks
+        tags = re.search(r"^\s*tags:\s*\((.*?)\)", b, re.M | re.S)
+        tasks.append({"id": field(b, "id"), "title": field(b, "text"),
+                      "status": field(b, "status") or "todo", "list": field(b, "column"),
+                      "left": field(b, "left"),
+                      "tags": re.findall(r'"([^"]+)"', tags.group(1)) if tags else []})
+    return [t for t in tasks if t["id"]]
 
 
-def goals_now(text):
-    """The goal tags of the open tasks that are being built (tool/roadmap.py, `list_of`)."""
-    goals = set()
-    for m in TASK.finditer(text):
-        b, status = m.group(1), field(m.group(1), "status") or "todo"
-        if status == "doing" or status == "todo" and re.search(r'\bcolumn:\s*"now"', b):
-            tags = re.search(r"^\s*tags:\s*\((.*?)\)", b, re.M | re.S)
-            goals |= set(re.findall(r'"(g\d+)"', tags.group(1))) if tags else set()
-    return goals
+def words(title):
+    """A task's title for a visitor: no brackets, no cut-off end, and a vault is a box."""
+    title = title.split(" (")[0]
+    if title.endswith("..."):  # the copy cuts long titles: end at the last whole part
+        title = re.sub(r"[,;:.][^,;:.]*$", "", title[:-3]) or title
+    title = re.sub(r"\bvault", "box", title)
+    return title[:1].upper() + title[1:]
 
 
-def releases(text, n):
+def state(task):
+    if task["left"].startswith("built"):
+        return "Built, being tested"
+    return "Partly built" if task["left"].startswith("partly built") else ""
+
+
+def is_public(task, cfg):
+    """Tasks of a public goal, and tasks of no goal unless their section is hidden."""
+    if "private" in task["tags"] or GOAL.fullmatch(task["id"]):
+        return False
+    goals = [t for t in task["tags"] if GOAL.fullmatch(t)]
+    if goals:
+        return any(g in cfg["show"] for g in goals)
+    return task["id"].split(".")[0] not in cfg.get("hide", [])
+
+
+def section(body, name):
+    m = re.search(rf"^### {name}\s*$(.*?)(?=^#|\Z)", body, re.S | re.M)
+    return re.findall(r"^- (.+)$", m.group(1), re.M) if m else []
+
+
+def releases(raw):
+    """The published releases, newest first, without the drafts and the files of a build."""
     out = []
-    for m in re.finditer(r"^## (\d+\.\d+\.\d+)(?:\+\d+)?\s*$(.*?)(?=^## |\Z)", text, re.S | re.M):
-        version, body = m.group(1), m.group(2)
-        added = re.search(r"^### Added\s*$(.*?)(?=^### |\Z)", body, re.S | re.M)
-        first = re.search(r"^- (.+)$", added.group(1) if added else body, re.M)
-        line = plain(first.group(1)) if first else ""
-        line = re.split(r"(?<=\.)\s", line)[0].rstrip(".")
-        if len(line) > 110:
-            line = line[:107].rsplit(" ", 1)[0] + "..."
-        out.append({"title": f"Anthorum {version}", "text": line, "version": version,
-                    "link": f"https://github.com/anthorum/anthorum/blob/main/CHANGELOG.md"})
-        if len(out) == n:
-            break
-    return out
-
-
-def build(today):
-    cfg = tomllib.loads(PUBLIC.read_text(encoding="utf-8"))
-    board = BOARD.read_text(encoding="utf-8")
-    tasks, current = board_tasks(board), goals_now(board)
-    now, nxt, done, gantt = [], [], [], []
-    for tid in cfg.get("show", []):
-        t = tasks.get(tid)
-        if not t:
+    for r in raw:
+        m = re.match(r"v(\d+\.\d+\.\d+)", r["tag_name"])
+        if not m or r["draft"] or r["prerelease"]:
             continue
-        if t["status"] != "done":
-            t["status"] = "doing" if tid in current else "todo"
-        title = cfg.get("titles", {}).get(tid, t["title"])
-        when = " - ".join(d.strftime("%-d %b %Y") for d in (t["start"], t["due"]) if d)
-        card = {"title": title, "text": cfg.get("texts", {}).get(tid, t["text"]), "version": when}
-        if t["status"] == "done":
+        body = (r["body"] or "").replace("\r", "").replace("{{", "{ {")  # Hugo runs {{< >}} in a post
+        short = re.search(r"^In short: (.+)$", body, re.M)
+        after = re.search(r"^After the update: (.+)$", body, re.M)
+        short = short.group(1) if short else ""
+        out.append({"version": m.group(1), "date": r["published_at"], "url": r["html_url"],
+                    "short": short[:1].upper() + short[1:],
+                    "after": after.group(1) if after else "",
+                    "added": [first_sentence(a) for a in section(body, "Added")],
+                    "changed": [first_sentence(a) for a in section(body, "(?:Changed|Fixed)")]})
+    return sorted(out, key=lambda r: r["date"], reverse=True)
+
+
+def first_sentence(text):
+    return re.split(r"(?<=[.!?])\s", text)[0]
+
+
+def plain(md):
+    return re.sub(r"[*`]", "", re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", md))
+
+
+def post(release):
+    """The blog post of a release: its own words, short, with a link to the whole list."""
+    lines = ["---", f'title: "Anthorum {release["version"]}"', f'date: {release["date"]}',
+             f'description: {json.dumps(plain(first_sentence(release["short"])), ensure_ascii=False)}',
+             "---", "", release["short"], ""]
+    if release["added"]:
+        lines += ["## New in this version", ""] + [f"- {a}" for a in release["added"][:6]] + [""]
+    if release["after"]:
+        after = release["after"]
+        lines += ["## After the update", "", after[:1].upper() + after[1:], ""]
+    return "\n".join(lines + [f'[Download and the full list of changes]({release["url"]})', ""])
+
+
+def build(board, cfg, shipped, today):
+    tasks = board_tasks(board)
+    titles, texts = cfg.get("titles", {}), cfg.get("texts", {})
+    lists, later, done = {"now": [], "next": []}, [], []
+    for t in tasks:
+        if t["status"] in ("done", "cancelled") or not is_public(t, cfg):
+            continue
+        name = "now" if t["status"] == "doing" else t["list"]
+        if name in lists:
+            lists[name].append({"title": titles.get(t["id"]) or words(t["title"]), "version": state(t)})
+    goals = {t["id"]: t for t in tasks}
+    for goal in cfg["show"]:
+        if goal not in goals:
+            continue
+        of = [t["status"] for t in tasks if goal in t["tags"] and t["status"] != "cancelled"]
+        ended, card = of.count("done"), {"title": titles[goal], "text": texts[goal]}
+        if goals[goal]["status"] == "done":
             done.append(card)
-        elif t["status"] == "doing":
-            now.append(card)
-        else:
-            nxt.append(card)
-        if t["start"] and t["due"]:
-            gantt.append({"title": title, "start": t["start"].isoformat(), "due": t["due"].isoformat(),
-                          "status": t["status"]})
-    later = [{"title": t} for t in cfg.get("later", [])]
-    shipped = done + releases(CHANGELOG.read_text(encoding="utf-8"), cfg.get("releases", 6))
-    return {"updated": today.isoformat(), "gantt": timeline(gantt, today), "columns": [
-        {"name": "Now", "cards": now},
-        {"name": "Next", "cards": nxt},
-        {"name": "Later", "cards": later},
-        {"name": "Shipped", "note": "Recent releases", "cards": shipped},
+        elif len(of) > ended:
+            later.append(card | {"done": ended, "all": len(of), "percent": round(100 * ended / len(of))})
+    for r in shipped[:cfg["releases"]]:
+        text = plain(first_sentence(r["short"] or (r["added"] + r["changed"] + [""])[0]))
+        done.append({"title": f'Anthorum {r["version"]}', "text": text, "version": day(r["date"][:10]),
+                     "link": f'blog/release-{r["version"]}/' if r["short"] else r["url"]})
+    return {"updated": day(today), "columns": [
+        {"name": "Now", "cards": lists["now"]},
+        {"name": "Next", "cards": lists["next"]},
+        {"name": "Later", "note": "Goals, and how far each one is", "cards": later},
+        {"name": "Shipped", "note": "Recent releases", "cards": done},
     ]}
 
 
-def timeline(bars, today):
-    """Bars as percentages of the span from the first start to the last due."""
-    if not bars:
-        return None
-    lo = min(date.fromisoformat(b["start"]) for b in bars).replace(day=1)
-    hi = max(date.fromisoformat(b["due"]) for b in bars)
-    hi = date(hi.year, hi.month, calendar.monthrange(hi.year, hi.month)[1])
-    span = (hi - lo).days + 1
+def day(iso):
+    d = date.fromisoformat(iso)
+    return f"{d.day} {d:%b %Y}"
 
-    def pct(d):
-        return round(100 * (d - lo).days / span, 2)
 
-    months, d = [], lo
-    while d <= hi:
-        months.append({"label": d.strftime("%b"), "left": pct(d)})
-        d = date(d.year + (d.month == 12), d.month % 12 + 1, 1)
-    for b in bars:
-        s, e = date.fromisoformat(b["start"]), date.fromisoformat(b["due"])
-        b["left"], b["width"] = pct(s), round(100 * ((e - s).days + 1) / span, 2)
-        b["dates"] = f'{s.strftime("%-d %b")} - {e.strftime("%-d %b")}'
-    today_pct = pct(today) if lo <= today <= hi else None
-    return {"months": months, "bars": bars, "today": today_pct}
+def fetch():
+    """The releases from GitHub. Without an answer the build fails and the site stays as it is."""
+    request = urllib.request.Request(RELEASES, headers={"User-Agent": "anthorum-site"})
+    if os.environ.get("GITHUB_TOKEN"):
+        request.add_header("Authorization", f'Bearer {os.environ["GITHUB_TOKEN"]}')
+    with urllib.request.urlopen(request, timeout=30) as answer:
+        return json.load(answer)
 
 
 def main():
-    today = date.fromisoformat(sys.argv[1]) if len(sys.argv) > 1 else date.today()
-    data = build(today)
+    shipped = releases(fetch())
+    if not shipped:
+        sys.exit("no releases: the site is not built")
+    data = build(BOARD.read_text(encoding="utf-8"), tomllib.loads(PUBLIC.read_text(encoding="utf-8")),
+                 shipped, date.today().isoformat())
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    print("roadmap:", {c["name"]: len(c["cards"]) for c in data["columns"]})
+    for old in BLOG.glob("release-*.md"):
+        old.unlink()
+    posts = [r for r in shipped if r["short"]]
+    for r in posts:
+        (BLOG / f'release-{r["version"]}.md').write_text(post(r), encoding="utf-8")
+    print("roadmap:", {c["name"]: len(c["cards"]) for c in data["columns"]}, "release posts:", len(posts))
 
 
 if __name__ == "__main__":

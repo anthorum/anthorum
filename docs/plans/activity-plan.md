@@ -3912,7 +3912,7 @@ The owner 16:20: "lets prepare simple hugo website for anthorum.org ive bought d
 - [x] WEB.1 landing page, blog with the first post (TyLog is now Anthorum), roadmap board from `site/data/roadmap.yaml`
 - [x] WEB.2 `site.yml` workflow: Hugo build on PRs, publish to Pages on main
 - [x] `G8` WEB.3 (site live since 2026-12-20; left: Enforce HTTPS, plain http still answers 2026-12-22) owner: Pages source = GitHub Actions, custom domain anthorum.org, DNS records, Enforce HTTPS (2026-12-30, checked: http://anthorum.org answers with a move to https)
-- [ ] `G8` WEB.4 blog post with each release (from the CHANGELOG), roadmap cards moved in the same PR (2026-12-30: partly built; left: a post with each release; the cards follow the board)
+- [x] `G8` WEB.4 blog post with each release (from its notes on GitHub, written at the build), and the roadmap page shows the board's real Now and Next, each goal's count and the published releases (owner 2027-01-02)
 - [ ] `later` WEB.5 later: screenshots on the landing page (from the FigCraft frames), and a roadmap fed from an Anthorum board in the vault (2026-12-30: partly built; left: screenshots on the landing page; the roadmap comes from the board)
 - [ ] `later` WEB.6 Visitor counter on anthorum.org with GoatCounter, no cookies (owner 2026-12-24: "not now"; the owner creates the free account; `site/content/privacy.md` gets a sentence about it in the same change)
 
