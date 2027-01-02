@@ -26,6 +26,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Graph: the Network map no longer fails to draw when every page with one tag also has a bigger tag of another topic.
+- Online door: a chat can no longer suggest text with `[closed]` in it, which would have replaced the name of a closed note in your page once you accepted.
 - Decisions made before the repository moved to anthorum/anthorum count for it under both names: `recall` and `facts export` found only 12 of 32 with the new name.
 - Graph: on Territory a topic's name no longer lies over page names. On Timeline each day counts the pages listed beside it, and a day whose pages are all listed under a later day is left out; its date still stands on the page's line.
 - Repo map on a phone draws the eight main folders and groups the rest, so that dots and names no longer cover each other.
