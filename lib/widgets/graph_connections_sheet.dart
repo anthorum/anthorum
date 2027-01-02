@@ -185,7 +185,9 @@ class _GraphConnectionsSheetState extends State<GraphConnectionsSheet> {
         const AppSectionHeader(title: 'Close, but not linked yet'),
         if (_close.isEmpty)
           const ListTile(
-            title: Text('No other page shares a link or a tag with this one.'),
+            title: Text(
+              'No unlinked page shares a link or a tag with this one.',
+            ),
           ),
         for (final c in _close) _row(c.id, shared: c.shared),
       ],
