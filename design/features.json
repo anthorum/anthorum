@@ -2013,6 +2013,7 @@
         "tool/glossary.py",
         "tool/install_worker.sh",
         "tool/lessons.py",
+        "tool/parts_check.py",
         "tool/parts_picture.py",
         "tool/roadmap.py",
         "tool/roadmap_sync.py",

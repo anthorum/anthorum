@@ -5296,6 +5296,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "WT.12",
+  text: "How the parts work together is read again every day, by itself (owner, 2027-01-02: \"we need to recheck...",
+  status: "todo",
+  tags: ("g11",),
+  properties: (left: "partly built; left: one night by itself on the Mac, and every part read once", column: "later"),
+)
+
 == Later: parked, no date
 
 === Diagrams

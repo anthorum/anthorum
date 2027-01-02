@@ -110,6 +110,14 @@ def history(job):
     return repo
 
 
+def parts_read(job, day):
+    """What the daily reading of the parts said that day (tool/parts_check.py), or ""."""
+    try:
+        return json.loads((job / "parts.json").read_text(encoding="utf-8"))["days"].get(day, "")
+    except (OSError, ValueError, KeyError, AttributeError):
+        return ""
+
+
 def tool():
     for path in (os.environ.get("ANTHORUM_BIN"), shutil.which("anthorum"), Path.home() / ".local/bin/anthorum"):
         if path and os.access(path, os.X_OK):
@@ -134,6 +142,8 @@ def one_pass(vault, job, board, today=None):
         name = day.isoformat()
         if work := days.get(name):
             said = {**note(name, work, titles), **({"project": home} if home else {})}
+            if parts := parts_read(job, name):
+                said["summary"] += f"\n\nHow the parts work together: {parts}."
             try:
                 run(command, "call", str(vault), "save_conversation", json.dumps(said, ensure_ascii=False))
             except subprocess.TimeoutExpired:
