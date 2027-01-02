@@ -29,6 +29,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Graph on a phone: the title of a page with a suggested link is readable again beside Accept and Reject; before, the buttons took its whole room.
 - Online door: a chat can no longer suggest a new section for a page that names a closed note; the name it never saw would have been gone once you accepted. It can still add text to such a page.
 - After you say yes to a big sync with a connected device, it starts at once, also while sync waits for Wi-Fi or its time.
 - A single deleted page now asks for a sync to Nextcloud right away, as an edit does.

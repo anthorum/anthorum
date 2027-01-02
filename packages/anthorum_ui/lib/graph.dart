@@ -456,6 +456,19 @@ class _GraphViewState extends State<GraphView>
                           );
                       final from = root;
                       final to = selected.path;
+                      // A suggested link asks its own question: its answers
+                      // and the title need the room on a phone.
+                      final asks =
+                          proposed && widget.onAcceptSuggestion != null;
+                      void open() {
+                        if (selected.noteKind == 'proposed' &&
+                            widget.onProposedTap != null) {
+                          widget.onProposedTap!(selected.path);
+                        } else {
+                          widget.onOpenPath(selected.path);
+                        }
+                      }
+
                       return Material(
                         color: scheme.surfaceContainerLow,
                         elevation: kElevation2,
@@ -483,11 +496,10 @@ class _GraphViewState extends State<GraphView>
                                   widget.onAcceptSuggestion != null)
                                 Tooltip(
                                   message: 'Accept suggested link',
-                                  child: TextButton.icon(
+                                  child: TextButton(
                                     onPressed: () =>
                                         widget.onAcceptSuggestion!(from, to),
-                                    icon: const Icon(Icons.check),
-                                    label: const Text('Accept'),
+                                    child: const Text('Accept'),
                                   ),
                                 ),
                               if (proposed &&
@@ -495,14 +507,14 @@ class _GraphViewState extends State<GraphView>
                                   widget.onRejectSuggestion != null)
                                 Tooltip(
                                   message: 'Reject suggested link',
-                                  child: TextButton.icon(
+                                  child: TextButton(
                                     onPressed: () =>
                                         widget.onRejectSuggestion!(from, to),
-                                    icon: const Icon(AppIcons.close),
-                                    label: const Text('Reject'),
+                                    child: const Text('Reject'),
                                   ),
                                 ),
                               if (widget.onConnections != null &&
+                                  !asks &&
                                   selected.kind == GraphNodeKind.note &&
                                   selected.noteKind != 'proposed')
                                 IconButton(
@@ -512,19 +524,20 @@ class _GraphViewState extends State<GraphView>
                                   onPressed: () =>
                                       widget.onConnections!(selected.path),
                                 ),
-                              FilledButton.tonalIcon(
-                                key: const Key('graph-open'),
-                                onPressed: () {
-                                  if (selected.noteKind == 'proposed' &&
-                                      widget.onProposedTap != null) {
-                                    widget.onProposedTap!(selected.path);
-                                  } else {
-                                    widget.onOpenPath(selected.path);
-                                  }
-                                },
-                                icon: const Icon(Icons.open_in_new),
-                                label: const Text('Open'),
-                              ),
+                              if (asks)
+                                IconButton(
+                                  key: const Key('graph-open'),
+                                  tooltip: 'Open',
+                                  onPressed: open,
+                                  icon: const Icon(Icons.open_in_new),
+                                )
+                              else
+                                FilledButton.tonalIcon(
+                                  key: const Key('graph-open'),
+                                  onPressed: open,
+                                  icon: const Icon(Icons.open_in_new),
+                                  label: const Text('Open'),
+                                ),
                             ],
                           ),
                         ),

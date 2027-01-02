@@ -6,9 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/connections_box.dart';
+import '../support/material_fonts.dart';
 
 void main() {
   final index = connectionsBox();
+  setUpAll(loadMaterialFonts);
 
   Future<List<String?>> open(WidgetTester tester, String id) async {
     final answers = <String?>[];
@@ -93,7 +95,7 @@ void main() {
   testWidgets('a page alone says so', (tester) async {
     await open(tester, 'recipe');
     expect(
-      find.text('No other page shares a link or a tag with this one.'),
+      find.text('No unlinked page shares a link or a tag with this one.'),
       findsOne,
     );
   });
@@ -125,5 +127,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('graph-open')), findsOne);
     expect(find.byKey(const Key('graph-connections')), findsNothing);
+  });
+
+  testWidgets('a suggested link leaves its answers whole on a phone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: GraphView(
+            graph: const NoteGraph(
+              nodes: [
+                GraphNode(path: 'a', title: 'Trip plan'),
+                GraphNode(path: 'b', title: 'Harbour'),
+              ],
+              edges: [
+                GraphEdge(from: 'a', to: 'b', status: KnowledgeStatus.proposed),
+              ],
+            ),
+            currentPath: 'a',
+            initialSelectedPath: 'b',
+            onOpenPath: (_) {},
+            onAcceptSuggestion: (_, _) async {},
+            onRejectSuggestion: (_, _) async {},
+            onConnections: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('graph-connections')), findsNothing);
+    expect(
+      tester.getRect(find.byKey(const Key('graph-open'))).right,
+      lessThanOrEqualTo(360),
+    );
+    expect(tester.getSize(find.text('Harbour')).width, greaterThan(0));
   });
 }
