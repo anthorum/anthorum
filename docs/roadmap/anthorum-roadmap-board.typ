@@ -852,14 +852,6 @@ This is the one list of planned work. Every planned task is on it, under its goa
 )
 
 #tylog.task(
-  id: "ID.116",
-  text: "Graph: show how two chosen pages are connected, the shortest path between them, as mThreads does",
-  status: "todo",
-  tags: ("idea",),
-  properties: (column: "later"),
-)
-
-#tylog.task(
   id: "ID.117",
   text: "the Network map threw on a tag whose topic group won no page (separateZones); an online rewrite could put...",
   status: "done",
