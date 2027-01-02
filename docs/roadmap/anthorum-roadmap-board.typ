@@ -3110,7 +3110,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Who really has a box: every person and device of a box says one of \"has a copy, confirmed <when>\",...",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "next"),
+  properties: (column: "now"),
 )
 
 #tylog.task(
@@ -3175,6 +3175,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   status: "todo",
   tags: ("g5",),
   properties: (column: "next"),
+)
+
+#tylog.task(
+  id: "BD.6",
+  text: "Short cards on Boxes and devices (owner, 2027-01-02: the screen is a messy list on a phone): a device card...",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "now"),
 )
 
 == G6 Paper archive results
