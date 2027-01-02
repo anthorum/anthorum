@@ -859,6 +859,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "ID.118",
+  text: "A code block typed with three backticks in the editor becomes plain text: Habits and diagrams can only be...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
 == Goals
 
 #tylog.task(

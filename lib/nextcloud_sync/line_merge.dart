@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:anthorum_core/anthorum_core.dart'
+    show groupAppliedPath, groupConflictsPath, groupSeenPath, groupStatePath;
 import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/scanner.dart' show renameHelperCalls;
 import 'package:crypto/crypto.dart';
@@ -433,6 +435,9 @@ Uint8List? mergeSettingsJson({
         // Two devices named the vault at once: both keep the same one.
         : path == vaultIdPath && a is String && b is String
         ? (a.compareTo(b) < 0 ? a : b)
+        // When a member's last file was made: the later one.
+        : path == groupSeenPath && a is String && b is String
+        ? (a.compareTo(b) < 0 ? b : a)
         : a,
   );
   return Uint8List.fromList(
@@ -457,6 +462,12 @@ const _mergeableJsonFolders = [
   '_system/news-desk.json',
   '_system/saved-searches.json',
   '_system/tag-synonyms.json',
+  // What one person's devices know of a shared box: each opens other files of
+  // changes, and a kept copy missing in the list would go to everyone.
+  groupStatePath,
+  groupAppliedPath,
+  groupConflictsPath,
+  groupSeenPath,
 ];
 
 /// Folders where each file is one device's or worker's latest report, so the

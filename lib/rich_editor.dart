@@ -19,7 +19,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         VaultStorage,
         boardLinkLine,
         Habit,
-        habitOf,
+        habitsIn,
         habitsFence,
         toggleHabitDay,
         isMermaidChart,

@@ -100,10 +100,12 @@ class _Shelf {
     required bool articles,
     required bool audio,
     required bool chapters,
+    required Set<String> favorites,
   }) : things = Things(source),
        all = [
          for (final note in source)
-           if (note.kind != 'daily') note,
+           // The Journal has the days; a day with a star is looked for here.
+           if (note.kind != 'daily' || favorites.contains(note.id)) note,
        ],
        byId = {for (final note in source) note.id: note} {
     // Things that hold pages on top, then the pages; a book keeps its
@@ -186,11 +188,17 @@ class _NoteListState extends State<NoteList> {
       articles: widget.listArticles,
       audio: widget.listAudio,
       chapters: widget.searchOpen,
+      favorites: widget.favoriteIds.toSet(),
     );
     return widget.index?.view(
           'pages shelf',
           make,
-          on: (widget.listArticles, widget.listAudio, widget.searchOpen),
+          on: (
+            widget.listArticles,
+            widget.listAudio,
+            widget.searchOpen,
+            widget.favoriteIds.join('\n'),
+          ),
         ) ??
         make();
   }

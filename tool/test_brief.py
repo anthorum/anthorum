@@ -8,6 +8,7 @@ spec = importlib.util.spec_from_file_location("brief", Path(__file__).with_name(
 brief = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(brief)
 
+HELD = brief.held
 FOUND = [("- Board cards keep one colour for each status. (cited file changed since)", "Colours must mean one thing."),
          ("- A board opens in a second.", "")]
 
@@ -22,6 +23,7 @@ def desk(tmp_path, monkeypatch):
     (root / "lib/a.dart").write_text("void a() {}\n")
     monkeypatch.setenv("ANTHORUM_MEMORY", str(memory))
     monkeypatch.delenv("CI", raising=False)
+    monkeypatch.setattr(brief, "held", lambda folder: set())
 
     def add(name, decision="accepted", cite="lib/a.dart", repo=brief.REPO, **more):
         fact = {"statement": f"Decision {name}.", "reason": "Ça va", "cites": [f"{repo}@0a1b2c3:{cite}"],
@@ -64,6 +66,21 @@ def test_a_changed_or_missing_source_is_named(desk):
     (root / "lib/a.dart").write_text("void b() {}\n")
     assert [said for said, _ in brief.decisions(root)] == [
         "- Decision f2. (its source is gone, check it)", "- Decision f1. (cited file changed since)"]
+
+
+def test_a_decision_whose_passage_changed_is_left_out(desk, monkeypatch):
+    memory, root, add = desk
+    add("f1")
+    add("f2", cites=["note:n1"], cite_shas=["0" * 16])
+    monkeypatch.setattr(brief, "held", HELD)
+    monkeypatch.setattr(brief.shutil, "which", lambda name: "anthorum")
+    answer = brief.subprocess.CompletedProcess([], 0, "f2 [accepted] Decision f2.\n  held back: note:n1 is gone\n", "")
+    monkeypatch.setattr(brief.subprocess, "run", lambda *args, **more: answer)
+    assert [said for said, _ in brief.decisions(root)] == ["- Decision f1."]
+    answer.returncode = 1
+    assert "could not check its note" in brief.decisions(root)[0][0]
+    (memory / "_system/decisions/facts-copied.txt").write_text("2026-12-30")
+    assert brief.decisions(root)[0][0] == "- Decision f2."
 
 
 def test_the_hash_is_the_one_the_app_writes():

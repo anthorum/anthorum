@@ -6,6 +6,25 @@ import 'package:anthorum/controlled_editor.dart';
 import 'package:anthorum/rich_editor.dart';
 
 void main() {
+  test('ticking a task that is an item of a list keeps the item', () async {
+    final saved = <String>[];
+    final controller = AnthorumEditingController(
+      source: '- One\n  - #anthorum.task(id: "r", text: "R")\n',
+      onSourceChanged: saved.add,
+      onError: (error) => fail('$error'),
+      onProtectedTap: (_) {},
+    );
+    addTearDown(controller.dispose);
+    await controller.setTaskStatus(
+      controller.document.blocks
+          .firstWhere((b) => b.style == AnthorumBlockStyle.taskLine)
+          .id,
+      'done',
+    );
+    expect(saved.last, startsWith('- One\n  - #anthorum.task(id: "r"'));
+    expect(saved.last, contains('status: "done"'));
+  });
+
   const fullFatTaskAndNote =
       '#tylog.task(\n'
       '  id: "t1",\n'

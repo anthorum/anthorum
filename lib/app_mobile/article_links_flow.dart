@@ -86,8 +86,7 @@ class ArticleLinksFlow extends HomeFlow<ArticleLinksHost> {
     for (final url in urls) {
       if (_notArticles.hasMatch(url)) continue;
       final job = SharedArticle(url, origin: path);
-      if (await v.storage.exists(job.path)) continue;
-      await job.enqueue(v.storage, device: home.webSaver);
+      if (await job.enqueue(v.storage, device: home.webSaver) != null) continue;
       v.restoreWriteMarkers(job.path, stale: false, pendingSync: true);
       queued++;
     }
@@ -110,7 +109,8 @@ class ArticleLinksFlow extends HomeFlow<ArticleLinksHost> {
 
   /// Replaces the bare link of every finished article job in the note it came
   /// from. On its own (desktop) only past days: today may be open on another
-  /// device. [only] is a user action on that note, today included.
+  /// device. [only] is a user action on that note, today included; there a link
+  /// whose article was asked for from another note counts too.
   // ponytail: reads every job file; index jobs by origin if the folder grows
   // past a few thousand.
   Future<int> relinkArticles(Vault v, {String? only}) async {
@@ -122,12 +122,17 @@ class ArticleLinksFlow extends HomeFlow<ArticleLinksHost> {
     for (final entry in await v.storage.list(path: directory)) {
       if (entry.isDirectory || !entry.path.endsWith('.json')) continue;
       try {
-        if (jsonDecode(await v.storage.readText(entry.path)) case {
-          'status': 'done',
-          'url': final String url,
-          'origin': final String origin,
-          'note_path': final String notePath,
-        } when only == null ? origin != today : origin == only) {
+        if (jsonDecode(await v.storage.readText(entry.path))
+            case final Map<String, dynamic> job &&
+                {
+                  'status': 'done',
+                  'url': final String url,
+                  'note_path': final String notePath,
+                }) {
+          final origin = only ?? job['origin'];
+          // An article's own page keeps the address it came from.
+          if (origin is! String || origin == notePath) continue;
+          if (only == null && origin == today) continue;
           if (currentIndex.notesByPath[notePath] case final article?) {
             byOrigin.putIfAbsent(origin, () => []).add((url, article));
           }

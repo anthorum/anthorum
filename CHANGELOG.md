@@ -26,6 +26,16 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Two devices that each saved a search under one name keep both: the second shows as "name (2)", and deleting one no longer deletes the other.
+- Settings > Calendars: a change no longer undoes what another device changed while the page was open, and that change shows on the page.
+- Ticking a task that is an item of a list keeps the bullet and the indent.
+- A star set on another device shows at once after a sync, and a tap on a star that was not shown yet no longer removes it. Journal days with a star are under Library > Pages > Favorites.
+- A theme, a Typst package or a list of sources that arrives by sync is used at once, not only when the box is opened again.
+- A shared box synced over Nextcloud between your own devices no longer asks which copy of its internal lists to keep, and a kept copy is no longer sent to the whole group because of that choice.
+- Habits shows repeating tasks written in a list item, as Preview does.
+- A link saved before says so when you share or save it again; one that failed is tried again. **Save links as articles** also links pages that another note asked for.
+- A translation that you removed from a screenshot's page can be asked for again.
+- Help says how to write Habits and a Diagram; it pointed to the plus, which has neither. They are written in Read or edit > Source.
 - Graph: the Network map no longer fails to draw when every page with one tag also has a bigger tag of another topic.
 - Online door: a chat can no longer suggest text with `[closed]` in it, which would have replaced the name of a closed note in your page once you accepted.
 - Decisions made before the repository moved to anthorum/anthorum count for it under both names: `recall` and `facts export` found only 12 of 32 with the new name.

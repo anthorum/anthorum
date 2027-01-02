@@ -91,6 +91,7 @@ import 'github/github_outbox.dart';
 import 'github/module_updates.dart';
 import 'package:anthorum_ui/extension.dart';
 import 'extensions.dart';
+import 'favorites.dart' show FavoritesStore;
 import 'play_build.dart';
 import 'retrieval/hybrid_search.dart' show withRecentResults;
 import 'retrieval/recent_writes.dart';
@@ -705,6 +706,9 @@ class WorkspaceController extends ChangeNotifier {
   DateTime? lastEditAt;
   String helperSource = '';
   Map<String, Uint8List> typstPackageFiles = const {};
+
+  /// Counts the syncs that changed the favorites.
+  int favoritesRevision = 0;
   bool typstPackagesReady = true;
   String bibliographySource = '';
   String zoteroBibSource = '';
@@ -1379,6 +1383,8 @@ class WorkspaceController extends ChangeNotifier {
   /// Saves the list of calendars at once, one save after the other, so the
   /// last change is the one that stays. Then fetches them: a server that does
   /// not answer holds up neither this save nor the next.
+  ///
+  /// `before` is the list the person changed: what a sync brought since stays.
   Future<void> configureCalendars(Map<String, dynamic> config) {
     final opened = vault;
     if (opened == null) return Future.value();
@@ -1389,13 +1395,15 @@ class WorkspaceController extends ChangeNotifier {
       );
     }
     final feeds = config['feeds'] as List? ?? const [];
+    final before = config['before'] as List?;
     _changedCalendars = feeds;
     final save = _calendarSaves.then((_) async {
       if (!_owns(opened, generation)) return;
       // The list syncs with the vault; downloaded bodies stay on this device.
+      var saved = feeds;
       await _writeSettings(opened, (settings) async {
         final previous = settings['calendars'] as Map?;
-        await _writeSharedCalendars(opened, feeds);
+        saved = await _writeSharedCalendars(opened, feeds, before);
         settings['calendars'] = {
           if (previous?['cache'] != null) 'cache': previous!['cache'],
         };
@@ -1405,9 +1413,11 @@ class WorkspaceController extends ChangeNotifier {
       // Known without the refresh below, which may fail.
       _calendars = {
         ..._calendars,
-        'feeds': _calendarFeeds({'feeds': feeds}),
+        'feeds': _calendarFeeds({'feeds': saved}),
       };
       _calendarsUnread = false;
+      if (identical(_changedCalendars, feeds)) _changedCalendars = null;
+      notifyListeners();
     });
     _calendarSaves = save.then((_) {}, onError: (_, _) {});
     return save

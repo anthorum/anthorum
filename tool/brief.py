@@ -18,6 +18,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import textwrap
@@ -90,6 +91,21 @@ def state(fact, root=ROOT):
     return said
 
 
+def held(folder):
+    """The decisions whose passage in a note the owner changed or removed since, as the app holds them back.
+
+    The exported copy has none of them: the export leaves them out."""
+    if (folder / "_system/decisions/facts-copied.txt").exists():
+        return set()
+    program = shutil.which("anthorum") or str(Path.home() / ".local/bin/anthorum")
+    try:
+        out = subprocess.run([program, "facts", str(folder), "--status", "held"],
+                             capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return set(re.findall(r"^(\S+) \[", out.stdout, re.M)) if out.returncode == 0 else None
+
+
 def decisions(root=ROOT):
     """The accepted decisions that hold today for this repository, newest first: (statement and state, reason).
 
@@ -107,8 +123,16 @@ def decisions(root=ROOT):
         repos = {c.split(":")[0].split("@")[0].lower() for c in listed(fact.get("cites")) if not c.startswith("note:")}
         if content_hash(fact) == decided and (not repos or REPO.lower() in repos) \
                 and (fact.get("valid_from") or today) <= today < (fact.get("valid_until") or "9999"):
-            found.append((fact.get("recorded_at", ""), f"- {fact['statement']}{state(fact, root)}", fact.get("reason", "")))
-    return [(said, why) for _, said, why in sorted(found, reverse=True)]
+            found.append((fact.get("recorded_at", ""), name, fact))
+    on_notes = {name for _, name, fact in found if any(c.startswith("note:") for c in listed(fact.get("cites")))}
+    back = held(folder) if on_notes else set()
+    lines = []
+    for at, name, fact in found:
+        if name in (back or ()):
+            continue
+        unsure = " (could not check its note)" if back is None and name in on_notes else ""
+        lines.append((at, f"- {fact['statement']}{state(fact, root)}{unsure}", fact.get("reason", "")))
+    return [(said, why) for _, said, why in sorted(lines, reverse=True)]
 
 
 def behind(folder, today=None):

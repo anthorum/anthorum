@@ -191,6 +191,7 @@ import 'entry_visibility.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'widgets/reading_mode.dart';
 import 'widgets/screenshot_view.dart';
+import 'audio/audio_note_doc.dart' show translationLangs;
 import 'audio/transcript_jobs.dart';
 import 'module_pack_io.dart';
 
@@ -878,6 +879,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   set index(VaultIndex? value) => workspace.index = value;
 
   Vault? _favoritesVault;
+  int _favoritesRead = 0;
   String? get note => workspace.note;
   set note(String? value) => workspace.note = value;
   String get status => workspace.status;
@@ -1135,9 +1137,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         // Who may write can have changed while the question stood there.
         if (choice != null && _keptForOwn(data)) continue;
         if (choice == ShareIntake.article && article != null) {
-          await article.enqueue(targetVault.storage, device: _webSave.webSaver);
-          _processingJobWritten(targetVault, article.path);
-          if (mounted) _webSave.showPageQueued();
+          final before = await article.enqueue(
+            targetVault.storage,
+            device: _webSave.webSaver,
+          );
+          if (before == null) {
+            _processingJobWritten(targetVault, article.path);
+            if (mounted) _webSave.showPageQueued();
+          } else if (mounted) {
+            showSnack(context, SharedArticle.askedBefore(before));
+          }
         } else if (choice == ShareIntake.audio && path != null) {
           await _audio.saveSharedAudio(
             File(path),
@@ -1691,12 +1700,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (mounted) setState(() {});
   }
 
-  /// Reads the favorites once another vault is open.
+  /// Reads the favorites once another vault is open or a sync changed them.
   void _loadFavorites() {
     final opened = vault;
-    if (identical(opened, _favoritesVault)) return;
+    final revision = workspace.favoritesRevision;
+    final same = identical(opened, _favoritesVault);
+    if (same && revision == _favoritesRead) return;
     _favoritesVault = opened;
-    _favoriteIds = const [];
+    _favoritesRead = revision;
+    if (!same) _favoriteIds = const [];
     if (opened != null) {
       final initialIds = _favoriteIds;
       unawaited(
@@ -3082,9 +3094,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         if (v == null || favoriteNote == null || _favoriteSaving) return;
         _favoriteSaving = true;
         try {
-          final ids = await toggleStoredFavorite(
+          final ids = await setStoredFavorite(
             FavoritesStore(v.storage),
             favoriteNote.id,
+            !_isFavorite(favoriteNote),
           );
           if (!mounted) return;
           setState(() => _favoriteIds = ids);
@@ -3137,6 +3150,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           notePath: screenshot.path,
           target: target,
           sourceLang: language,
+          retryDone: !translationLangs(
+            await currentVault.storage.readText(screenshot.path),
+          ).contains(target),
         );
         _processingJobWritten(
           currentVault,
