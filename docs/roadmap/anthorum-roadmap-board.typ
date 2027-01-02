@@ -899,6 +899,22 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "ID.122",
+  text: "Share my AI with a person in a box: one action on the person sends the AI setup (no keys), and a tap on...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.123",
+  text: "Frames taken from one video and the parts of one long capture show as one card in Incoming, not one card...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
 == Goals
 
 #tylog.task(
@@ -3045,6 +3061,110 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "BD.5",
   text: "A third right, can comment: the person reads every page and writes comments that everyone in the box sees,...",
   status: "done",
+  tags: ("g5",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "TP.1",
+  text: "A sheet with a text field rises above the keyboard: the sheet frame itself leaves room for the keyboard,...",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "next"),
+)
+
+#tylog.task(
+  id: "TP.2",
+  text: "After Keep both every device says \"Both versions kept\": today the second device closes its own question...",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "next"),
+)
+
+#tylog.task(
+  id: "TP.3",
+  text: "A page edited on two devices at once keeps each empty line once: after the merge two empty lines stood a...",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "next"),
+)
+
+#tylog.task(
+  id: "TP.4",
+  text: "The list of boxes has one \"New box\" (sharing is a step on the box, not a second kind), a row \"Scan a code\"...",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "next"),
+)
+
+#tylog.task(
+  id: "TP.5",
+  text: "The Journal says which box it writes in: the name of the box stands in the header, with who sees it when...",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "next"),
+)
+
+#tylog.task(
+  id: "TP.6",
+  text: "Who really has a box: every person and device of a box says one of \"has a copy, confirmed <when>\",...",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "next"),
+)
+
+#tylog.task(
+  id: "TP.7",
+  text: "One person, one entry: joining again with another name on a device that was in the box before asks \"Is...",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "TP.8",
+  text: "Captures go to my own box: a screenshot or a quick recording lands in the box marked as mine whatever box...",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "next"),
+)
+
+#tylog.task(
+  id: "TP.9",
+  text: "Copy to another box: a page goes with its picture, the text already read from it and its notes into a...",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "TP.10",
+  text: ":: always offers something: a bare :: lists the names of details, a tap goes on to the values",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "TP.11",
+  text: "What Anthorum learned reads in plain words: \"When you write X, it links to page Y\"; when two pages share a...",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "TP.12",
+  text: "\"Who is this?\" on a proposed page in Incoming: all places where the name stands, as short lines with their...",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "TP.13",
+  text: "A test run never blocks the reading of screenshots: the nightly role test holds a lock of its own and ends...",
+  status: "todo",
   tags: ("g5",),
   properties: (column: "later"),
 )
