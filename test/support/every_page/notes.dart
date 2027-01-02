@@ -12,6 +12,7 @@ import 'package:anthorum/widgets/ai_setup_share_sheet.dart';
 import 'package:anthorum/widgets/document_sheet.dart';
 import 'package:anthorum/widgets/enrich_review.dart';
 import 'package:anthorum_flashcards/src/flashcards_screen.dart';
+import 'package:anthorum/widgets/graph_connections_sheet.dart';
 import 'package:anthorum/widgets/link_part_sheet.dart';
 import 'package:anthorum/widgets/pick_link_target_sheet.dart';
 import 'package:anthorum_ui/widgets/proposed_entities.dart';
@@ -22,6 +23,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/table.dart' show ColumnType, TableColumn;
 import 'package:material_ui/material_ui.dart';
 
+import '../connections_box.dart';
 import '../flashcards.dart';
 import '../page_versions.dart';
 import 'every_page.dart';
@@ -103,6 +105,14 @@ final Map<String, OpenPage> notePages = {
         PagePart.heading('Compost', 2),
         PagePart.passage(Passage(id: 'b-p4-a3f', page: 4, quote: 'dark soil')),
       ],
+    ),
+  ),
+  'GraphConnectionsSheet': (context) => openSheet(
+    context,
+    GraphConnectionsSheet(
+      index: connectionsBox(),
+      page: connectionsBox().notesByPath['notes/plan.typ']!,
+      now: DateTime(2026, 12, 24),
     ),
   ),
   'PickLinkTargetSheet': (context) => openSheet(

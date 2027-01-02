@@ -7,6 +7,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- Graph: tap a page, then **How it connects**. It lists the pages that are close to it but not linked yet, each with its open tasks and last change, and shows the way to any page you choose, step by step.
+- `anthorum explore <box> <page> --to <other>` and `--near` answer the same in the command line, over pages, tags and mapped code; agents have `to` and `near` in `explore`.
 - `anthorum mcp <box> --http` lets a chat on the web (Claude, ChatGPT) read your box and suggest changes, through a tunnel of your own. It asks for a key, never writes to a note by itself, and does not show notes with the tag `private` or in the folders you close. How to: docs/mcp.md, Online door.
 
 ### Changed

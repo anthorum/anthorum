@@ -65,6 +65,7 @@ class GraphView extends StatefulWidget {
     this.initialSelectedPath,
     this.onSelectionChanged,
     this.onProposedTap,
+    this.onConnections,
     this.nodeColors = const {},
   });
 
@@ -93,6 +94,9 @@ class GraphView extends StatefulWidget {
   final String? initialSelectedPath;
   final ValueChanged<String?>? onSelectionChanged;
   final ValueChanged<String>? onProposedTap;
+
+  /// Shows how the chosen page connects to others; null hides the button.
+  final ValueChanged<String>? onConnections;
 
   /// Community assignment (from [computeCommunities]): node colours under the
   /// Topic lens on every map; on Network also clustered layout and zones.
@@ -497,6 +501,16 @@ class _GraphViewState extends State<GraphView>
                                     icon: const Icon(AppIcons.close),
                                     label: const Text('Reject'),
                                   ),
+                                ),
+                              if (widget.onConnections != null &&
+                                  selected.kind == GraphNodeKind.note &&
+                                  selected.noteKind != 'proposed')
+                                IconButton(
+                                  key: const Key('graph-connections'),
+                                  tooltip: 'How it connects',
+                                  icon: const Icon(Icons.route_outlined),
+                                  onPressed: () =>
+                                      widget.onConnections!(selected.path),
                                 ),
                               FilledButton.tonalIcon(
                                 key: const Key('graph-open'),

@@ -1,0 +1,72 @@
+{
+  "name": "Graph connections sheet · Dark",
+  "page": "Sheets & Dialogs",
+  "mode": "dark",
+  "source": "lib/widgets/graph_connections_sheet.dart",
+  "slot": 996,
+  "top": [],
+  "body": [],
+  "overlay": [
+    {
+      "x": 0,
+      "y": 0,
+      "node": {
+        "t": "box",
+        "bg": "scrim",
+        "w": 360,
+        "h": 800,
+        "opacity": 0.32,
+        "name": "Scrim"
+      }
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "node": {
+        "t": "col",
+        "name": "Modal layer",
+        "w": 360,
+        "h": 800,
+        "bg": "none",
+        "main": "max",
+        "pad": 0,
+        "c": [
+          {
+            "t": "sheet",
+            "title": "How it connects",
+            "sub": "Trip plan",
+            "gap": 0,
+            "c": [
+              {
+                "t": "tile",
+                "name": "Connect",
+                "lead": "route_outlined",
+                "title": "Connect to another page",
+                "sub": "See the way between the two"
+              },
+              {
+                "t": "section",
+                "v": "Close, but not linked yet",
+                "divider": false
+              },
+              {
+                "t": "tile",
+                "name": "Close page",
+                "lead": "description_outlined",
+                "title": "Harbour",
+                "sub": "In common: Boat · 2 open tasks · changed 12 Dec"
+              },
+              {
+                "t": "tile",
+                "name": "Close page",
+                "lead": "description_outlined",
+                "title": "Packing list",
+                "sub": "In common: #trip · 1 open task · changed 3 Dec"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
