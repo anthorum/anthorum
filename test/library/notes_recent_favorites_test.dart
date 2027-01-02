@@ -95,6 +95,13 @@ void main() {
     expect(visibleTitles(tester), ['2']);
   });
 
+  testWidgets('an article with a star is under Favorites', (tester) async {
+    await tester.pumpWidget(surface(favoriteIds: const ['c-id', 'a-id']));
+    await tester.pumpAndSettle();
+    await toggleTick(tester, 'shelf', 'Favorites');
+    expect(visibleTitles(tester), ['A', 'C']);
+  });
+
   testWidgets('empty and missing favorite or recent entries are skipped', (
     tester,
   ) async {

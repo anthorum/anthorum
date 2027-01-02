@@ -541,14 +541,9 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     final opened = vault;
     Map<String, List<String>>? snapshot;
     try {
-      if (opened != null &&
-          await opened.storage.exists('_system/clusters/snapshot.json')) {
+      if (opened != null && await opened.storage.exists(clusterSnapshotPath)) {
         final json =
-            jsonDecode(
-                  await opened.storage.readText(
-                    '_system/clusters/snapshot.json',
-                  ),
-                )
+            jsonDecode(await opened.storage.readText(clusterSnapshotPath))
                 as Map;
         final raw = json['clusters'];
         if (json['schema'] == 1 &&
@@ -575,6 +570,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     if (identical(vault, opened)) {
       _clusterSnapshot = snapshot;
       _clusterNames = names;
+      _derivedRevision = -1;
     }
   }
 
@@ -585,7 +581,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     try {
       final json = await readSettingsMap(
         opened.storage,
-        '_system/clusters/names.json',
+        clusterNamesPath,
         schema: 1,
       );
       final raw = json?['names'];
@@ -617,14 +613,10 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     if (opened == null) return;
     try {
       var stale = true;
-      if (await opened.storage.exists('_system/clusters/snapshot.json')) {
+      if (await opened.storage.exists(clusterSnapshotPath)) {
         try {
           final snapshot = ClusterSnapshot.fromJson(
-            jsonDecode(
-                  await opened.storage.readText(
-                    '_system/clusters/snapshot.json',
-                  ),
-                )
+            jsonDecode(await opened.storage.readText(clusterSnapshotPath))
                 as Map,
           );
           stale =

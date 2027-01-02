@@ -6,6 +6,9 @@ import 'package:anthorum_core/values.dart';
 
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 
+import 'index_views.dart';
+import 'vault.dart' show pageStem;
+
 enum ReviewQueueType {
   mentions('Enrich mentions'),
   audio('Tasks and dates'),
@@ -94,6 +97,30 @@ class AudioProposal {
 
   /// Event title without the time/place suffix in [text].
   final String title;
+
+  AudioProposal at(String note) => note == this.note
+      ? this
+      : AudioProposal(
+          id,
+          note,
+          text,
+          kind,
+          date,
+          source: source,
+          time: time,
+          place: place,
+          title: title,
+        );
+}
+
+/// Where the page is now that a worker knew as [path]: a rename leaves the
+/// worker's file as it is, and the ledger knows which page had the old name.
+String _pageNow(String path, VaultIndex? index, Map<String, String> redirects) {
+  if (index == null || index.notesByPath.containsKey(path)) return path;
+  final id = redirects[pageStem(path)] ?? '';
+  if (id.isEmpty) return path;
+  return index.notesView.where((note) => note.id == id).firstOrNull?.path ??
+      path;
 }
 
 /// Caches parsed actionable sidecars by provider identity and file metadata.
@@ -106,14 +133,18 @@ class ActionableSidecarSummary {
   Future<List<AudioProposal>> audio(
     VaultStorage storage,
     Iterable<Decision> decisions, {
+    VaultIndex? index,
     int offset = 0,
     int limit = 20,
-  }) async => _page(await undecided(storage, decisions), offset, limit);
+  }) async =>
+      _page(await undecided(storage, decisions, index: index), offset, limit);
 
-  /// Every action item nobody has decided on, or only those of [only].
+  /// Every action item nobody has decided on, or only those of [only]. With
+  /// [index] each names its page as it is called now.
   Future<List<AudioProposal>> undecided(
     VaultStorage storage,
     Iterable<Decision> decisions, {
+    VaultIndex? index,
     String? only,
   }) async {
     final rows = <AudioProposal>[];
@@ -143,9 +174,12 @@ class ActionableSidecarSummary {
       for (final (_, source, _) in _actionSources)
         ..._decided(decisions, source).map((id) => (source, id)),
     };
-    return rows
-        .where((row) => !decided.contains((row.source, row.id)))
-        .toList();
+    final redirects = redirectMap([...decisions]);
+    return [
+      for (final row in rows)
+        if (!decided.contains((row.source, row.id)))
+          row.at(_pageNow(row.note, index, redirects)),
+    ];
   }
 
   Future<List<OcrReviewRow>> ocr(
@@ -375,6 +409,7 @@ List<OcrReviewRow> _parseOcr(
 Future<List<AudioProposal>> loadAudioProposals(
   VaultStorage storage,
   Iterable<Decision> decisions, {
+  VaultIndex? index,
   int offset = 0,
   int limit = 20,
   ActionableSidecarSummary? summary,
@@ -382,6 +417,7 @@ Future<List<AudioProposal>> loadAudioProposals(
   return (summary ?? ActionableSidecarSummary()).audio(
     storage,
     decisions,
+    index: index,
     offset: offset,
     limit: limit,
   );
@@ -461,8 +497,10 @@ class FillDraft {
 Future<List<FillDraft>> loadFillDrafts(
   VaultStorage storage,
   Iterable<Decision> decisions, {
+  VaultIndex? index,
   void Function()? onUnreadable,
 }) async {
+  final redirects = redirectMap([...decisions]);
   final decided = decisions
       .where((d) => d.source == 'fill')
       .map((d) => d.item)
@@ -473,7 +511,9 @@ Future<List<FillDraft>> loadFillDrafts(
       if (file.isDirectory || !file.path.endsWith('.json')) continue;
       try {
         final data = jsonDecode(await storage.readText(file.path)) as Map;
-        // `not_found` or `mismatch`: there is nothing to add.
+        // `not_found`, `mismatch` or `skipped_private`: there is nothing to
+        // add, and a card that asks nothing is not shown, on purpose. The
+        // message after Fill info says that it may find nothing.
         if (data['status'] is String) continue;
         final note = data['note'];
         if (note is! String || !note.endsWith('.typ')) continue;
@@ -490,7 +530,7 @@ Future<List<FillDraft>> loadFillDrafts(
         drafts.add(
           FillDraft(
             item: item,
-            note: note,
+            note: _pageNow(note, index, redirects),
             title: data['title'] is String ? data['title'] as String : stem,
             properties: strings(data['properties']),
             sections: strings(data['sections']),

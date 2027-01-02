@@ -103,14 +103,13 @@ class IncomingFlow extends HomeFlow<IncomingHost> {
     final v = vault;
     final device = vaultRegistry?.deviceId;
     final sourceNote = index?.notesByPath[proposal.note];
-    if (v == null ||
-        device == null ||
-        sourceNote == null ||
-        sourceNote.kind !=
-            (proposal.source == 'screenshot' ? 'screenshot' : 'audio')) {
-      return false;
-    }
-    if (accept && !await writeAudioProposal(workspace, proposal, sourceNote)) {
+    if (v == null || device == null) return false;
+    // Rejecting needs no page: it can be deleted by now.
+    if (accept &&
+        (sourceNote == null ||
+            sourceNote.kind !=
+                (proposal.source == 'screenshot' ? 'screenshot' : 'audio') ||
+            !await writeAudioProposal(workspace, proposal, sourceNote))) {
       if (context.mounted) showSnack(context, 'Could not update that page.');
       return false;
     }

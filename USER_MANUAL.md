@@ -239,7 +239,7 @@ In a page, type `::` after a word at the start of a line to pick a detail name y
 Star a page: tap the star at the top of the page (or ⋮ > Add to favorites on a narrow phone). Tap again to remove it.
 Item actions: tap a row or card to open it; ⋮ holds the rest, and long-press opens the same menu (nothing is deleted by a long-press). Entity headers keep Details and Timeline visible; Add parent, Board, Fill info, Loans, Family tree, Add picture, Edit details and Add to Google Calendar are in their menu. On a wide window, Add parent is also beside Part of. Cards in Incoming show one main button with Skip line and Not a loan in ⋮.
 
-Library > Pages shows a Favorites chip (starred pages and journal days) and a Recent chip (pages you opened lately).
+Library > Pages shows a Favorites chip (everything you starred: pages, journal days, articles, recordings and chapters of a book) and a Recent chip (pages you opened lately).
 Favorites sync with the box in `_system/favorites.json`.
 
 ## Folding
@@ -585,7 +585,7 @@ Pages written before version 0.49.1 say `tylog` where the lines below say `antho
 ```typst
 #import "/_system/anthorum.typ" as anthorum
 
-#show: anthorum.page.with(
+#show: anthorum.note.with(
   id: "page-id",
   title: "Example",
   kind: "page",
@@ -596,7 +596,7 @@ Pages written before version 0.49.1 say `tylog` where the lines below say `antho
   properties: (:),
 )
 
-#anthorum.ref-page("other-id")[Visible title]
+#anthorum.ref-note("other-id")[Visible title]
 #anthorum.tag("delivery")
 #anthorum.task(id: "task-id", text: "Write report", due: none, project: none)
 #anthorum.date-ref("2026-07-13")[13 July]

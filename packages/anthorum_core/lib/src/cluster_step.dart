@@ -5,7 +5,9 @@ import 'clusters.dart';
 import 'cluster_snapshot.dart';
 import 'graph.dart';
 import 'models.dart';
+import 'settings_file.dart';
 import 'storage.dart';
+import 'write_turns.dart';
 
 class ClusterStepResult {
   const ClusterStepResult({
@@ -30,9 +32,9 @@ Future<ClusterStepResult> runClusterStep(
   // Storages differ in how a missing file fails (FileSystemException, SAF
   // PlatformException, ...), so test for it instead of catching one type.
   try {
-    if (await storage.exists('_system/clusters/snapshot.json')) {
+    if (await storage.exists(clusterSnapshotPath)) {
       final snapshot = ClusterSnapshot.fromJson(
-        _object(await storage.readText('_system/clusters/snapshot.json')),
+        _object(await storage.readText(clusterSnapshotPath)),
       );
       // Made by another grouping rule: start over without cards.
       if (snapshot.grouping == kClusterGrouping) previous = snapshot.clusters;
@@ -47,21 +49,23 @@ Future<ClusterStepResult> runClusterStep(
   ];
   final decisions = await _clusterChangeDecisions(storage);
   final liveTags = {for (final s in next.values) ...s};
-  final clusters = <String, Set<String>>{};
-  for (final entry in next.entries) {
-    final label = match.stableLabel[entry.key] ?? entry.key;
-    clusters[(liveTags.contains(label) ? label : entry.key)] = entry.value;
-  }
+  // The groups of now that count, each with the label it would like, and those
+  // that stay as they were until the person decides.
+  final wanted = {
+    for (final label in next.keys)
+      label: switch (match.stableLabel[label]) {
+        final stable? when liveTags.contains(stable) => stable,
+        _ => label,
+      },
+  };
+  final asBefore = <String>{};
   for (final change in changes) {
     if (!const {'rename', 'merge', 'split'}.contains(change.kind)) continue;
     final id = _clusterChangeId(change);
     if (decisions.accepted.contains(id)) {
-      for (final label in change.from) {
-        clusters.remove(label);
-      }
+      asBefore.removeAll(change.from);
       for (final label in change.to) {
-        clusters.remove(match.stableLabel[label] ?? label);
-        if (next.containsKey(label)) clusters[label] = next[label]!;
+        if (next.containsKey(label)) wanted[label] = label;
       }
     } else {
       for (final label in change.to) {
@@ -70,20 +74,33 @@ Future<ClusterStepResult> runClusterStep(
         // dropped from clustering) must not resurrect, and its live cluster
         // must be kept rather than reverted away.
         if (!liveTags.contains(stable)) continue;
-        clusters.remove(stable);
-        clusters.remove(label);
+        wanted.remove(label);
       }
       for (final label in change.from) {
         if (previous.containsKey(label) && liveTags.contains(label)) {
-          clusters[label] = previous[label]!;
+          asBefore.add(label);
         }
       }
+    }
+  }
+  final clusters = {for (final label in asBefore) label: previous[label]!};
+  // Two groups can want one label: the larger part of a split keeps the old
+  // one, and the smaller part is led by that very tag. Neither is dropped.
+  for (final own in [true, false]) {
+    for (final MapEntry(key: label, value: want) in wanted.entries) {
+      if ((want == label) != own) continue;
+      final free = [want, label, ...next[label]!.toList()..sort()].firstWhere(
+        (name) => !clusters.containsKey(name),
+        orElse: () => '$label-2',
+      );
+      clusters[free] = next[label]!;
     }
   }
   final generatedAt = now.toUtc().toIso8601String();
   final snapshot =
       '${const JsonEncoder.withIndent('  ').convert(ClusterSnapshot(generatedAt: generatedAt, clusters: clusters, grouping: kClusterGrouping).toJson())}\n';
-  await storage.writeText('_system/clusters/snapshot.json', snapshot);
+  await storage.writeText(clusterSnapshotPath, snapshot);
+  await _moveNames(storage, previous, clusters);
   const history = '_system/clusters/history';
   await storage.writeText(
     '$history/${generatedAt.substring(0, 10)}.json',
@@ -125,6 +142,44 @@ Future<ClusterStepResult> runClusterStep(
     clusterCount: clusters.length,
     proposalCount: proposals.length,
   );
+}
+
+/// A name that a person gave to a group goes with the group when its label
+/// changes: to the group that has most of its tags now.
+Future<void> _moveNames(
+  VaultStorage storage,
+  Map<String, Set<String>> previous,
+  Map<String, Set<String>> clusters,
+) async {
+  if (!await storage.exists(clusterNamesPath)) return;
+  await inWriteTurn(storage, clusterNamesPath, () async {
+    final Map<String, Object?>? all;
+    try {
+      all = await readSettingsMap(storage, clusterNamesPath, schema: 1);
+    } on UnreadableSettings {
+      return; // Damaged: it stays as it is.
+    }
+    final names = all?['names'];
+    if (names is! Map) return;
+    final moved = {...names};
+    for (final label in names.keys.toList()) {
+      final before = previous[label];
+      if (before == null) continue;
+      double near(String other) => jaccard(before, clusters[other]!);
+      final now = clusters.keys.fold<String?>(
+        clusters.containsKey(label) ? label as String : null,
+        (best, other) =>
+            near(other) > (best == null ? 0 : near(best)) ? other : best,
+      );
+      if (now == null || now == label || moved.containsKey(now)) continue;
+      moved[now] = moved.remove(label);
+    }
+    if (moved.keys.toSet().containsAll(names.keys)) return;
+    await storage.writeText(
+      clusterNamesPath,
+      '${const JsonEncoder.withIndent('  ').convert({...?all, 'names': moved})}\n',
+    );
+  });
 }
 
 Map _object(String text) => switch (jsonDecode(text)) {

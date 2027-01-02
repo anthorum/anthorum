@@ -455,6 +455,7 @@ extension _WorkspaceSync on WorkspaceController {
     var mountsChanged = false;
     var groupChanged = false;
     var favoritesChanged = false;
+    var groupsOfTopicsChanged = false;
     final typstChanged = <String>{};
     // Inside the try from here on. `_startSyncForeground` swallows its own
     // throws, but a platform channel that never *completes* would strand
@@ -546,6 +547,9 @@ extension _WorkspaceSync on WorkspaceController {
           if (path == mountsSettingsPath) mountsChanged = true;
           if (path == groupSpacePath) groupChanged = true;
           if (path == FavoritesStore.path) favoritesChanged = true;
+          if (path == clusterSnapshotPath || path == clusterNamesPath) {
+            groupsOfTopicsChanged = true;
+          }
           if (typstPackageFiles.containsKey(path) ||
               path.startsWith('_system/packages/') ||
               path == Vault.bibliographyPath ||
@@ -575,6 +579,8 @@ extension _WorkspaceSync on WorkspaceController {
         onGroupChanged?.call();
       }
       if (favoritesChanged) favoritesRevision++;
+      // The screens that show them ask for [refreshDerived] when they draw.
+      if (groupsOfTopicsChanged) await reloadClusterSnapshot();
       if (typstChanged.isNotEmpty) {
         await _reloadTypstFiles(opened, generation, typstChanged);
       }

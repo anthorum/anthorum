@@ -264,14 +264,15 @@ class _SyncRun {
     if (sync.config.isPeer) {
       sync._groupSide = await groupSideOf(vault.storage, sync.config.peerId!);
       sync._commenters = await commentersOf(vault.storage, sync.config.peerId!);
-      // Versions up to 0.51.0 sent these too: no longer listed is not deleted.
-      final kept = {
-        for (final MapEntry(:key, :value) in cursors!.entries)
-          if (!isGroupMemberPath(key)) key: value,
-      };
-      if (kept.length != cursors!.length) cursorsDirty = true;
-      cursors = kept;
     }
+    // Older versions sent files that stay here now (up to 0.51.0 to a paired
+    // device, up to 0.55.1 to a server): no longer listed is not deleted.
+    final kept = {
+      for (final MapEntry(:key, :value) in cursors!.entries)
+        if (!sync._isSyncInternal(key)) key: value,
+    };
+    if (kept.length != cursors!.length) cursorsDirty = true;
+    cursors = kept;
     checkCancellation();
     stateRecovered = initialMode == null && loadedState.recovered;
     canSkipLocalScan =

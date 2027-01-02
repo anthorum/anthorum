@@ -104,7 +104,8 @@ class _Shelf {
   }) : things = Things(source),
        all = [
          for (final note in source)
-           // The Journal has the days; a day with a star is looked for here.
+           // The Journal has the days; a page with a star is looked for here,
+           // whatever list it has of its own.
            if (note.kind != 'daily' || favorites.contains(note.id)) note,
        ],
        byId = {for (final note in source) note.id: note} {
@@ -113,10 +114,11 @@ class _Shelf {
     notes =
         [
           for (final note in all)
-            if (note.kind != 'screenshot' &&
-                (articles || note.kind != 'article') &&
-                (audio || note.kind != 'audio') &&
-                (chapters || !things.inside(note)))
+            if (favorites.contains(note.id) ||
+                note.kind != 'screenshot' &&
+                    (articles || note.kind != 'article') &&
+                    (audio || note.kind != 'audio') &&
+                    (chapters || !things.inside(note)))
               note,
         ]..sort(
           (a, b) => things.isThing(a) == things.isThing(b)
