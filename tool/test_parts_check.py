@@ -162,7 +162,7 @@ def test_the_mac_job_starts_it_in_the_night_and_the_days_note_names_it(tmp_path,
     assert roadmap_sync.read_parts(datetime.datetime(2027, 1, 3, 3, 59)) == [] and not started
     assert roadmap_sync.read_parts(datetime.datetime(2027, 1, 3, 4, 1)) == ["the reading of the parts started"]
     assert started[0][0][-1] == "daily" and started[0][1]["start_new_session"]
-    assert started[0][1]["env"]["PATH"].endswith("/.local/bin:" + str(tmp_path / ".nvm/versions/node/v9/bin"))
-    (tmp_path / "parts.json").write_text(json.dumps({"days": {DAY: "24 of 24 parts read"}}))
+    assert started[0][1]["env"]["PATH"].startswith(f"{tmp_path}/.nvm/versions/node/v9/bin:{tmp_path}/.local/bin:")
+    (tmp_path / "parts.json").write_text(json.dumps({"days": {DAY: "12 of 12 parts read"}}))
     assert roadmap_sync.read_parts(datetime.datetime(2027, 1, 3, 5, 0)) == [] and len(started) == 1
-    assert work_log.parts_read(tmp_path, DAY) == "24 of 24 parts read" and work_log.parts_read(tmp_path / "none", DAY) == ""
+    assert work_log.parts_read(tmp_path, DAY) == "12 of 12 parts read" and work_log.parts_read(tmp_path / "none", DAY) == ""

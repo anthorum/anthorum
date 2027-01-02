@@ -647,9 +647,10 @@ def read_parts(now=None):
             run("git", "fetch", "-q", "origin", "main", cwd=repo)
             run("git", "checkout", "-q", "-f", "--detach", "FETCH_HEAD", cwd=repo)
         # launchd stops what is left of its job; a session of its own stays. Its PATH knows neither
-        # Claude (~/.local/bin) nor Codex (beside the node of nvm, the newest first).
+        # Claude (~/.local/bin) nor Codex (beside the node of nvm, the newest first). They go in front: an old
+        # Codex of Homebrew can't use today's model.
         nodes = sorted(Path.home().glob(".nvm/versions/node/*/bin/codex"), key=lambda p: p.stat().st_mtime, reverse=True)
-        path = ":".join([os.environ.get("PATH", ""), str(Path.home() / ".local/bin"), *(str(p.parent) for p in nodes)])
+        path = ":".join([*(str(p.parent) for p in nodes), str(Path.home() / ".local/bin"), os.environ.get("PATH", "")])
         log = Path.home() / "Library/Logs/Anthorum/parts-check.log"
         log.parent.mkdir(parents=True, exist_ok=True)
         with open(log, "a", encoding="utf-8") as out:
