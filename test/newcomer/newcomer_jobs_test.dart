@@ -308,7 +308,7 @@ void main() {
     await job.tap('Help');
     await job.expectWords('Where everything is');
     await job.tap('Share a trip');
-    await job.expectWords('Share with someone');
+    await job.expectWords('Scan a code');
   });
 
   _job('share the trip and see a change arrive', taps: 8, (job) async {

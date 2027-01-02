@@ -107,6 +107,12 @@ const _named = <Surface, Find>{
     keys: 'share',
     words: 'invite send other people family class',
   ),
+  Surface.vaultsScan: Find(
+    Surface.vaultsScan,
+    'Scan a code',
+    keys: 'scan qr',
+    words: 'join add box invitation camera',
+  ),
   Surface.createBook: Find(
     Surface.createBook,
     'Book or PDF',
