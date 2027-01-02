@@ -539,7 +539,11 @@ Map<String, Offset> separateZones(
   return normalizePositions({
     for (final n in graph.nodes)
       if (pos[n.path] case final p?)
-        n.path: looseAt[n.path] ?? p + shift[clusterLabelOf(n, communities)]!,
+        // A tag dot can name a group that won no page and so has no zone:
+        // it stays where it is.
+        n.path:
+            looseAt[n.path] ??
+            p + (shift[clusterLabelOf(n, communities)] ?? Offset.zero),
   });
 }
 

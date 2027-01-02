@@ -104,4 +104,39 @@ void main() {
       );
     }
   });
+
+  test('a tag whose group has no zone does not stop the map', () {
+    const graph = NoteGraph(
+      nodes: [
+        GraphNode(path: 'n1', title: 'One'),
+        GraphNode(path: 'n2', title: 'Two'),
+        GraphNode(path: 'n3', title: 'Three'),
+        GraphNode(path: 'n4', title: 'Four'),
+        GraphNode(
+          path: 'tag:small',
+          title: 'small',
+          kind: GraphNodeKind.concept,
+        ),
+      ],
+      edges: [],
+    );
+    const positions = {
+      'n1': Offset(100, 100),
+      'n2': Offset(110, 100),
+      'n3': Offset(120, 100),
+      'n4': Offset(130, 100),
+      'tag:small': Offset(300, 300),
+    };
+    // Every page with the tag `small` went to a bigger group, so the tag's
+    // own group C won no page and is not in clusterOrder.
+    const communities = CommunityMap(
+      tagToCluster: {'small': 'C'},
+      noteToCluster: {'n1': 'A', 'n2': 'A', 'n3': 'B', 'n4': 'B'},
+      clusterOrder: ['A', 'B'],
+    );
+
+    final moved = separateZones(positions, graph, communities);
+
+    expect(moved.keys, containsAll(positions.keys));
+  });
 }
