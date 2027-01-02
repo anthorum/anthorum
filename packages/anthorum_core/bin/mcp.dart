@@ -1209,6 +1209,22 @@ Future<Object> _callTool(
         error: true,
       );
     }
+    // A new section would take the place of one whose closed names the chat
+    // never saw: they would be gone from the page.
+    if (online != null && mode == 'replace_section') {
+      try {
+        final (:path, source: _) = await notes.single(id);
+        if (online.namesClosed(await LocalVaultStorage(root).readText(path))) {
+          return reply(
+            'Unable to edit note: this page names a note that is closed '
+            'here, so its sections can not be replaced; use mode append',
+            error: true,
+          );
+        }
+      } catch (error) {
+        return reply('Unable to edit note: $error', error: true);
+      }
+    }
     try {
       final (:path, :title) = await editNoteText(
         root,
