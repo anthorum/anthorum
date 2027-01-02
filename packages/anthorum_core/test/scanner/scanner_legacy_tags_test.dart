@@ -185,6 +185,14 @@ void _synonymTests() {
     final note = scan('"a"', map: const {'a': 'b', 'b': 'c'});
     expect(note.tags, ['b']);
   });
+
+  test('removing a tag leaves a `tags::` line in a code block alone', () {
+    const code = '```\ntags:: #garden\n```\n';
+    expect(
+      removeBodyTags('tags:: #garden #roses\n\n$code', {'garden'}),
+      'tags:: #roses\n\n$code',
+    );
+  });
 }
 
 /// The map is a file in a synced vault, so it can be absent, half-written or

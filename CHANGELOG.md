@@ -32,6 +32,9 @@ their history is in the commit log and the GitHub release notes.
 - Graph: every dot and its name are inside the screen when a map opens, dots no longer lie on each other, no dot covers a name, and the bar of the chosen page no longer hides dots. The line buttons above the map show their line's colour again.
 - Repo map: Layers opens on its top folder instead of an empty corner, and long folder names show their end, so that two folders no longer read the same.
 - A wide whiteboard or diagram opens on the card where it starts, not half off the screen.
+- **Put back** of a project no longer refuses because you deleted a board in its box.
+- Removing a tag in page details no longer changes a `tags::` line inside a code block.
+- Two lines that hold only `|` stay text, not a table that can't be drawn.
 
 ## 0.55.0+244
 
