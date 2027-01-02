@@ -150,7 +150,9 @@ extension _WebDavClient on NextcloudSync {
               if (entry.key.startsWith(child)) entry.key: entry.value,
           });
         } else {
-          children.add(visit(child));
+          // A probe above can fail while this listing runs: then nobody
+          // waits for it, and its own error must not count as unhandled.
+          children.add(visit(child)..ignore());
         }
       }
       await Future.wait(children);
