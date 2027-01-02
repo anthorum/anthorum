@@ -41,6 +41,7 @@ FACTS = "notes/records/fact"
 DECIDED = "Decided by the owner (private, not for the repository):"
 LEARNED = "Learned by earlier work (from commit messages, check before you rely on it):"
 NIGHT = "Nightly integration run did not pass"  # the title in nightly.yml
+PARTS = "Parts that do not fit together"  # the start of the titles of parts_check.py
 WAITING = 20  # proposals that may wait at once, as in fact_store.dart
 
 
@@ -206,16 +207,31 @@ def remember(what, why, cites, source, agent, root=ROOT, said=""):
 
 
 def red_night():
-    """What a session must know first: a test failed last night. "" when none did (GitHub had no free Mac) or nobody can say."""
+    """What a session must know first: a test failed last night, or the daily reading found parts that do not fit together.
+    "" when neither did (GitHub had no free Mac) or nobody can say."""
     if os.environ.get("CI"):
         return ""
+    # Anybody can open an issue with such a title: only those of our own job and of members count.
+    asked = (f'.[] | select((.user.login == "github-actions[bot]" and .title == "{NIGHT}" and (.body | contains("\\"failure\\""))) or '
+             f'((.title | startswith("{PARTS}")) and (.author_association | IN("OWNER", "MEMBER")))) | '
+             f'"\\(.title == "{NIGHT}") \\(.comments) \\(.html_url)"')
     try:
-        run = subprocess.run(["gh", "api", "repos/anthorum/anthorum/issues?state=open&creator=github-actions%5Bbot%5D", "--jq",
-                              f'.[] | select(.title == "{NIGHT}" and (.body | contains("\\"failure\\""))) | "\\(.comments) \\(.html_url)"'],
+        run = subprocess.run(["gh", "api", "repos/anthorum/anthorum/issues?state=open&per_page=100", "--jq", asked],
                              capture_output=True, text=True, timeout=5)
     except (OSError, subprocess.TimeoutExpired):
         return ""
-    return night_line(run.stdout.strip() if run.returncode == 0 else "")
+    found = [line.split(" ", 1) for line in run.stdout.splitlines()] if run.returncode == 0 else []
+    return (night_line("\n".join(rest for night, rest in found if night == "true"))
+            + parts_line([rest for night, rest in found if night == "false"]))
+
+
+def parts_line(found):
+    """The same for the issues of the daily reading (tool/parts_check.py), `<comments> <url>` each."""
+    free = [line.split(" ", 1)[1] for line in found if line.startswith("0 ")]
+    taken = [line.split(" ", 1)[1] for line in found if not line.startswith("0 ")]
+    return ((f"The daily reading of how the parts work together found faults and NOBODY HAS THEM. Before other work: write on the "
+             f"issue that you take it, check each fault yourself, then repair it: {' '.join(free)}\n\n" if free else "")
+            + (f"Parts that do not fit together, a session has it: {' '.join(taken)}\n\n" if taken else ""))
 
 
 def night_line(found):

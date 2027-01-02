@@ -161,3 +161,10 @@ def test_a_failed_night_says_who_has_it():
     assert "NOBODY HAS IT" in nobody and "write on the issue that you take it" in nobody and nobody.endswith("issues/1\n\n")
     taken = brief.night_line("2 https://example.org/issues/1")
     assert "NOBODY" not in taken and "a session wrote that it has it" in taken
+
+
+def test_faults_between_parts_say_who_has_them():
+    assert brief.parts_line([]) == ""
+    both = brief.parts_line(["0 https://example.org/issues/3", "1 https://example.org/issues/4"])
+    nobody, taken = both.strip().split("\n\n")
+    assert "NOBODY HAS THEM" in nobody and nobody.endswith("issues/3") and taken.endswith("issues/4")

@@ -10,7 +10,9 @@ import 'package:drift/drift.dart';
 import 'database/anthorum_database.dart';
 import 'database/note_persistence.dart';
 import 'database/revision_publisher.dart';
+import 'nextcloud_sync/conflict_choice.dart' show conflictPlaces;
 import 'nextcloud_sync/conflict_merge.dart';
+import 'nextcloud_sync/line_merge.dart' show pairFewChanges;
 
 /// Marks a revision that the list always shows, whatever was saved right after
 /// it: the page as it was before an older version came back.
@@ -73,6 +75,90 @@ String withPageBody(String source, String body) {
     if (block.side == ConflictSide.local) removed += count;
   }
   return (added: added, removed: removed);
+}
+
+/// A word, or one sign that is not a space.
+final _word = RegExp(
+  r'[\p{L}\p{M}\p{N}_]+|[^\p{L}\p{M}\p{N}_\s]',
+  unicode: true,
+);
+
+/// A stretch of a text, as offsets into it.
+typedef TextStretch = ({int start, int end});
+
+/// The words of [old] that [fresh] does not have, and the other way round.
+/// Empty where the texts have little in common: then all of it is different.
+({List<TextStretch> old, List<TextStretch> fresh}) changedWords(
+  String old,
+  String fresh,
+) {
+  const none = (old: <TextStretch>[], fresh: <TextStretch>[]);
+  final a = _word.allMatches(old).toList();
+  final b = _word.allMatches(fresh).toList();
+  final pairs = pairFewChanges(
+    [for (final word in a) word[0]!],
+    [for (final word in b) word[0]!],
+  );
+  if (pairs == null) return none;
+  final same = pairs.where((j) => j >= 0).toSet();
+  if (same.length * 2 < math.min(a.length, b.length)) return none;
+  // Changed words beside each other are one stretch, with the space between.
+  List<TextStretch> stretches(List<Match> words, bool Function(int) kept) {
+    final out = <TextStretch>[];
+    var joins = false;
+    for (final (i, word) in words.indexed) {
+      if (!kept(i)) {
+        final start = joins ? out.removeLast().start : word.start;
+        out.add((start: start, end: word.end));
+      }
+      joins = !kept(i);
+    }
+    return out;
+  }
+
+  return (
+    old: stretches(a, (i) => pairs[i] >= 0),
+    fresh: stretches(b, same.contains),
+  );
+}
+
+/// The [blocks], by index, whose lines the other text has too, all together in
+/// another place.
+Set<int> movedBlocks(List<ConflictBlock> blocks) {
+  String lines(ConflictBlock block) =>
+      '\n${const LineSplitter().convert(block.text).map((line) => line.trimRight()).where((line) => line.isNotEmpty).join('\n')}\n';
+  final texts = [
+    for (final block in blocks)
+      block.side == ConflictSide.both ? '' : lines(block),
+  ];
+  return {
+    for (final (i, text) in texts.indexed)
+      // A lone bracket or dash is in many places without having moved.
+      if (RegExp(r'[\p{L}\p{N}]{2}', unicode: true).hasMatch(text))
+        for (final (j, other) in texts.indexed)
+          // Side by side is the same place: only its line endings differ.
+          if ((i - j).abs() > 1 &&
+              blocks[i].side != blocks[j].side &&
+              other.contains(text))
+            i,
+  };
+}
+
+/// The changed words of each block that stands for one of the other text, by
+/// the block's index, as offsets into its [shown] text.
+Map<int, List<TextStretch>> changedWordsOf(
+  List<ConflictBlock> blocks,
+  String Function(ConflictBlock block) shown,
+) {
+  final out = <int, List<TextStretch>>{};
+  for (final place in conflictPlaces(blocks)) {
+    final local = place.local, remote = place.remote;
+    if (local == null || remote == null) continue;
+    final words = changedWords(shown(blocks[remote]), shown(blocks[local]));
+    out[remote] = words.old;
+    out[local] = words.fresh;
+  }
+  return out;
 }
 
 /// The versions of the page at [path], newest first. [now] is its present text.
