@@ -200,6 +200,18 @@ class _World {
         const JsonEncoder.withIndent('  ').convert({...all, 'feeds': feeds}),
       );
     }
+    // Often the app says what it wrote, and then a sync sends it first.
+    if (number.isEven) {
+      vaults[device].restoreWriteMarkers(
+        const {
+          'search': '_system/saved-searches.json',
+          'star': FavoritesStore.path,
+          'calendar': _calendars,
+        }[kind]!,
+        stale: false,
+        pendingSync: true,
+      );
+    }
   }
 
   Future<void> step(int number) async {

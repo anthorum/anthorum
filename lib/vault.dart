@@ -497,15 +497,38 @@ class Vault {
   /// Keeps [text] as what this device and [remote] (a server or a paired
   /// device) both had of a list the app keeps, when sync knew of [after] before
   /// (null for nothing). Without it a thing removed here comes back from there.
+  /// A text too long or broken is not kept, and the one before is no longer true.
   Future<void> rememberSharedList(
     String path,
     List<int> text, {
     required String remote,
     required String? after,
-  }) => storage.writeText(
-    _sharedPath(path, remote),
-    jsonEncode({'after': after, 'text': utf8.decode(text)}),
-  );
+  }) async {
+    final kept = _sharedPath(path, remote);
+    try {
+      if (text.length <= syncedTextLimit) {
+        final json = jsonEncode({'after': after, 'text': utf8.decode(text)});
+        return await storage.writeText(kept, json);
+      }
+    } on FormatException {
+      // No text: it can't be joined either.
+    }
+    if (await storage.exists(kept)) await storage.delete(kept);
+  }
+
+  /// Deletes what [rememberSharedList] kept for [remote].
+  static Future<void> forgetSharedLists(
+    VaultStorage storage,
+    String remote,
+  ) async {
+    const history = '.anthorum/local-history';
+    if (!await storage.exists(history)) return;
+    for (final entry in await storage.list(path: history, recursive: true)) {
+      if (entry.path.endsWith('/shared-$remote')) {
+        await storage.delete(entry.path);
+      }
+    }
+  }
 
   Future<bool> knowsSharedList(String path, String remote) =>
       storage.exists(_sharedPath(path, remote));

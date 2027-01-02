@@ -395,6 +395,14 @@ class _SyncRun {
         );
         if (!answered) progress('push-local');
         answered = true;
+        if (bytes != null) {
+          await sync._keepShared(
+            vault,
+            path,
+            bytes,
+            after: previous?.localSha256,
+          );
+        }
         syncState[nfcPath(path)] = SyncCursor(
           remoteConfirmed: false,
           recordedAt: readAt,
