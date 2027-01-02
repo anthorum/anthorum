@@ -4153,6 +4153,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "now"),
 )
 
+#tylog.task(
+  id: "RC.92",
+  text: "Older versions of a page marks the changed words and the lines that only moved (owner 2027-01-02, after...",
+  status: "done",
+  tags: ("g8",),
+  properties: (column: "later"),
+)
+
 == G9 Thesis evaluation and writing
 
 #tylog.task(

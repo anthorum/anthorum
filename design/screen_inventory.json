@@ -387,7 +387,8 @@
       "page_version",
       "page_version_lines",
       "page_version_whole",
-      "page_version_restored"
+      "page_version_restored",
+      "page_version_words"
     ]
   },
   "parts": {

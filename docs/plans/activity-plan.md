@@ -4538,6 +4538,7 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [x] `G11` RC.89.3 Code atlas: the repo map drawn with the family tree layout and as a graph, unused code highlighted; the same view shows disk space (owner 2026-12-24, for 0.49.0)
 - [x] `G11` RC.90 Disk space checker: a folder as a tree and graph of sizes with trash, caches and build files highlighted and the reason for each; Flutter/Dart, Rust and Python from the start; Settings > Maintenance > Disk space and `anthorum disk-space`; it deletes nothing (owner 2026-12-24, for 0.49.0; `docs/research/2026-12-24-disk-space-checker.md`)
 - [x] `G1` RC.91 Quitting the Mac app does not hang when a folder can't be listed (found 2026-12-30 with 0.53.0: the app hung in shutdown on a blocked directory listing; likely cause, not proven: macOS was asking for permission for Documents); done-when: a test quits while a listing never answers, the app ends within a few seconds and typed text is kept
+- [x] `G8` RC.92 Older versions of a page marks the changed words and the lines that only moved (owner 2027-01-02, after CoreyKaylor/diffbandit); only what is shown changes, not what comes back; done-when: tests find the changed words, the moved lines and the bold words on the screen, frame in light and dark (files: lib/page_versions.dart, lib/widgets/page_versions_page.dart) (done 2027-01-02)
 
 ## Move to the anthorum organization (MV) (2026-12-24)
 
