@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 
 import 'package:anthorum/voronoi_view.dart';
 import 'package:anthorum/widgets/atlas_bar.dart';
+import 'package:anthorum_core/anthorum_core.dart' show NoteRef, VaultIndex;
 import 'package:anthorum_ui/atlas.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/graph.dart';
@@ -23,6 +24,24 @@ void main() {
   final shot = GlobalKey();
   final index = madeUpBox();
   final communities = computeCommunities(index);
+  // The box of somebody who started last week: a few tags, most pages alone.
+  final smallBox = VaultIndex(
+    notesByPath: {
+      for (var i = 0; i < 30; i++)
+        'notes/new-$i.typ': NoteRef(
+          id: 'new-$i',
+          path: 'notes/new-$i.typ',
+          title: 'New page $i',
+          outgoingLinks: const [],
+          tags: [
+            if (i < 2) 'garden',
+            if (i >= 2 && i < 5) 'books',
+            if (i >= 4 && i < 6) 'study',
+          ],
+        ),
+    },
+    backlinksByTarget: const {},
+  );
   final readDays = {
     for (final n in index.notes.where((n) => n.kind == 'article'))
       n.path: n.date!,
@@ -51,13 +70,19 @@ void main() {
     Size size,
     Brightness brightness, {
     String? current,
+    VaultIndex? box,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final atlas = AtlasState(map: map);
     final graph = boundGraphForLayout(
-      buildAtlasMap(atlas, index, focusPath: current, readDays: readDays),
+      buildAtlasMap(
+        atlas,
+        box ?? index,
+        focusPath: current,
+        readDays: readDays,
+      ),
       currentPath: current,
     );
     await tester.pumpWidget(
@@ -86,7 +111,9 @@ void main() {
                       : GraphView(
                           graph: graph,
                           atlas: atlas,
-                          communities: communities,
+                          communities: box == null
+                              ? communities
+                              : computeCommunities(box),
                           currentPath: current,
                           onOpenPath: (_) {},
                           onExportSvg: (_, _) async {},
@@ -214,6 +241,18 @@ void main() {
       }
     }
   }
+
+  testWidgets('Network of a small box keeps its dots apart', (tester) async {
+    await show(
+      tester,
+      'allFiles',
+      const Size(360, 700),
+      Brightness.light,
+      box: smallBox,
+    );
+    wholeDots(tester, 'small box');
+    await save(tester, 'allFiles_small_box');
+  });
 
   for (final map in atlasMaps.keys) {
     for (final (where, size) in const [

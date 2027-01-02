@@ -187,6 +187,28 @@ class _GraphViewState extends State<GraphView>
         : clusterAggregates(graph, positions, communities);
   }
 
+  /// Network draws zones from afar: there the zones keep apart, and loose
+  /// members would widen them. A small box shows its dots at once: then the
+  /// dots keep apart, as on the other maps.
+  Map<String, Offset> _place(
+    Map<String, Offset> pos,
+    NoteGraph graph,
+    Size viewport,
+  ) {
+    final zones = _zoneCommunities;
+    bool opensAsZones(Map<String, Offset> at) =>
+        clusterAggregates(graph, at, zones!).length >= 2 &&
+        graphFitScale(pointBounds(at.values), viewport) < kLodZoomThreshold;
+    if (zones != null) {
+      final apart = separateZones(pos, graph, zones);
+      if (opensAsZones(apart)) return apart;
+    }
+    final spread = spreadDots(pos, graph, viewport);
+    return zones != null && opensAsZones(spread)
+        ? separateZones(spread, graph, zones)
+        : spread;
+  }
+
   /// Computes positions once per node-set: inline for small graphs, in an
   /// isolate for large ones. While a filter relayout runs, the old positions
   /// stay on screen ([_stale]) instead of a spinner.
@@ -203,11 +225,7 @@ class _GraphViewState extends State<GraphView>
     final plan = planGraphLayout(graph, canvas, communities: _zoneCommunities);
     void land(Map<String, Offset> pos) {
       _stale = false;
-      // Network draws zones from afar: loose members would widen them.
-      final zones = _zoneCommunities;
-      _positions = zones == null
-          ? spreadDots(pos, graph, _free(viewport))
-          : separateZones(pos, graph, zones);
+      _positions = _place(pos, graph, _free(viewport));
       _positionsCanvas = boundsCanvas(_positions!);
       _refreshClusters(graph);
     }
