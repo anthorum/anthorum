@@ -4983,6 +4983,7 @@ Owner 2026-12-24: the device dashboard is still not at Syncthing's level; improv
 - [x] `G5` DD.14 Two paired devices that both use Nextcloud can swap two texts of one note without end, when they always sync in the same order (no text lost; also in 0.49.1; found by random tests 2026-12-24)
 - [x] `G5` DD.15 Older versions keeps a note that another device deleted (up to 10 MB), on both sides of a paired sync
 - [x] `G5` DD.17 Before a big sync, show what will be added, changed and deleted, and let the person stop it (owner, 2026-12-28; seen in FreeFileSync, which compares first and copies after a yes) (done 2026-12-31: asks when more than 10 files would be deleted that nobody deleted in the app, or at least 50 files and half of the vault rewritten; the deleted files can be put back)
+- [x] `G5` DD.18 Connected devices find each other when a network blocks the address lookup or one relay: the call also asks at every relay (done 2027-01-02: cargo test with a relay and no lookup; the same in a simulated network without UDP)
 
 ## GT. Graph tools for the real state of a project (2027-01-02)
 

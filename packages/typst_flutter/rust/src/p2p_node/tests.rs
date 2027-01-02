@@ -374,6 +374,37 @@ fn a_device_that_comes_during_the_call_is_reached() {
     });
 }
 
+/// Two devices that both reach a relay, in a network that blocks the lookup
+/// which says where the other one is, and every direct way.
+#[test]
+fn a_blocked_lookup_does_not_part_two_devices() {
+    run(async {
+        let (map, relay, _server) = iroh::test_utils::run_relay_server_with(false).await.unwrap();
+        let blocked: RelayUrl = "https://127.0.0.1:9".parse().unwrap();
+        let config = Config {
+            production: false,
+            connect_timeout: Duration::from_secs(12),
+            hangup_grace: Duration::from_secs(1),
+        };
+        let start = |port, name: &str| {
+            let builder = Endpoint::builder(iroh::endpoint::presets::Minimal)
+                .relay_mode(iroh::RelayMode::Custom(map.clone()))
+                .ca_tls_config(iroh::tls::CaTlsConfig::insecure_skip_verify())
+                .clear_ip_transports();
+            let relays = vec![blocked.clone(), relay.clone()];
+            Node::start(builder, relays, SecretKey::generate(), config, port, name.into())
+        };
+        let a = Arc::new(start(echo_server().await, "Ay").await.unwrap());
+        let b = start(echo_server().await, "Bee").await.unwrap();
+        b.set_paired_peers(vec![a.id()]).unwrap();
+        b.endpoint.online().await;
+        // Nothing was told about the other device's address.
+        let port = a.open_peer_port(&b.id()).await.unwrap();
+        assert_eq!(round_trip(port, b"OPTIONS").await, b"OPTIONS");
+        assert_eq!(a.peer_route(&b.id()).await, "relay");
+    });
+}
+
 /// The peer is connected, but its app never answers the call.
 #[test]
 fn a_caller_that_hung_up_frees_its_socket() {

@@ -11,7 +11,7 @@
 use crate::api::p2p_tunnel::{PairedPeer, PeerError, PeerErrorKind};
 use crate::frb_generated::StreamSink;
 use iroh::endpoint::{Connection, ConnectionError, LocalTransportAddr, RecvStream, SendStream};
-use iroh::{Endpoint, EndpointAddr, EndpointId, SecretKey, TransportAddr};
+use iroh::{Endpoint, EndpointAddr, EndpointId, RelayUrl, SecretKey, TransportAddr};
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 use std::net::IpAddr;
@@ -412,6 +412,8 @@ pub(crate) struct Node {
     endpoint: Endpoint,
     shared: Arc<Shared>,
     config: Config,
+    /// Every relay a peer may be at, for when looking up which one fails.
+    relays: Vec<RelayUrl>,
 }
 
 impl Node {
@@ -421,19 +423,33 @@ impl Node {
         dav_port: u16,
         name: String,
     ) -> Result<Node, PeerError> {
-        let builder = if config.production {
-            Endpoint::builder(iroh::endpoint::presets::N0)
-                .address_lookup(iroh_mdns_address_lookup::MdnsAddressLookup::builder())
+        let (builder, relays) = if config.production {
+            let builder = Endpoint::builder(iroh::endpoint::presets::N0)
+                .address_lookup(iroh_mdns_address_lookup::MdnsAddressLookup::builder());
+            let relays = iroh::endpoint::default_relay_mode().relay_map().urls();
+            (builder, relays)
         } else {
             // This computer only: a port open to the network makes the macOS
             // firewall ask about every new test build.
-            Endpoint::builder(iroh::endpoint::presets::Minimal)
+            let builder = Endpoint::builder(iroh::endpoint::presets::Minimal)
                 .relay_mode(iroh::RelayMode::Disabled)
                 .clear_ip_transports()
                 .portmapper_config(iroh::endpoint::PortmapperConfig::Disabled)
                 .bind_addr((std::net::Ipv4Addr::LOCALHOST, 0))
-                .map_err(|e| fail(PeerErrorKind::Failed, e))?
+                .map_err(|e| fail(PeerErrorKind::Failed, e))?;
+            (builder, Vec::new())
         };
+        Self::start(builder, relays, key, config, dav_port, name).await
+    }
+
+    async fn start(
+        builder: iroh::endpoint::Builder,
+        relays: Vec<RelayUrl>,
+        key: SecretKey,
+        config: Config,
+        dav_port: u16,
+        name: String,
+    ) -> Result<Node, PeerError> {
         let endpoint = builder
             .secret_key(key)
             .alpns(vec![DAV_ALPN.to_vec(), PAIR_ALPN.to_vec()])
@@ -485,6 +501,7 @@ impl Node {
             endpoint,
             shared,
             config,
+            relays,
         })
     }
 
@@ -593,6 +610,10 @@ impl Node {
     /// call that began while the other device was not there yet, or had another
     /// address, hangs until its end also when the device comes meanwhile; a
     /// new one gets through at once.
+    ///
+    /// From the second try on it also asks at every relay. The lookup names one
+    /// relay, and a network that blocks the lookup or that relay would
+    /// otherwise part two devices that can both reach another one.
     async fn dial(
         &self,
         addr: impl Fn() -> EndpointAddr,
@@ -600,9 +621,17 @@ impl Node {
     ) -> Result<Connection, PeerError> {
         for part in 1..=3 {
             let limit = self.config.connect_timeout * part / 6;
-            let call = self.endpoint.connect(addr(), alpn);
-            if let Ok(answer) = tokio::time::timeout(limit, call).await {
-                return answer.map_err(|e| fail(PeerErrorKind::Unreachable, e));
+            let mut to = addr();
+            if part > 1 {
+                to.addrs
+                    .extend(self.relays.iter().cloned().map(TransportAddr::Relay));
+            }
+            let call = self.endpoint.connect(to, alpn);
+            match tokio::time::timeout(limit, call).await {
+                // A lookup that is refused fails at once.
+                Ok(Err(_)) if part == 1 && !self.relays.is_empty() => {}
+                Ok(answer) => return answer.map_err(|e| fail(PeerErrorKind::Unreachable, e)),
+                Err(_) => {}
             }
         }
         Err(fail(PeerErrorKind::Timeout, "Device did not answer"))
