@@ -1,9 +1,48 @@
 import 'dart:async';
 
+import 'package:anthorum/app_mobile/sync_flow.dart';
+import 'package:anthorum/p2p/p2p_service.dart';
 import 'package:anthorum/sync_review.dart';
+import 'package:anthorum/sync_when.dart';
+import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/settings/sync_review_page.dart';
+import 'package:anthorum/widgets/sync_dashboard.dart';
+import 'package:anthorum/workspace_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../support/memory_vault.dart';
+
+/// Whether sync was still held back when the paired device was asked.
+class _Peer extends Fake implements P2pService {
+  final held = <bool>[];
+
+  @override
+  String get vaultId => 'garden';
+
+  @override
+  Future<bool> syncWith(String peerId, {bool patient = false}) async {
+    held.add(SyncWhen.instance.holds(vaultId));
+    return true;
+  }
+}
+
+class _Host extends Fake implements SyncHost {
+  _Host(this.workspace, this.p2pService);
+
+  @override
+  late BuildContext context;
+  @override
+  final WorkspaceController workspace;
+  @override
+  final P2pService p2pService;
+  @override
+  VaultRegistry? get vaultRegistry => null;
+  @override
+  VaultEntry? get activeRegistryEntry => null;
+}
 
 SyncReviewItem _item(
   String path,
@@ -74,6 +113,49 @@ Future<List<Object?>> _open(
 }
 
 void main() {
+  testWidgets('a yes for a paired device starts the sync although sync '
+      'waits', (tester) async {
+    SyncWhen.instance.start(paces: {'wifi': 'asked'});
+    addTearDown(() => SyncWhen.instance.start(paces: const {}));
+    final workspace = WorkspaceController(taskScheduler: TaskScheduler())
+      ..vault = Vault.withStorage(MemoryVault());
+    final peer = _Peer();
+    final host = _Host(workspace, peer);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) {
+            host.context = context;
+            return const Scaffold();
+          },
+        ),
+      ),
+    );
+    expect(SyncWhen.instance.holds(peer.vaultId), isTrue);
+
+    unawaited(SyncFlow(host).showSyncDashboard());
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    final dashboard = tester.widget<SyncDashboardScreen>(
+      find.byType(SyncDashboardScreen),
+    );
+    unawaited(
+      dashboard.onBigSync!(
+        SyncReview(remote: 'shed-phone', at: DateTime(2027), items: _harmless),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    Navigator.pop(tester.element(find.byType(SyncReviewPage)), true);
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(peer.held, [false]);
+
+    await tester.pumpWidget(const SizedBox());
+    SyncWhen.instance.stop();
+    workspace.dispose();
+  });
+
   testWidgets('says what would happen, deletions first', (tester) async {
     await _open(tester, items: _deletions, onAnswer: (_) async => true);
 

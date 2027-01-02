@@ -29,6 +29,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- After you say yes to a big sync with a connected device, it starts at once, also while sync waits for Wi-Fi or its time.
+- A single deleted page now asks for a sync to Nextcloud right away, as an edit does.
 - Two devices that each saved a search under one name keep both: the second shows as "name (2)", and deleting one no longer deletes the other.
 - Settings > Calendars: a change no longer undoes what another device changed while the page was open, and that change shows on the page.
 - Ticking a task that is an item of a list keeps the bullet and the indent.
@@ -47,6 +49,9 @@ their history is in the commit log and the GitHub release notes.
 - Graph: every dot and its name are inside the screen when a map opens, dots no longer lie on each other, no dot covers a name, and the bar of the chosen page no longer hides dots. The line buttons above the map show their line's colour again.
 - Repo map: Layers opens on its top folder instead of an empty corner, and long folder names show their end, so that two folders no longer read the same.
 - A wide whiteboard or diagram opens on the card where it starts, not half off the screen.
+- **Put back** of a project no longer refuses because you deleted a board in its box.
+- Removing a tag in page details no longer changes a `tags::` line inside a code block.
+- Two lines that hold only `|` stay text, not a table that can't be drawn.
 
 ## 0.55.0+244
 

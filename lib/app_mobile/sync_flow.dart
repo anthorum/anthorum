@@ -15,6 +15,7 @@ import '../live/live_setting.dart';
 import '../nextcloud_sync.dart';
 import '../p2p/p2p_service.dart';
 import '../sync_review.dart';
+import '../sync_when.dart';
 import '../nextcloud_sync/conflict_choice.dart';
 import '../nextcloud_sync/page_check.dart';
 import '../nextcloud_sync/vault_hint.dart';
@@ -428,7 +429,11 @@ class SyncFlow extends HomeFlow<SyncHost> {
     );
     if (chosen != true || !identical(vault, v)) return;
     if (review.remote case final peer?) {
-      await home.p2pService?.syncWith(peer);
+      final service = home.p2pService;
+      if (service == null) return;
+      // Asked for by hand: it does not wait for Wi-Fi or its time.
+      SyncWhen.instance.allow(service.vaultId);
+      await service.syncWith(peer);
     } else {
       await syncNow();
     }

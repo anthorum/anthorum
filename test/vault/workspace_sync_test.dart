@@ -32,6 +32,7 @@ import 'package:anthorum/workspace_controller.dart';
 import '../support/memory_vault.dart';
 import '../support/scan_inspector.dart';
 import '../support/temp_dir.dart';
+import '../sync/support/webdav_server.dart';
 import 'support/workspace.dart';
 
 void main() {
@@ -44,6 +45,39 @@ void main() {
   });
   tearDown(() => NextcloudSync.busyRetryDelays = defaultBusyRetryDelays);
   tearDown(() => NextcloudSync.connectionRetryDelays = defaultRetryDelays);
+
+  test('a deleted page leaves the server without another change', () async {
+    final overrides = HttpOverrides.current;
+    HttpOverrides.global = null;
+    addTearDown(() => HttpOverrides.global = overrides);
+    final remote = <String, RemoteFile>{};
+    final server = await webDavServer(remote);
+    addTearDown(() => server.close(force: true));
+    final storage = MemoryVault();
+    final controller = WorkspaceController(
+      taskScheduler: TaskScheduler(),
+      inspector: ScanInspector(),
+      reconcileTasks: (_) async {},
+    );
+    addTearDown(controller.dispose);
+    await controller.openVault(
+      const VaultEntry(id: 'local', name: 'Local box', path: '/not-used'),
+      storage: storage,
+    );
+    controller.cloud = nextcloudConfig(server);
+    await storage.writeText('notes/shed.typ', 'Made-up note');
+    await storage.writeText('notes/pond.typ', 'Another made-up note');
+    expect(await controller.syncNow(), isTrue);
+    expect(remote.containsKey('notes/shed.typ'), isTrue);
+
+    expect(await controller.deleteNote('notes/shed.typ'), isTrue);
+    final deadline = DateTime.now().add(const Duration(seconds: 8));
+    while (remote.containsKey('notes/shed.typ') &&
+        DateTime.now().isBefore(deadline)) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    expect(remote.containsKey('notes/shed.typ'), isFalse);
+  });
 
   test('GitHub paths isolate vaults and repository refs', () async {
     final root = await Directory.systemTemp.createTemp('mount-paths');

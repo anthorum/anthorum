@@ -837,6 +837,20 @@ void main() {
     }
   });
 
+  test('a board deleted there does not stop the way back', () async {
+    await move();
+    const board = 'boards/k.board.json';
+    // As the app deletes a board: a kept copy, then the file.
+    await own.writeBytes(
+      '.anthorum/undo/sync-1/$board',
+      await own.readBytes(board),
+    );
+    await own.delete(board);
+    await back();
+    expect(await main.exists('notes/plan.typ'), isTrue);
+    expect(await main.exists(board), isFalse);
+  });
+
   test('an answer given while the logs are joined is kept', () async {
     const log = '_system/flashcards/here.jsonl';
     await move();

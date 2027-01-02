@@ -84,6 +84,7 @@ String markdownToTypst(String markdown, {int headingOffset = 0}) {
           ? _cells(lines[i + 1])
           : null;
       if (rule != null &&
+          rule.isNotEmpty &&
           rule.length == names!.length &&
           rule.every(_tableRule.hasMatch)) {
         final rows = [names];
