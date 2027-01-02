@@ -491,6 +491,69 @@ class Vault {
     await storage.writeBytes(_basePath(path), bytes);
   }
 
+  String _sharedPath(String path, String remote) =>
+      '${_historyPath(path)}/shared-$remote';
+
+  /// Keeps [text] as what this device and [remote] (a server or a paired
+  /// device) both had of a list the app keeps, when sync knew of [after] before
+  /// (null for nothing). Without it a thing removed here comes back from there.
+  Future<void> rememberSharedList(
+    String path,
+    List<int> text, {
+    required String remote,
+    required String? after,
+  }) => storage.writeText(
+    _sharedPath(path, remote),
+    jsonEncode({'after': after, 'text': utf8.decode(text)}),
+  );
+
+  Future<bool> knowsSharedList(String path, String remote) =>
+      storage.exists(_sharedPath(path, remote));
+
+  Future<({String? after, List<int> text})?> _readShared(
+    String path,
+    String remote,
+  ) async {
+    final kept = _sharedPath(path, remote);
+    if (!await storage.exists(kept)) return null;
+    try {
+      if (jsonDecode(await storage.readText(kept)) case {
+        'after': final String? after,
+        'text': final String text,
+      }) {
+        return (after: after, text: utf8.encode(text));
+      }
+    } on FormatException {
+      // Half written: as if nothing was kept.
+    }
+    return null;
+  }
+
+  /// The text kept by [rememberSharedList], when sync last knew of [hash]: that
+  /// text itself, or the one after it when the app stopped before it was noted.
+  Future<List<int>?> sharedList(
+    String path,
+    String? hash, {
+    required String remote,
+  }) async => switch (await _readShared(path, remote)) {
+    (:final after, :final text)
+        when after == hash || sha256.convert(text).toString() == hash =>
+      text,
+    _ => null,
+  };
+
+  /// Whether this device had another text of a list after [hash], the last that
+  /// sync knows of: a list that is [hash] again was changed here since.
+  Future<bool> sharedSince(
+    String path,
+    String hash, {
+    required String remote,
+  }) async => switch (await _readShared(path, remote)) {
+    (:final after, :final text) =>
+      after == hash && sha256.convert(text).toString() != hash,
+    null => false,
+  };
+
   String _receivedPath(String path) => '${_historyPath(path)}/received';
 
   /// Writes down that a paired device ([peerId]) gave this one the text of
@@ -531,9 +594,11 @@ class Vault {
         entry.path.split('/').last.split('-').first,
   };
 
-  /// The base and the received mark stand beside the receipts.
+  /// The base, the shared lists and the received mark stand beside the receipts.
   static bool _isNoReceipt(VaultStorageEntry entry) =>
-      entry.path.endsWith('/base') || entry.path.endsWith('/received');
+      entry.path.endsWith('/base') ||
+      entry.path.endsWith('/received') ||
+      entry.path.contains('/shared-');
 
   /// The text of [path] whose sha256 is [hash], when a receipt of this
   /// device or [rememberSyncedText] kept it; null otherwise.
@@ -602,7 +667,10 @@ class Vault {
           if (await storage.exists(path)) retained.add(entry.path);
         } else if (!listed) {
           for (final local in await storage.list(recursive: true)) {
-            if (!local.isDirectory && local.path.endsWith('.typ')) {
+            // Lists too: what a stopped sync shared of one has no cursor yet.
+            if (!local.isDirectory &&
+                (local.path.endsWith('.typ') ||
+                    local.path.startsWith('_system/'))) {
               retained.add(_historyPath(local.path));
             }
           }

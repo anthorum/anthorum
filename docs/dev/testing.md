@@ -70,7 +70,7 @@ For each job write down: done or not, where the person stopped or turned back, a
 
 `test/sync/random_devices_test.dart` lets three made-up devices type, rename and delete at random, stops the app at a write and lets the server fail. At the end all devices must be the same and no typed line may be gone. CI makes 6 runs, the nightly job 150 with new numbers. A failure prints its number and a diary: repeat it with `ANTHORUM_SEED=<number> ANTHORUM_RUNS=1`.
 
-With `ANTHORUM_SMALL_FILES=1` the devices also save and remove searches, stars and calendars, the files of a box that are not pages: all devices must hold the same ones, what nobody removed must be there, and what a device removed must stay gone. The switch is off for now: on 2 January 2027 a removed one came back after sync in 28 of 60 runs (from `ANTHORUM_SEED=1000`). It becomes the default, and the switch goes, once that is repaired.
+The devices also save and remove searches, stars and calendars, the files of a box that are not pages: all devices must hold the same ones, what nobody removed must be there, and what a device removed must stay gone. One moment is left out: an app stopped between moving such a list and noting what both sides have of it. What is removed around that moment, before the next whole sync, may come back once; nothing is lost.
 
 ## Bad moments
 

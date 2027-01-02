@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:anthorum/favorites.dart';
 import 'package:anthorum/nextcloud_sync.dart';
@@ -16,11 +17,23 @@ import 'support/workspace.dart';
 
 class _RealHttp extends HttpOverrides {}
 
+class _Box extends MemoryVault {
+  /// Runs while a file is read.
+  void Function(String path)? reading;
+
+  @override
+  Future<Uint8List> readBytes(String path) {
+    reading?.call(path);
+    return super.readBytes(path);
+  }
+}
+
 /// What the app keeps of a file it read when the box opened follows a sync.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late MemoryVault server;
+  late _Box box;
   late WorkspaceController controller;
 
   Future<bool> sync() => HttpOverrides.runWithHttpOverrides(
@@ -48,7 +61,7 @@ void main() {
     addTearDown(controller.dispose);
     await controller.openVault(
       const VaultEntry(id: 'local', name: 'Local', path: '/not-used'),
-      storage: MemoryVault(),
+      storage: box = _Box(),
     );
     await waitUntil(
       () => controller.index != null && controller.typstPackagesReady,
@@ -78,6 +91,29 @@ void main() {
     expect(used('/$theme'), text);
     expect(used(package), '#let a = 1\n');
     expect(controller.zoteroBibSource, contains('river'));
+  });
+
+  test('a package read while a theme comes in stays', () async {
+    const theme = '_system/theme.typ';
+    await server.writeText(theme, '${await server.readText(theme)}\n// New\n');
+    // The box still opens: its packages are read one after another.
+    var late = 0;
+    box.reading = (path) {
+      if (path != theme) return;
+      controller.typstPackageFiles = {
+        ...controller.typstPackageFiles,
+        'late-${late++}.typ': Uint8List(1),
+      };
+    };
+    expect(await sync(), isTrue);
+    expect(late, greaterThan(0));
+    for (var i = 0; i < late; i++) {
+      expect(controller.typstPackageFiles, contains('late-$i.typ'));
+    }
+    expect(
+      utf8.decode(controller.typstPackageFiles[theme]!),
+      endsWith('// New\n'),
+    );
   });
 
   test('a star of another device is told to the screens', () async {
