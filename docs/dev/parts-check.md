@@ -25,7 +25,6 @@ Write on it that you take it. Check each fault yourself first: two readers can b
 
 | You want | Command |
 |---|---|
-| how two features are connected, file by file | `python3 tool/parts_check.py path search sync_dash` |
 | what would be read now | `python3 tool/parts_check.py due` (on the Mac; elsewhere nothing counts as read) |
 | some parts read now | `python3 tool/parts_check.py read search _system/favorites` (on the Mac) |
 | the open faults | `python3 tool/parts_check.py faults` (on the Mac) |
@@ -42,4 +41,3 @@ Compared on 2 January 2027 from their descriptions; no code was copied.
 |---|---|---|
 | [RepoAudit](https://arxiv.org/abs/2501.18160) | follow a value through the functions on demand, and a separate step that throws out false findings | its kinds of memory faults: not ours |
 | [GitHub Security Lab's agent framework](https://github.blog/security/how-to-scan-for-vulnerabilities-with-github-security-labs-open-source-ai-powered-framework/) | small steps with a fresh reader each | looks only for security holes |
-| mThreads | the way between two things, as `path` | its screens |

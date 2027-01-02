@@ -41,7 +41,6 @@ The app does the repairs by itself (Incoming > Did by itself, and `anthorum heal
 | Which tests does this change need? | `tool/explore.sh --tests [FILE...]` |
 | What has an audit read, and what not? | `tool/explore.sh --audit` ([audit.md](audit.md)) |
 | How do the parts fit together? | [../parts.md](../parts.md); `python3 tool/parts_picture.py` writes it again after a change to a package, the feature list or a folder of a box |
-| How are two features connected, file by file? | `python3 tool/parts_check.py path search sync_dash` ([parts-check.md](parts-check.md)) |
 | What did the owner decide? | `python3 tool/brief.py ["words"]`; the decisions are private and come from the vault or its exported copy ([../mcp.md](../mcp.md)) |
 
 ## Before a push

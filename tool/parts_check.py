@@ -6,7 +6,6 @@
     python3 tool/parts_check.py due               # what it would read now; asks no AI
     python3 tool/parts_check.py read search ...   # read these parts now
     python3 tool/parts_check.py faults            # the faults that are open, also those not on GitHub
-    python3 tool/parts_check.py path search sync  # how two features are connected, file by file
 
 A part to read is a feature with all it uses of other features (the imports), or
 a folder under `_system/` with every feature that names it. Both come from the
@@ -27,7 +26,7 @@ import re
 import subprocess
 import sys
 import time
-from collections import defaultdict, deque
+from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -87,7 +86,7 @@ Answer with one JSON object per line and nothing else, one for each fault: {"n":
 # --- the parts, from the code ----------------------------------------------
 
 def parts(root, features):
-    """(name -> {"title", "files", "joints"}, feature -> feature -> [(file, file it imports)])."""
+    """name -> {"title", "files", "joints"}."""
     graph = cycles.Graph(cycles.from_disk(root))
     of = {f: parts_picture.owner(features, f) for f in graph.lines}
     uses = defaultdict(lambda: defaultdict(list))
@@ -118,7 +117,7 @@ def parts(root, features):
                 "title": f"The folder `_system/{folder}` of a box: who writes it, who reads it, and do they agree?",
                 "joints": [f"- {features[key]['name']} (`{key}`): {', '.join(files)}" for key, files in sorted(by.items())],
                 "files": sorted({f for files in by.values() for f in files})}
-    return out, uses
+    return out
 
 
 def digests(root, all_parts):
@@ -144,27 +143,6 @@ def choose(now, state, count=A_DAY):
     rest = oldest(n for n in changed if n not in first)
     half = rest[:max(0, count - len(first)) // 2]
     return [*first, *half, *oldest(n for n in now if n in was and n not in first and n not in half)][:count]
-
-
-def path(uses, start, end):
-    """The shortest way between two features, whoever uses whom: [(feature, feature, (file, file it imports))]."""
-    ways = defaultdict(dict)
-    for a, others in uses.items():
-        for b, pairs in others.items():
-            ways[a].setdefault(b, pairs[0])
-            ways[b].setdefault(a, pairs[0])
-    came, todo = {start: None}, deque([start])
-    while todo and end not in came:
-        at = todo.popleft()
-        for to in sorted(ways[at]):
-            if to not in came:
-                came[to] = at
-                todo.append(to)
-    steps = []
-    while came.get(end):
-        steps.insert(0, (came[end], end, ways[came[end]][end]))
-        end = came[end]
-    return steps
 
 
 # --- asking ----------------------------------------------------------------
@@ -391,7 +369,7 @@ def running():
 
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=("daily", "due", "read", "faults", "path"))
+    ap.add_argument("what", choices=("daily", "due", "read", "faults"))
     ap.add_argument("names", nargs="*")
     ap.add_argument("--count", type=int, default=A_DAY, help="with daily and due: how many parts")
     args = ap.parse_args(argv)
@@ -401,16 +379,7 @@ def main(argv):
             print(f"{fid} {f['harm']}, {f['part']}, since {f['day']}{', not public' if f['secret'] else ''}: {f['fault']}\n"
                   f"  {f['steps']}\n  {', '.join(f['where'])}")
         return 0
-    all_parts, uses = parts(ROOT, features)
-    if args.what == "path":
-        if len(args.names) != 2 or set(args.names) - set(features):
-            ap.error("path needs two ids of design/features.json")
-        steps = path(uses, *args.names)
-        for a, b, (file, target) in steps:
-            print(f"{features[a]['name']} (`{a}`) - {features[b]['name']} (`{b}`): {file} uses {target}")
-        common = [n for n, p in all_parts.items() if n.startswith("_system/") and all(any(f"(`{k}`)" in j for j in p["joints"]) for k in args.names)]
-        print(f"Folders both name: {', '.join(common)}" if common else "No folder that both name.")
-        return 0 if steps or common else 1
+    all_parts = parts(ROOT, features)
     now = digests(ROOT, all_parts)
     if args.what == "due":
         state = load()

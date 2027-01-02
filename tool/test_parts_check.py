@@ -53,11 +53,10 @@ def reader(first, second=()):
 
 
 def test_a_part_is_a_feature_with_what_it_uses_or_a_folder_with_all_who_name_it(repo):
-    found, uses = p.parts(repo, FEATURES)
+    found = p.parts(repo, FEATURES)
     assert set(found) == {"list", "_system/seen"}
     assert "`page`): lib/list.dart -> lib/page.dart" in found["list"]["joints"][0]
     assert found["_system/seen"]["files"] == ["lib/list.dart", "lib/sync.dart"]
-    assert [(a, b) for a, b, _ in p.path(uses, "page", "list")] == [("page", "list")] and not p.path(uses, "page", "sync")
     before = p.digests(repo, found)
     (repo / "lib/page.dart").write_text("const b = 2;\n")
     after = p.digests(repo, found)
@@ -85,7 +84,7 @@ def test_a_fault_needs_both_sides_and_a_reading_to_the_end(repo):
 
 def test_only_what_a_second_reader_confirms_counts_and_a_repair_is_read_again(repo, monkeypatch):
     monkeypatch.setattr(p, "answers", lambda text, name, real=p.answers: real(text, name, repo))
-    found, _ = p.parts(repo, FEATURES)
+    found = p.parts(repo, FEATURES)
     now, s = p.digests(repo, found), state()
     ask = reader({"list": [fault(), fault(fault="Not so"), {"read": "list"}]}, [{"n": 1, "true": True}, {"n": 1, "true": False, "why": "a lock"}])
     assert p.read(["list", "_system/seen"], found, now, s, DAY, repo, ask) == (["list"], ["P1"], [])
