@@ -8,6 +8,7 @@ import 'calendars_page.dart';
 import 'general_page.dart';
 import 'extensions_page.dart';
 import 'maintenance_page.dart';
+import 'online_access_page.dart';
 import 'sync_storage_page.dart';
 
 export '../settings_sheet.dart';
@@ -161,6 +162,14 @@ const settingsSearchEntries = <SettingsSearchEntry>[
     routeName: '$kSettingsRoute/ai',
     builder: _screenshots,
   ),
+  // Surface: settingsAi
+  SettingsSearchEntry(
+    title: 'Online access',
+    keywords: 'claude chatgpt web connector address key tailscale mcp ai',
+    path: kOnlineAccessPath,
+    routeName: '$kSettingsRoute/ai',
+    builder: _online,
+  ),
 ];
 
 Widget _calendars(
@@ -253,3 +262,8 @@ Widget _screenshots(
   ValueChanged<String>? onPaperChanged,
   ValueChanged<ThemeMode>? onThemeChanged,
 }) => screenshotsPage(s);
+Widget _online(
+  SettingsSheet s, {
+  ValueChanged<String>? onPaperChanged,
+  ValueChanged<ThemeMode>? onThemeChanged,
+}) => OnlineAccessPage(online: s.onlineAccess!);

@@ -494,11 +494,14 @@ Shows for each class how much decision data there is for training a small model,
 anthorum mcp <vault>
 anthorum mcp <vault> --new-key
 anthorum mcp <vault> --http --public-url <https address> [--port N]
+anthorum mcp <vault> --http --funnel [--port N]
 ```
 
 Runs the MCP server for agents on standard input and output.
 
 `--http`: the same for chats on the web, by the rules of the [online door](mcp.md#online-door). It listens on this computer only.
+
+`--funnel`: also opens the tunnel to the door, with Tailscale Funnel, until standard input closes. It prints one JSON object a line.
 
 `--new-key`: makes the key of that door, shows it once and ends every sign-in.
 

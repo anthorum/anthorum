@@ -21,6 +21,7 @@ import 'package:anthorum_core/src/doc_edges.dart';
 import 'package:anthorum_core/src/native_edges.dart';
 
 import 'mcp.dart';
+import 'mcp_funnel.dart';
 import 'mcp_http.dart';
 import 'page_commands.dart';
 
@@ -1187,11 +1188,14 @@ Future<int> _mcp(List<String> args) async {
     stdout.writeln(key);
     return 0;
   }
-  var http = false, port = mcpHttpPort;
+  var http = false, funnel = false;
+  int? port;
   String? publicUrl;
   for (var i = 1; i < args.length; i++) {
     if (args[i] == '--http') {
       http = true;
+    } else if (args[i] == '--funnel') {
+      funnel = true;
     } else if (args[i] == '--port' && i + 1 < args.length) {
       port = int.tryParse(args[++i]) ?? -1;
     } else if (args[i] == '--public-url' && i + 1 < args.length) {
@@ -1200,17 +1204,22 @@ Future<int> _mcp(List<String> args) async {
       throw _UsageException('mcp: unknown or unfinished option ${args[i]}');
     }
   }
-  if (!http || publicUrl == null || port < 0 || port > 65535) {
+  if (!http ||
+      funnel == (publicUrl != null) ||
+      (port != null && (port < 0 || port > 65535))) {
     throw _UsageException(
-      'mcp over the web requires --http --public-url https://name.example.org',
+      'mcp over the web requires --http and one of --funnel and '
+      '--public-url https://name.example.org',
     );
   }
+  final keys = DoorKeys(folder, root);
+  if (publicUrl == null) return serveFunnel(root, keys: keys, port: port ?? 0);
   await checkMcpVault(root);
   final server = await McpHttp.start(
     root,
-    keys: DoorKeys(folder, root),
+    keys: keys,
     publicUrl: publicUrl,
-    port: port,
+    port: port ?? mcpHttpPort,
   );
   stderr.writeln(
     'The online door listens on http://${server.address.address}:'

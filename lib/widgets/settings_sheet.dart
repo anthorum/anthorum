@@ -6,6 +6,7 @@ import 'package:anthorum_core/anthorum_core.dart'
 
 import 'package:material_ui/material_ui.dart';
 import '../battery_mode.dart';
+import '../online_access.dart';
 import '../workspace_controller.dart';
 import '../github/github_auth.dart' show githubToken;
 import '../ai/ai_settings.dart';
@@ -18,6 +19,9 @@ import 'incoming/incoming_screen.dart' show IncomingPart;
 
 /// Route name prefix of Settings and its pages ([_closeSettings] in the app).
 const kSettingsRoute = 'settings';
+
+/// Where Settings search shows the page that only a Mac has.
+const kOnlineAccessPath = 'AI › Online access';
 
 // Surface: moreSettings
 // Frame: settings_home
@@ -81,6 +85,7 @@ class SettingsSheet extends StatefulWidget {
     this.onPdfPaperChanged,
     this.batteryMode,
     this.onBatteryModeChanged,
+    this.onlineAccess,
   });
 
   /// Every page of Settings (`settingsSearchEntries`); the first one opens.
@@ -125,6 +130,9 @@ class SettingsSheet extends StatefulWidget {
   /// Phones only (null elsewhere): Settings > General > Battery mode.
   final BatteryMode? batteryMode;
   final ValueChanged<BatteryModeSetting>? onBatteryModeChanged;
+
+  /// macOS only (null elsewhere): Settings > AI > Online access.
+  final OnlineAccess? onlineAccess;
   final String vaultPath;
   final VaultStorage? storage;
   final WorkspaceController? workspace;
@@ -244,11 +252,16 @@ class _SettingsSheetState extends State<SettingsSheet> {
   /// helpers extension on (CX.3). Without a workspace (no vault) all show.
   List<SettingsSearchEntry> get _entries {
     final workspace = widget.workspace;
-    if (workspace == null) return widget.entries;
+    final entries = [
+      for (final entry in widget.entries)
+        if (entry.path != kOnlineAccessPath || widget.onlineAccess != null)
+          entry,
+    ];
+    if (workspace == null) return entries;
     final on = workspace.enabledExtensions.value;
     final ai = workspace.shows(Surface.settingsAi);
     return [
-      for (final entry in widget.entries)
+      for (final entry in entries)
         if ((ai || (entry.path != 'AI' && !entry.path.startsWith('AI ›'))) &&
             (entry.extension == null || on.contains(entry.extension)))
           entry,

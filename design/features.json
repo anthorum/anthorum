@@ -1781,7 +1781,10 @@
         "packages/anthorum_core/lib/src/markdown_typst.dart",
         "packages/anthorum_core/lib/src/note_edit.dart",
         "packages/anthorum_core/lib/src/note_files.dart",
-        "packages/anthorum_core/lib/src/record_write.dart"
+        "packages/anthorum_core/lib/src/record_write.dart",
+        "lib/online_access.dart",
+        "lib/widgets/settings/online_access_page.dart",
+        "packages/anthorum_core/bin/mcp_funnel.dart"
       ]
     },
     "cli": {

@@ -444,6 +444,16 @@ A page about a GitHub repository shows **Repo map · owner/name** above its text
 
 Settings > AI > "Agents only suggest changes" stops connected agents from changing your pages. What they want to add or change waits in Incoming, with the agent's name. Tap a row to see the text, then accept or reject it. If you changed that place yourself in the meantime, the row says "The page changed since" and can only be rejected. The setting holds for all your devices. The work log still saves its own new pages.
 
+## Let Claude or ChatGPT on the web read a box (Mac)
+
+Settings > AI > **Online access** puts the open box online for a chat on the web. It needs Tailscale on the Mac, signed in. It is off until you turn it on, and then works while Anthorum runs.
+
+1. Turn on the switch. The page shows a key, only this once. Keep it like a password.
+2. If **Allow it in Tailscale** appears, open it and allow Funnel. The page goes on by itself.
+3. Copy the address. In Claude, open Settings > Connectors > Add custom connector and paste it, then type the key on the page that opens. In ChatGPT do the same in its settings, with developer mode on.
+
+One box is online at a time: turning it on for another box moves it. Pages with the tag `private` stay closed, and every change waits for you in Incoming. **Make a new key** ends the old key, and every chat has to sign in again.
+
 ## Correct or delete what a decision rests on
 
 A decision that agents remember rests on one paragraph of your page. When you change that paragraph, or delete it or the page, agents stop getting the decision, on every device once it has synced. Incoming then shows "Your text changed" with what the page says now: accept if the decision still holds, or drop it. When nothing is left to rest on, you can only drop it. Decisions you accepted before this version are not checked this way. Earlier versions of a deleted page are kept so that you can bring it back.

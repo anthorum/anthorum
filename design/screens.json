@@ -1341,6 +1341,14 @@
       "status": "covered",
       "test": "test/design/settings_frames_test.dart"
     },
+    "settings_online_access": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "settings_online_access_open": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
     "settings_repairs": {
       "status": "covered",
       "test": "test/design/settings_frames_test.dart"
@@ -1725,7 +1733,7 @@
     }
   },
   "baseline": {
-    "covered": 256,
+    "covered": 258,
     "manual": 11,
     "drift": 259,
     "hashes": {
@@ -1888,7 +1896,7 @@
       "search_actions": "10589199d373dea5b259f29d9d9aec51017cdd36b55af84c9067f7b3aef89e1d",
       "server_delete_dialog": "836bf952fa46c0c57ef6ca8d4458a8acbdc2ed46fd1dcd1448361a0d1ddc5ad3",
       "settings_about": "c0cbd9f327e953a3c13d1d03900e79b3369bcef012c990f3bdb6c232143d9b62",
-      "settings_ai": "54b8611c6d86900af5da4b6a7bc953e21051c7d0f235fe4f2fbcf9c5af6df8db",
+      "settings_ai": "759877e4ccc0a8174138967e301bdc7acdebf006d777070550bf0776df76a95f",
       "settings_calendars": "d12c8ccec8c6be9022b1fa5f1c87e1e778727b593a8ddf5e5b01360a7b7d5623",
       "settings_calendars_removed": "3d67c51df5cfd3600c029f651cc458269574a3b0db246bd7f7c1b96df959bd83",
       "settings_commands": "beb3650dc7a6993b9d48b0c3ea9ce0cd85725ba56317588fd4cdffb5433d7918",
@@ -1897,6 +1905,8 @@
       "settings_general": "5d6ead36ee3c4b8dec9403f8fb229475aee094a39b14ec8f40c3c90560e97087",
       "settings_home": "ed069e795609120340e30c66db4332427441fb9ca6bcaffe44123e0437d6a97d",
       "settings_maintenance": "a1c5b29ef669f764f582a37e3f25e3dddf2a04f017cdb53943c2230bf9f99c5a",
+      "settings_online_access": "dda0b776a96dd39a8f81d05b16b692af41b0cbe47dfc050fabb2576cfd86e05a",
+      "settings_online_access_open": "139d9a62352097e28142a4daae352a6b7a63acd0b7f0ea7ae324de07ddf1c2fa",
       "settings_repairs": "8eaf51e8360157f4a9454bd3903106703d3d792b4b66dccdc4ce3e2f5c94d6e2",
       "settings_sync_storage": "2fb9c62a49a571b075a8010602f49eaa8400c8ebe111231f8ac864630bf8837c",
       "share_device_remove_dialog": "083f8dbb00cd3a2aff59919d6ee2da1e835285bc33462b36ceff2dfb095fe9c1",

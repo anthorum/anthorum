@@ -23,7 +23,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Use the Anthorum MCP from Claude and ChatGPT on the web",
   status: "todo",
   tags: ("idea",),
-  properties: (left: "partly built; left: the switch in Settings that starts the door and the tunnel, a try with a real Claude chat and a real ChatGPT chat", column: "now"),
+  properties: (left: "partly built; left: a try with a real Claude chat and a real ChatGPT chat", column: "now"),
 )
 
 #tylog.task(
@@ -846,7 +846,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.115",
   text: "Measure how exact the big computer's default model (Qwen4-35B-A3B UD-IQ1_S) is against larger...",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "later"),
 )
@@ -886,6 +886,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.121",
   text: "The small model improves itself on the user's own computer: approved corrections become training examples,...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.116",
+  text: "After a hard kill of anthorum --funnel the Tailscale child can stay and point at a closed port: end it at...",
   status: "todo",
   tags: ("idea",),
   properties: (column: "later"),

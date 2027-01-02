@@ -29,6 +29,7 @@ import '../first_page.dart';
 import '../group_spaces.dart' show settledGroupSpace;
 import '../module_pack_io.dart';
 import '../nextcloud_sync.dart';
+import '../online_access.dart';
 import '../p2p/p2p_node.dart';
 import '../sample_vault.dart';
 import '../scanner.dart';
@@ -188,6 +189,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
         registry.batteryMode,
       );
       home.followSyncWhen(registry);
+      if (home.onDevice) OnlineAccess.instance?.follow(registry);
       if (Platform.isAndroid) {
         if (registry.entries.isEmpty) {
           start = await _askStart();

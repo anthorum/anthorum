@@ -156,6 +156,7 @@
     },
     "lib/widgets/settings/agent_writes_switch.dart": "settingsAi",
     "lib/widgets/settings/ai_page.dart": {
+      "Online access": "settingsAi",
       "Screenshots": "settingsAi",
       "Share as setup": "settingsAi"
     },
@@ -194,6 +195,10 @@
       "Start at login": "settingsGeneral"
     },
     "lib/widgets/settings/github_sign_in.dart": "settingsExtensions",
+    "lib/widgets/settings/online_access_page.dart": {
+      "Allow it in Tailscale": "settingsAi",
+      "Make a new key": "settingsAi"
+    },
     "lib/widgets/settings/repairs_page.dart": "moreIncoming",
     "lib/widgets/settings/settings_catalog.dart": {
       "AI": "settingsAi",
@@ -208,6 +213,7 @@
       "General": "settingsGeneral",
       "Maintenance": "settingsMaintenance",
       "News desk": "settingsExtensions",
+      "Online access": "settingsAi",
       "OpenLabTwin": "settingsExtensions",
       "Screenshots": "settingsAi",
       "Servers": "settingsAi",
@@ -334,6 +340,7 @@
     "ImageCropPage": "editor",
     "IncomingScreen": "moreIncoming",
     "KnowledgeScreen": "barSearch",
+    "OnlineAccessPage": "settingsAi",
     "OutsideReaderScreen": "createBook",
     "PageCheckScreen": "moreDigitisation",
     "PageVersionPage": "pageVersions",

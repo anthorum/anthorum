@@ -8,6 +8,7 @@ import 'package:anthorum/battery_mode.dart';
 import 'package:anthorum/calendar_link.dart';
 import 'package:anthorum/diagnostics/error_reports.dart';
 import 'package:anthorum/nextcloud_sync.dart' show NextcloudConfig;
+import 'package:anthorum/online_access.dart';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/anthorum_core.dart'
@@ -35,11 +36,13 @@ import 'package:anthorum/widgets/settings/general_page.dart';
 import 'package:anthorum/widgets/incoming/duplicate_cards.dart';
 import 'package:anthorum/widgets/incoming/incoming_screen.dart';
 import 'package:anthorum/widgets/settings/maintenance_page.dart';
+import 'package:anthorum/widgets/settings/online_access_page.dart';
 import 'package:anthorum/widgets/settings/repairs_page.dart';
 import 'package:anthorum/widgets/settings/sync_storage_page.dart';
 import 'package:anthorum/widgets/settings/settings_catalog.dart';
 import 'package:anthorum/widgets/vaults_sheet.dart';
 
+import '../support/online_door.dart';
 import '../support/settle.dart';
 import '../support/temp_dir.dart';
 import 'support/frame_digest.dart';
@@ -76,7 +79,9 @@ SettingsSheet _settings({
   VoidCallback? onSemanticSearch,
   BatteryMode? batteryMode,
   VaultStorage? storage,
+  OnlineAccess? onlineAccess,
 }) => SettingsSheet(
+  onlineAccess: onlineAccess,
   entries: settingsSearchEntries,
   // The AI rows are live, as in the app; the frames open none of them.
   audioPolicyRead: () => throw UnimplementedError(),
@@ -365,11 +370,36 @@ void main() {
             onShareAiSetup: () {},
             onSemanticSearch: () {},
             storage: _NoFiles(),
+            onlineAccess: FakeDoor().access(),
           ),
         ),
-        height: 900,
+        height: 980,
       );
       _expectFrame(tester, 'settings_ai', brightness);
+    });
+
+    testWidgets('settings_online_access ${brightness.name} frames', (
+      tester,
+    ) async {
+      final dir = Directory.systemTemp.createTempSync('online-frame-');
+      addTearDown(() => deleteTempDir(dir));
+      final door = FakeDoor();
+      final online = door.access()
+        ..follow(onlineRegistry(File('${dir.path}/vaults.json')));
+      await _pump(
+        tester,
+        brightness,
+        OnlineAccessPage(online: online),
+        height: 980,
+      );
+      _expectFrame(tester, 'settings_online_access', brightness);
+
+      await tester.tap(find.byType(Switch));
+      await settleUntil(tester, () => door.runs.length == 2);
+      door.last.say({'state': 'open', 'url': 'https://mac.example.org/mcp'});
+      await settleUntil(tester, () => online.state == OnlineState.open);
+      await tester.pumpAndSettle();
+      _expectFrame(tester, 'settings_online_access_open', brightness);
     });
 
     testWidgets('settings_calendars ${brightness.name} frame', (tester) async {

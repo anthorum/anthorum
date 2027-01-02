@@ -195,6 +195,10 @@
     "NextcloudConnectDialog": [
       "nextcloud_connect"
     ],
+    "OnlineAccessPage": [
+      "settings_online_access",
+      "settings_online_access_open"
+    ],
     "OpenSharePassphraseDialog": [
       "share_open_passphrase"
     ],
