@@ -35,6 +35,44 @@ void main() {
     expect(_enabled(merged), {'scan': false, 'news': false});
   });
 
+  test('a calendar that one device renamed stays one calendar', () {
+    List<int> feeds(Map<String, String> names) => utf8.encode(
+      jsonEncode({
+        'feeds': [
+          for (final MapEntry(:key, :value) in names.entries)
+            {'id': key, 'name': value},
+        ],
+      }),
+    );
+    Object? merged(Map<String, String> here, Map<String, String> there) =>
+        jsonDecode(
+          utf8.decode(
+            mergeSettingsJson(
+              local: feeds(here),
+              remote: feeds(there),
+              base: feeds({'a': 'Work', 'b': 'Home'}),
+              path: '_system/settings/calendars.json',
+            )!,
+          ),
+        );
+    Object? list(Map<String, String> names) =>
+        jsonDecode(utf8.decode(feeds(names)));
+    expect(
+      merged({'a': 'Lab', 'b': 'Home'}, {'a': 'Work', 'c': 'Trip'}),
+      list({'a': 'Lab', 'c': 'Trip'}),
+    );
+    // Renamed on both: one calendar, with the name of this device.
+    expect(
+      merged({'a': 'Lab', 'b': 'Home'}, {'a': 'Office', 'b': 'Home'}),
+      list({'a': 'Lab', 'b': 'Home'}),
+    );
+    // Removed there and renamed here: what was changed stays.
+    expect(
+      merged({'a': 'Lab', 'b': 'Home'}, {'b': 'Home'}),
+      list({'a': 'Lab', 'b': 'Home'}),
+    );
+  });
+
   test('other keys keep the local copy, filled from the remote', () {
     final merged = mergeSettingsJson(
       local: _file({'scan': true}, {'purpose': 'lab'}),

@@ -332,9 +332,6 @@ extension _PathSync on NextcloudSync {
       }
     }
 
-    final localChanged = previous == null
-        ? localExists
-        : localHash != previous.localSha256;
     final remoteChanged = previous == null
         ? remoteExists
         : !remoteExists ||
@@ -342,6 +339,13 @@ extension _PathSync on NextcloudSync {
                   ? NextcloudSync._normEtag(remoteFile.etag) !=
                         NextcloudSync._normEtag(previous.remoteEtag)
                   : _isChanged(remoteTime, previous.remoteMillis));
+    final localChanged = previous == null
+        ? localExists
+        : localHash != previous.localSha256 ||
+              localExists &&
+                  remoteChanged &&
+                  isMergedJsonPath(path) &&
+                  await vault.sharedSince(path, localHash!, remote: _listsWith);
     if (_tooLarge(localStat?.size) &&
             localChanged &&
             !(remoteExists && remoteFile.sha256 == localHash) ||
@@ -589,10 +593,7 @@ extension _PathSync on NextcloudSync {
             unresolvedConflict.peerId ==
                 (config.isPeer ? config.peerId : null) &&
             previous?.localSha256 != null) {
-          final base = await vault.localRevisionBytes(
-            path,
-            previous!.localSha256!,
-          );
+          final base = await _lastShared(vault, path, previous!.localSha256!);
           if (base != null &&
               await _mergeBothChanged(
                     local: bytes,
@@ -951,6 +952,14 @@ extension _PathSync on NextcloudSync {
             localRead ??= await vault.storage.readBytes(path);
         final remoteHash = await _sha256(captured.file);
         final latest = (await _loadSyncState(vault)).cursors[nfcPath(path)];
+        // The text both sides last agreed on, when this device kept it: a line
+        // or a thing in a list that one side deleted since then stays deleted.
+        final base = stateRecovered
+            ? null
+            : await _lastShared(vault, path, previous?.localSha256);
+        // A list is the same again once a thing is added and removed, so there
+        // an old text does not say that the other side is behind.
+        final oldIsBehind = base == null || !isMergedJsonPath(path);
         if (remoteHash == localHash) {
           await captured.file.delete();
           skipped++;
@@ -962,8 +971,9 @@ extension _PathSync on NextcloudSync {
                       path,
                       utf8.decode(await ours(), allowMalformed: true),
                     ))) &&
-            (remoteHash == previous?.uploadedSha256 ||
-                remoteHash == latest?.uploadedSha256 ||
+            (oldIsBehind &&
+                    (remoteHash == previous?.uploadedSha256 ||
+                        remoteHash == latest?.uploadedSha256) ||
                 (previous?.remoteConfirmed == false &&
                     remoteHash == previous?.localSha256) ||
                 (latest?.remoteConfirmed == false &&
@@ -972,7 +982,8 @@ extension _PathSync on NextcloudSync {
                     latest?.remoteEtag != null &&
                     NextcloudSync._normEtag(captured.etag) ==
                         NextcloudSync._normEtag(latest!.remoteEtag)) ||
-                await vault.hasLocalRevision(path, remoteHash))) {
+                oldIsBehind &&
+                    await vault.hasLocalRevision(path, remoteHash))) {
           await captured.file.delete();
           action = SyncAction.upload;
           await snapshotForUpload();
@@ -1131,20 +1142,14 @@ extension _PathSync on NextcloudSync {
               remote: await theirs(),
               path: path,
               neverSynced: previous == null,
-              // The text both sides last agreed on, when this device kept
-              // it: a line one side deleted since then stays deleted.
-              base: previous?.localSha256 == null
-                  ? null
-                  : await vault.localRevisionBytes(
-                          path,
-                          previous!.localSha256!,
-                        ) ??
-                        (path.endsWith('.typ')
-                            ? baseBeforeRename([
-                                await ours(),
-                                await theirs(),
-                              ], previous.localSha256!)
-                            : null),
+              base:
+                  base ??
+                  (path.endsWith('.typ') && previous?.localSha256 != null
+                      ? baseBeforeRename([
+                          await ours(),
+                          await theirs(),
+                        ], previous!.localSha256!)
+                      : null),
             )
             case final merged?) {
           // Both copies gained lines (two devices adding entries to one
@@ -1153,6 +1158,7 @@ extension _PathSync on NextcloudSync {
           // it was built from, so a third writer turns it back into a
           // conflict on the next pass instead of being overwritten.
           final mergedFromEtag = captured.etag;
+          final mergedFrom = await theirs();
           await captured.file.delete();
           await _replaceLocal(
             vault.storage,
@@ -1165,6 +1171,14 @@ extension _PathSync on NextcloudSync {
           localHash = sha256.convert(merged).toString();
           localStat = await vault.storage.stat(path) ?? localStat;
           recordedAt = DateTime.now().millisecondsSinceEpoch;
+          // All of the other copy is in the text here now, also when the upload
+          // fails: what is removed from now on was removed here.
+          await _keepShared(
+            vault,
+            path,
+            mergedFrom,
+            after: previous?.localSha256,
+          );
           try {
             uploadedRemoteEtag = await _uploadStorage(
               path,
@@ -1611,6 +1625,7 @@ extension _PathSync on NextcloudSync {
             uploadedRemoteEtag ?? observedRemoteEtag ?? remoteFile?.etag,
           ),
         );
+        await _keepSharedNow(vault, path, cursor.localSha256, previous);
       } else if (!nextLocalExists && !nextRemoteExists) {
         updateCursor = true;
       }
@@ -1639,6 +1654,58 @@ extension _PathSync on NextcloudSync {
       sameContent: downloadedHash != null && downloadedHash == localHash,
       observedEtag: observedRemoteEtag,
     );
+  }
+
+  String get _listsWith => _remoteKey.substring(0, 16);
+
+  /// The text of [path] that both sides had when sync knew of [hash].
+  Future<List<int>?> _lastShared(
+    Vault vault,
+    String path,
+    String? hash,
+  ) async => isMergedJsonPath(path)
+      ? await vault.sharedList(path, hash, remote: _listsWith)
+      : hash == null
+      ? null
+      : await vault.localRevisionBytes(path, hash);
+
+  /// Keeps [text] of a list the app merges: both sides have all that is in it.
+  /// Reports of computers that help change every minute and have one writer.
+  Future<void> _keepShared(
+    Vault vault,
+    String path,
+    List<int> text, {
+    required String? after,
+  }) async {
+    if (!isMergedJsonPath(path) ||
+        path.startsWith('_system/workers/') ||
+        text.length > Vault.syncedTextLimit) {
+      return;
+    }
+    await vault.rememberSharedList(
+      path,
+      text,
+      remote: _listsWith,
+      after: after,
+    );
+  }
+
+  /// [_keepShared] with the text on the disk, when that still is [hash].
+  Future<void> _keepSharedNow(
+    Vault vault,
+    String path,
+    String? hash,
+    SyncCursor? previous,
+  ) async {
+    if (!isMergedJsonPath(path) ||
+        hash == previous?.localSha256 &&
+            await vault.knowsSharedList(path, _listsWith)) {
+      return;
+    }
+    final text = await vault.storage.readBytes(path);
+    // Changed meanwhile: that one is not shared yet.
+    if (sha256.convert(text).toString() != hash) return;
+    await _keepShared(vault, path, text, after: previous?.localSha256);
   }
 
   /// Null to decide as without a server. [localChanged] and [remoteChanged]

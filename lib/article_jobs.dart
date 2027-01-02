@@ -59,10 +59,19 @@ class SharedArticle {
   }) async {
     String? from;
     if (await storage.exists(path)) {
-      // Half written by a worker or a sync: there is a job.
       final job = ArticleJob._read(await storage.readText(path));
       final status = job?['status'];
-      if (status != 'failed' && status != 'error') return '$status';
+      // Just now half written by a worker or a sync: there is a job. One that
+      // stays broken shows nowhere, so the page is asked for again.
+      final written = (await storage.stat(path))?.modified;
+      final broken =
+          status is! String &&
+          written != null &&
+          (now ?? DateTime.now()).difference(written) >
+              const Duration(minutes: 1);
+      if (!broken && status != 'failed' && status != 'error') {
+        return status is String ? status : 'queued';
+      }
       from = job?['origin'] as String?;
     }
     await storage.createDirectory('_system/jobs/articles');

@@ -401,9 +401,7 @@ Uint8List? mergeSettingsJson({
   required String path,
   List<int>? base,
 }) {
-  if (!path.endsWith('.json') || !_mergeableJsonFolders.any(path.startsWith)) {
-    return null;
-  }
+  if (!isMergedJsonPath(path)) return null;
   Object? read(List<int>? bytes) {
     if (bytes == null) return null;
     try {
@@ -470,6 +468,10 @@ const _mergeableJsonFolders = [
   groupSeenPath,
 ];
 
+/// Whether [mergeSettingsJson] joins two copies of [path].
+bool isMergedJsonPath(String path) =>
+    path.endsWith('.json') && _mergeableJsonFolders.any(path.startsWith);
+
 /// Folders where each file is one device's or worker's latest report, so the
 /// newer report replaces the older one whole. Mixing two reports would make
 /// counts nobody measured.
@@ -483,9 +485,8 @@ const _latestReportFolders = [
 /// Whether sync settles two copies of [path] itself: a file the app writes, not
 /// a person. [mergeSettingsJson], [mergeJsonLines] and [newerReport] do it.
 bool isAppStatePath(String path) =>
-    path.endsWith('.json') &&
-        (_mergeableJsonFolders.any(path.startsWith) ||
-            _latestReportFolders.any(path.startsWith)) ||
+    isMergedJsonPath(path) ||
+    path.endsWith('.json') && _latestReportFolders.any(path.startsWith) ||
     path.startsWith('_system/') && path.endsWith('.jsonl');
 
 /// The newer of two copies of a status report ([_latestReportFolders]), by the
@@ -580,6 +581,17 @@ Object? _sorted(Object? value) {
   return value;
 }
 
+/// The items of [list] by their id; null when one has none or two have the same.
+Map<String, dynamic>? _byId(List<Object?> list) {
+  final byId = <String, dynamic>{};
+  for (final item in list) {
+    if (item is! Map || item['id'] is! String) return null;
+    if (byId.containsKey(item['id'])) return null;
+    byId[item['id'] as String] = item;
+  }
+  return byId;
+}
+
 Object? _mergeJson(
   Object? base,
   Object? a,
@@ -619,6 +631,19 @@ Object? _mergeJson(
     return result;
   }
   if (a is List && b is List) {
+    // Things with an id (calendars): one that a side renamed is the same one.
+    if ((_byId(a), _byId(b)) case (final mine?, final theirs?)) {
+      final before = hasBase && base is List ? _byId(base) : null;
+      final merged = _mergeJson(
+        before,
+        mine,
+        theirs,
+        hasBase: before != null,
+        keyPath: keyPath,
+        bothChanged: bothChanged,
+      );
+      return [...(merged! as Map).values];
+    }
     final removed = <String>{};
     if (hasBase && base is List) {
       final inA = a.map((e) => jsonEncode(_sorted(e))).toSet();

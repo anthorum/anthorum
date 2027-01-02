@@ -72,6 +72,17 @@ void main() {
     },
   );
 
+  test('a broken job counts as waiting only while it is new', () async {
+    final shared = SharedArticle.parse('https://example.org/a')!;
+    for (final broken in ['', '{"status": ']) {
+      await storage.writeText(shared.path, broken);
+      expect(await shared.enqueue(storage), 'queued');
+      final later = DateTime.now().add(const Duration(minutes: 2));
+      expect(await shared.enqueue(storage, now: later), isNull);
+      expect((await loadArticleJobs(storage)).single.url, shared.url);
+    }
+  });
+
   test('a job this device takes is finished or given back', () async {
     final shared = SharedArticle.parse('https://example.org/a')!;
     await shared.enqueue(storage, device: 'phone-a');

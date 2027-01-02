@@ -32,6 +32,8 @@ their history is in the commit log and the GitHub release notes.
 - After you say yes to a big sync with a connected device, it starts at once, also while sync waits for Wi-Fi or its time.
 - A single deleted page now asks for a sync to Nextcloud right away, as an edit does.
 - Two devices that each saved a search under one name keep both: the second shows as "name (2)", and deleting one no longer deletes the other.
+- A saved search, a star or a calendar that you remove on one device stays removed after a sync; before, it often came back from another device. A calendar renamed on one device no longer shows twice, and two devices that change different settings both keep their change.
+- A link on today's page becomes a link to its saved page only when you asked for it there or choose **Save links as articles**.
 - Settings > Calendars: a change no longer undoes what another device changed while the page was open, and that change shows on the page.
 - Ticking a task that is an item of a list keeps the bullet and the indent.
 - A star set on another device shows at once after a sync, and a tap on a star that was not shown yet no longer removes it. Journal days with a star are under Library > Pages > Favorites.

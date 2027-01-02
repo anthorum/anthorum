@@ -506,7 +506,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     int generation,
     Set<String> paths,
   ) async {
-    final files = {...typstPackageFiles};
+    final changed = <String, Uint8List?>{};
     for (final path in paths) {
       try {
         final bytes = await opened.storage.exists(path)
@@ -517,12 +517,8 @@ extension _WorkspaceVaultOpen on WorkspaceController {
           bibliographySource = utf8.decode(bytes ?? const []);
         } else if (path == Vault.zoteroBibPath) {
           zoteroBibSource = utf8.decode(bytes ?? const []);
-        } else if (bytes != null) {
-          files[path] = files['/$path'] = bytes;
         } else {
-          files
-            ..remove(path)
-            ..remove('/$path');
+          changed[path] = changed['/$path'] = bytes;
         }
         if (path == Vault.helperPath && bytes != null) {
           helperSource = utf8.decode(bytes);
@@ -532,7 +528,12 @@ extension _WorkspaceVaultOpen on WorkspaceController {
         unawaited(AppLog.instance?.record('read $path again', error, stack));
       }
     }
-    typstPackageFiles = files;
+    // On the files as they are now: opening the box may have read more meanwhile.
+    typstPackageFiles = {
+      for (final MapEntry(:key, :value) in typstPackageFiles.entries)
+        if (!changed.containsKey(key)) key: value,
+      for (final MapEntry(:key, :value) in changed.entries) key: ?value,
+    };
     notifyListeners();
   }
 

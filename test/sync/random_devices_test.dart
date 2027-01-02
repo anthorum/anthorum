@@ -22,10 +22,6 @@ final _seed = int.parse(Platform.environment['ANTHORUM_SEED'] ?? '1');
 final _runs = int.parse(Platform.environment['ANTHORUM_RUNS'] ?? '6');
 const _steps = 40;
 
-/// `ANTHORUM_SMALL_FILES=1`: the devices also save and remove searches, stars
-/// and calendars, the files of a box that are not pages. Off until the faults
-/// it finds are repaired (docs/dev/testing.md).
-final _small = Platform.environment['ANTHORUM_SMALL_FILES'] == '1';
 const _calendars = WorkspaceController.calendarsSyncPath;
 
 class _Stopped implements Exception {
@@ -40,34 +36,41 @@ class _StoppingStorage extends LocalVaultStorage {
   /// Writes until the app stops; null for never.
   int? left;
 
-  void _write() {
+  /// Whether the app stopped between moving a list and noting what both sides
+  /// have of it.
+  bool unnoted = false;
+
+  void _write(String path) {
     final left = this.left;
     if (left == null) return;
-    if (left <= 0) throw const _Stopped();
+    if (left <= 0) {
+      unnoted |= path.contains('/shared-');
+      throw const _Stopped();
+    }
     this.left = left - 1;
   }
 
   @override
   Future<void> writeBytes(String path, List<int> bytes) async {
-    _write();
+    _write(path);
     await super.writeBytes(path, bytes);
   }
 
   @override
   Future<void> appendBytes(String path, List<int> bytes) async {
-    _write();
+    _write(path);
     await super.appendBytes(path, bytes);
   }
 
   @override
   Future<void> delete(String path) async {
-    _write();
+    _write(path);
     await super.delete(path);
   }
 
   @override
   Future<bool> renameFile(String from, String to) async {
-    _write();
+    _write(to);
     return super.renameFile(from, to);
   }
 }
@@ -87,6 +90,13 @@ class _World {
   /// name of its own, and those a device removed again.
   final added = <String>{};
   final removed = <String>{};
+
+  /// Devices that stopped in the one moment that leaves a list they moved
+  /// without the note of it. To them it is a list of their own, so what is
+  /// removed anywhere before their next whole sync, or was removed elsewhere
+  /// and still is in that list, may come back: kept rather than lost.
+  final _unnoted = <int>{};
+  final _mayReturn = <String>{};
   final roots = <Directory>[];
   final vaults = <Vault>[];
   late final HttpServer server;
@@ -170,6 +180,7 @@ class _World {
     final name = remove ? here[random.nextInt(here.length)] : '$kind-$number';
     diary.add('$number: device $device, ${remove ? 'removes' : 'adds'} $name');
     (remove ? removed : added).add(name);
+    if (remove && _unnoted.isNotEmpty) _mayReturn.add(name);
     if (kind == 'search') {
       final store = SavedSearchStore(storage);
       final search = SavedSearch(name: name, query: 'words of $name');
@@ -193,7 +204,7 @@ class _World {
 
   Future<void> step(int number) async {
     final device = random.nextInt(3);
-    if (_small && random.nextInt(4) == 0) return _smallStep(number, device);
+    if (random.nextInt(4) == 0) return _smallStep(number, device);
     final storage = vaults[device].storage;
     final here = await pages(device);
     final path = here.isEmpty ? '' : here[random.nextInt(here.length)];
@@ -249,12 +260,17 @@ class _World {
     );
     try {
       await _sync(device, pushOnly: pushOnly);
+      if (trouble > 1 && !pushOnly) _unnoted.remove(device);
     } on Exception {
       if (trouble > 1) rethrow;
     } finally {
       _failAfter = -1;
       if (storage.left == 0) {
         stops++;
+        if (storage.unnoted) {
+          _unnoted.add(device);
+          _mayReturn.addAll(removed.intersection(await small(device)));
+        }
         vaults[device] = _start(device); // the app starts again
       } else {
         storage.left = null;
@@ -317,7 +333,6 @@ class _World {
       isEmpty,
       reason: '$this\nlines that nobody took out are gone',
     );
-    if (!_small) return;
     final held = [
       for (var device = 0; device < 3; device++) await small(device),
     ];
@@ -329,7 +344,7 @@ class _World {
       reason: '$this\nsearches, stars or calendars nobody removed are gone',
     );
     expect(
-      removed.intersection(held[0]),
+      removed.difference(_mayReturn).intersection(held[0]),
       isEmpty,
       reason: '$this\nremoved searches, stars or calendars came back',
     );
