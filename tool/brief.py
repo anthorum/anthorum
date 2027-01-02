@@ -270,7 +270,9 @@ def brief(words, board, tracker, ask=decisions, learned=lessons.history):
     found = ask()
     if not words:
         old = main_folder.problem()
-        start = fit([*([old, ""] if old else []), roadmap.plan(board, tracker),
+        # A full Next (ten tasks) must not push the Later line out of the limit: each task keeps its first words.
+        plan = "\n".join(line if len(line) <= 110 else line[:107] + "..." for line in roadmap.plan(board, tracker).split("\n"))
+        start = fit([*([old, ""] if old else []), plan,
                      "", "One task with its decisions: python3 tool/brief.py ID"])
         return "\n\n".join([start, *([every(found)] if found else []), *newest(learned())])
     parts, asked = [], words
