@@ -144,6 +144,7 @@ flowchart LR
   f_mcp --- d_revisions
   f_page_versions --- d_revisions
   f_sync_dash --- d_revisions
+  f_incoming --- d_screenshots
   f_screenshots --- d_screenshots
   f_screenshots_ocr --- d_screenshots
   f_settings --- d_screenshots
@@ -233,7 +234,7 @@ Not drawn, because they carry every folder of a box: Command line (9 folders), I
 | Disk space and size tree (`disk_space`) | Settings > Maintenance, with Developer on; CLI |  |
 | Extension switches and catalogue (`extensions`) | Settings > Extensions | modules, settings |
 | Packs, short commands, AI setup packs (`packs`) | Settings > Extensions > Packs; CLI pack-* | bibliography, databases, favorites, modules, saved-searches, settings, templates |
-| Incoming: questions, what the app did, what it remembers (`incoming`) | More > Incoming; the Incoming button under a day; the hourglass in the bar | clusters |
+| Incoming: questions, what the app did, what it remembers (`incoming`) | More > Incoming; the Incoming button under a day; the hourglass in the bar | clusters, screenshots |
 | Repairs and automatic healing (`healing`) | Incoming cards; Incoming > Did by itself; CLI heal | enrich, format, heal, tylog |
 | What Anthorum learned (`learning`) | Incoming > Remembers; CLI and MCP learn_report |  |
 | Problems, health report, doctor (`health`) | Incoming; Maintenance; CLI doctor, vault-health | index, theme, tylog |

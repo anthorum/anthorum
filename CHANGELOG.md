@@ -15,6 +15,10 @@ their history is in the commit log and the GitHub release notes.
 - A tap in the list of boxes opens the box at once. Only the very first tap shows its page; later the page is behind the button beside its name.
 - One **New box** in the list instead of New box and New shared box: any box can be shared later. **Share with someone** still starts a new shared box.
 
+### Changed
+
+- Incoming says when new screenshots have not been read for more than two hours, since when and why. Before, they were missing without a word.
+
 ## 0.56.0+246
 
 In short: the graph shows how two pages connect, and Older versions marks the words that changed. A chat on the web (Claude, ChatGPT) can read your box through a door you open yourself, and only suggests changes. Seven features have one name each. A saved search, star or calendar that you remove stays removed on every device. About forty faults are repaired after a check of the whole app before the first testers.

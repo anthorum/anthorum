@@ -992,7 +992,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g1",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "43", column: "later",),
+  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "44", column: "later",),
 )
 
 #tylog.task(
@@ -3166,7 +3166,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "A test run never blocks the reading of screenshots: the nightly role test holds a lock of its own and ends...",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "later"),
+  properties: (left: "partly built; left: the lock and the time limit, in the reading job's own scripts on the Mac", column: "later"),
 )
 
 #tylog.task(
