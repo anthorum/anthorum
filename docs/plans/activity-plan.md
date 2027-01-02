@@ -4707,6 +4707,8 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [x] `idea` ID.112 On a phone the Timeline map shows a day with a count and no page beside it, when its pages are listed under a later day (packages/anthorum_ui/lib/graph_layout.dart) (found 2027-01-01)
 - [ ] `idea` ID.113 `flutter analyze` at the repository root passes in a fresh work tree: today it fails until `packages/button_walk/example` had its own `flutter pub get`, so a worker's good change is called failed (found 2027-01-01)
 - [ ] `idea` ID.114 seven features had two names on screens (Backlinks, Digitisation, Audio, Semantic search, Convert namespace, Extension packs, Review in five senses) (found 2027-01-01)
+- [ ] `idea` ID.115 The tunnel command (mcp_funnel.dart) reads Tailscale's messages by wording from memory: check 'Available on the internet:' and the port-in-use text against a real run, with the owner's yes (found 2027-01-02)
+- [ ] `idea` ID.116 After a hard kill of anthorum --funnel the Tailscale child can stay and point at a closed port: end it at the next start (found 2027-01-02)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 
