@@ -146,6 +146,7 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
     final loadGeneration = ++_mountLoadGeneration;
     shareSpace = await readShareSpace(storage);
     await reloadGroupRole();
+    if (groupAsksWho) onGroupChanged?.call();
     try {
       final path = await settingsPathFor(storage, mountsSettingsPath);
       final loaded = await readMounts(storage, path);

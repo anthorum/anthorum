@@ -583,10 +583,19 @@ class WorkspaceController extends ChangeNotifier {
   /// The owner of the open shared vault lets this person only read it.
   bool groupReadOnly = false;
 
-  /// Whether this person only reads [opened].
-  Future<bool> _readsGroup(Vault opened) async {
+  /// This device does not know whose it is, in a box where someone only reads:
+  /// it came from a server, and no page is changed until the person says it.
+  bool groupAsksWho = false;
+
+  /// Whether this person only reads [opened], and whether that is so only
+  /// because nobody said yet who they are.
+  Future<({bool reads, bool asksWho})> _readsGroup(Vault opened) async {
     final space = await readGroupSpace(opened.storage);
-    return space != null && space.readsOnly(await readGroupMe(opened.storage));
+    if (space == null) return (reads: false, asksWho: false);
+    final me = await readGroupMe(opened.storage);
+    final asksWho =
+        me == null && space.people.any((p) => space.readsOnly(p.id));
+    return (reads: asksWho || space.readsOnly(me), asksWho: asksWho);
   }
 
   /// Reads the role again while words typed here could not be saved.
@@ -596,11 +605,14 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> reloadGroupRole() async {
     final opened = vault;
     if (opened == null) return;
-    final reads = await _readsGroup(opened);
-    if (reads == groupReadOnly || !identical(vault, opened)) return;
+    final (:reads, :asksWho) = await _readsGroup(opened);
+    if (!identical(vault, opened) ||
+        reads == groupReadOnly && asksWho == groupAsksWho) {
+      return;
+    }
     // Words typed until now are saved while the page still takes them.
     // A save is also not done when typing went on during it.
-    if (reads) {
+    if (reads && !groupReadOnly) {
       flushEditor?.call();
       for (var tries = 0; dirty; tries++) {
         if (tries == 5 || tries > 0 && saveUnanswered) {
@@ -610,12 +622,13 @@ class WorkspaceController extends ChangeNotifier {
         }
         await save();
         // The role can be given back meanwhile.
-        final still = await _readsGroup(opened);
+        final still = (await _readsGroup(opened)).reads;
         if (_disposed || !identical(vault, opened) || !still) return;
         flushEditor?.call();
       }
     }
     groupReadOnly = reads;
+    groupAsksWho = asksWho;
     notifyListeners();
   }
 
@@ -647,7 +660,9 @@ class WorkspaceController extends ChangeNotifier {
   String? get readOnlyLine {
     // Said with a button of its own.
     if (ownVault != null) return null;
-    if (groupReadOnly && note != null) return readsOnlyLine;
+    if (groupReadOnly && note != null) {
+      return groupAsksWho ? whoLine : readsOnlyLine;
+    }
     final name = extensionName;
     // What someone shared is no extension of this person.
     return name == null || noteIsShared ? name : 'extension · $name';
@@ -656,6 +671,10 @@ class WorkspaceController extends ChangeNotifier {
   /// What someone who only reads a shared vault is told on its pages.
   static const readsOnlyLine =
       'You can read this box. You can’t change its pages.';
+
+  /// The same, until the person said who they are ([groupAsksWho]).
+  static const whoLine =
+      'To change pages, open About this box and say who you are.';
 
   String source = '';
   String status = 'Opening box...';

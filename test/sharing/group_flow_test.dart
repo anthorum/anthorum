@@ -153,6 +153,54 @@ void main() {
     ]);
   });
 
+  testWidgets('a box from a server asks who you are and then lets you write', (
+    tester,
+  ) async {
+    final storage = MemoryVault();
+    final workspace = StillWorkspace(storage);
+    addTearDown(workspace.dispose);
+    await createGroupSpace(
+      storage,
+      const GroupSpace(
+        id: 'trip',
+        name: 'Trip',
+        rolesAt: 1,
+        members: [
+          GroupMember(
+            id: 'teo',
+            name: 'Teo',
+            role: GroupRole.owner,
+            knowsRoles: true,
+          ),
+          GroupMember(
+            id: 'ana',
+            name: 'Ana',
+            role: GroupRole.read,
+            knowsRoles: true,
+          ),
+        ],
+      ),
+    );
+    final host = await flowHost(tester, workspace);
+    final flow = GroupFlow(
+      _GroupHost(host.context, workspace, host.vaultRegistry),
+    );
+    final looking = flow.lookGroupEnded();
+    await tester.pumpAndSettle();
+    expect(workspace.groupReadOnly, isTrue);
+    await tester.tap(find.text('Teo'));
+    await tester.pumpAndSettle();
+    await looking;
+    expect(workspace.groupReadOnly, isFalse);
+
+    // Left without an answer, it does not ask again and again.
+    await storage.delete('_system/group/me.json');
+    await flow.lookGroupEnded();
+    await tester.pumpAndSettle();
+    expect(find.text('Teo'), findsNothing);
+    expect(workspace.groupReadOnly, isTrue);
+  });
+
   testWidgets('failed end still shows a later ended notice', (tester) async {
     final storage = _Memory();
     const space = GroupSpace(

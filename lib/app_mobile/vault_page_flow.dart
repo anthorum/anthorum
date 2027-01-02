@@ -97,6 +97,7 @@ class VaultPageFlow extends HomeFlow<VaultPageHost> {
           askWho: (name, people) async =>
               context.mounted ? askWhoJoins(context, name, people) : null,
         );
+        if (_isOpen(entry)) await workspace.reloadGroupRole();
       }
       return null;
     });

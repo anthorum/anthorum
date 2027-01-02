@@ -96,7 +96,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     projectBibsUnread = false;
     // Not earlier: a page of one is still saved through it.
     mounts = const [];
-    groupReadOnly = false;
+    groupReadOnly = groupAsksWho = false;
     _mountPaths = const {};
     _autoClusterStarted = false;
     _clusterSnapshot = null;
@@ -195,9 +195,9 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       // Known before the vault shows: what is shared with the app at this
       // moment must not go into a page that takes no text. Not readable now:
       // read again with the mounts.
-      var reads = false;
+      var (reads, asksWho) = (false, false);
       try {
-        reads = await _readsGroup(opened);
+        (:reads, :asksWho) = await _readsGroup(opened);
       } on Object catch (error, stack) {
         AppLog.instance?.record('read who is in the vault', error, stack);
       }
@@ -214,6 +214,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       _changedCalendars = null;
       _forgetShown();
       groupReadOnly = reads;
+      groupAsksWho = asksWho;
       vault = opened;
       entry = next;
       // The page of the vault before is not one of this vault: it leaves the
