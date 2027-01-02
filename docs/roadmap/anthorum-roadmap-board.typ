@@ -3537,9 +3537,9 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "WEB.4",
   text: "Website: a post with each release",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
-  properties: (left: "partly built; left: a post with each release; the cards follow the board", column: "later"),
+  properties: (column: "later"),
 )
 
 #tylog.task(

@@ -72,6 +72,9 @@ disableKinds = ["taxonomy", "term"]
     source = "archetypes"
     target = "archetypes"
   [[module.mounts]]
+    source = "release-posts"
+    target = "content/blog"
+  [[module.mounts]]
     source = "../docs/commands.md"
     target = "content/commands.md"
   [[module.mounts]]

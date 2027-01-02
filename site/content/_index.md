@@ -4,17 +4,13 @@ lead: "A local-first app for your journal, notes, tasks and research. Every note
 platforms: "Android · macOS · Windows · Linux · free and open source"
 features:
   - title: Plain files you own
-    text: "Notes are ordinary `.typ` files in a box folder. No account, no lock-in: open them in any editor, keep them in Git, read them in twenty years."
-  - title: Journal, tasks, research
-    text: "A daily page, tasks with due dates typed in plain words, articles with citations, and PDF export through Typst."
-  - title: A graph of what you know
-    text: "Links both ways between people, places, projects and sources. Graph view, boards and family trees grow from the same notes."
+    text: "Every note is a readable file in your folder. No account, no lock-in."
+  - title: One place for it all
+    text: "Journal, tasks, people, sources and boards, linked to each other."
   - title: Sync without a cloud
-    text: "Peer-to-peer between your own devices, or through Nextcloud or any WebDAV server. Your notes never need our server, because there is none."
-  - title: Local AI first
-    text: "Works with Ollama, Unsloth Studio and LM Studio on your own machine. Cloud models are optional, and keys stay in secure storage."
-  - title: For editors and agents
-    text: "The `anthorum` command line, a language server for your editor, and an MCP server so AI agents can read your box and log their work."
+    text: "Straight between your devices, or through your own Nextcloud."
+  - title: AI on your terms
+    text: "Models on your own computer first. Cloud ones only if you add them."
 ---
 
 ## Where it came from
