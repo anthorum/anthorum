@@ -9,6 +9,7 @@ import 'package:anthorum/app_mobile/graph_flow.dart';
 import 'package:anthorum/app_mobile/incoming_flow.dart';
 import 'package:anthorum/app_mobile/proposals_flow.dart';
 import 'package:anthorum/incoming_writes.dart';
+import 'package:anthorum/review_queue.dart' show AudioProposal;
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/widgets/incoming/did_by_itself.dart';
 import 'package:anthorum/widgets/incoming/learned_list.dart';
@@ -114,6 +115,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(host.failures, ['put back Play']);
     });
+  });
+
+  testWidgets('a suggestion for a deleted page can be rejected', (
+    tester,
+  ) async {
+    final flow = IncomingFlow(await flowHost(tester, workspace));
+    const proposal = AudioProposal('a:1', 'notes/gone.typ', 'x', 'task', null);
+    expect(await flow.decideAudioProposal(proposal, true), isFalse);
+    expect(await flow.decideAudioProposal(proposal, false), isTrue);
+    final rows = await loadDecisions(storage, includeEnrichment: false);
+    expect(
+      [for (final row in rows) (row.item, row.action)],
+      [('a:1', 'rejected')],
+    );
   });
 
   testWidgets('a tag added by itself is listed once and can be taken back', (

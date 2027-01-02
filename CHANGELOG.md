@@ -34,6 +34,13 @@ After the update: nothing to do. Update every device: sync between two devices n
 
 ### Fixed
 
+- A shared box that two people sync through one shared Nextcloud folder no longer takes the second person for the first. Who you are stays on your device; on a second device of your own, the box's page asks once. The last changes you sent stay on their device too, so two devices no longer ask which copy to keep.
+- Incoming: a task, title or date heard in a recording, and a Fill info draft, can be added after the page was renamed. A suggestion for a deleted page can be rejected.
+- **Fill info** says that it may find nothing, instead of promising a draft.
+- Topics: when one splits, accepting it keeps both parts; before, the smaller or larger one could disappear. The name you gave a topic stays with it when its main tag changes, and topics and names from another device show after the sync, not only when the box opens again.
+- Library > Pages > Favorites lists everything with a star, also articles, recordings and chapters of a book.
+- Moving a project to its own box takes along the cited sources when the list of sources is written in braces, `{key: {…}}`.
+- The manual's Typst example works when you copy it: it named two functions that do not exist.
 - PDF: the list after **Passage saved** closes with **Done**. It said Cancel, as if the passage would go away again.
 - **Older versions**: the first change to a page that came by an import, a sync or another program keeps its text from before. Until now that text was in no version.
 - Graph: on Network the dots of a small box keep apart; before, pages without links lay on each other in a heap.

@@ -1,3 +1,8 @@
+const clusterSnapshotPath = '_system/clusters/snapshot.json';
+
+/// The names a person gave to groups, by the label of the group.
+const clusterNamesPath = '_system/clusters/names.json';
+
 /// The grouping rule the cluster step uses now. When a snapshot was made by
 /// another rule, the step starts over from the new grouping instead of asking
 /// about every difference, which would be a wave of cards caused by the

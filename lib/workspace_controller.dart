@@ -19,6 +19,8 @@ import 'package:anthorum_core/anthorum_core.dart'
         mountsSettingsPath,
         CompositeVaultStorage,
         runClusterStep,
+        clusterNamesPath,
+        clusterSnapshotPath,
         ClusterSnapshot,
         exportIcsCalendarNow,
         readGroupMe,
@@ -982,8 +984,8 @@ class WorkspaceController extends ChangeNotifier {
     }
     _derivingRevision = revision;
     final CommunityMap next;
+    final snapshot = _clusterSnapshot;
     try {
-      final snapshot = _clusterSnapshot;
       if (snapshot != null) {
         next = await compute(communitiesFromSnapshotIsolate, (
           current,
@@ -1004,6 +1006,8 @@ class WorkspaceController extends ChangeNotifier {
     // A newer index landed while the isolate was working — its own
     // refreshDerived call owns the result now, so drop this one.
     if (_disposed || indexRevision != revision || index == null) return;
+    // Other groups were read meanwhile.
+    if (!identical(snapshot, _clusterSnapshot)) return refreshDerived();
     communities = next;
     _derivedRevision = revision;
     notifyListeners();
@@ -1352,16 +1356,24 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> requestFill(NoteRef note) async {
     final opened = vault;
     if (opened == null) return;
-    var id = note.id.replaceAll(RegExp(r'[^\w.-]'), '_');
-    // Two ids in another script would give one name: the hash keeps them apart.
-    if (id != note.id) {
-      id += '-${sha1.convert(utf8.encode(note.id)).toString().substring(0, 8)}';
-    }
+    await _writeFillRequest(opened, note.id, note.path);
+  }
+
+  Future<void> _writeFillRequest(Vault opened, String id, String path) async {
     await opened.storage.createDirectory('_system/enrich/fill/requests');
     await opened.storage.writeText(
-      '_system/enrich/fill/requests/$id.json',
-      '${jsonEncode({'note': note.path, 'requested_at': DateTime.now().toUtc().toIso8601String()})}\n',
+      _fillRequestPath(id),
+      '${jsonEncode({'note': path, 'requested_at': DateTime.now().toUtc().toIso8601String()})}\n',
     );
+  }
+
+  String _fillRequestPath(String noteId) {
+    var id = noteId.replaceAll(RegExp(r'[^\w.-]'), '_');
+    // Two ids in another script would give one name: the hash keeps them apart.
+    if (id != noteId) {
+      id += '-${sha1.convert(utf8.encode(noteId)).toString().substring(0, 8)}';
+    }
+    return '_system/enrich/fill/requests/$id.json';
   }
 
   /// How long a calendar change waits before it goes to the secret link.
@@ -2752,7 +2764,7 @@ class WorkspaceController extends ChangeNotifier {
     final opened = vault;
     if (opened == null) return;
     final trimmed = name.trim();
-    const path = '_system/clusters/names.json';
+    const path = clusterNamesPath;
     final next = await inWriteTurn(opened.storage, path, () async {
       // From the file: a sync may have brought names since. A damaged one throws.
       final all = await readSettingsMap(opened.storage, path, schema: 1);

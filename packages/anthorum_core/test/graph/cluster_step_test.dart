@@ -388,6 +388,86 @@ void main() {
     );
   });
 
+  group('a group that splits', () {
+    // One topic of five tags is now two; the smaller is led by its old label.
+    final split = VaultIndex(
+      notesByPath: {
+        for (var i = 1; i <= 9; i++)
+          'b$i.typ': _note('b$i', ['bread', 'oven', 'yeast']),
+        for (var i = 1; i <= 6; i++) 'a$i.typ': _note('a$i', ['art', 'paint']),
+      },
+      backlinksByTarget: const {},
+    );
+    late LocalVaultStorage storage;
+
+    setUp(() async {
+      final root = await Directory.systemTemp.createTemp('cluster_split_');
+      addTearDown(() => root.delete(recursive: true));
+      storage = LocalVaultStorage(root);
+      await storage.writeText(
+        clusterSnapshotPath,
+        jsonEncode({
+          'schema': 1,
+          'generated_at': '2026-01-01T00:00:00Z',
+          'grouping': kClusterGrouping,
+          'clusters': {
+            'art': ['art', 'paint', 'bread', 'oven', 'yeast'],
+          },
+        }),
+      );
+      await storage.writeText(
+        clusterNamesPath,
+        '{"schema":1,"names":{"art":"Weekend","other":"Other"}}',
+      );
+    });
+
+    Future<Map> clusters() async =>
+        (jsonDecode(await storage.readText(clusterSnapshotPath))
+                as Map)['clusters']
+            as Map;
+    Future<Map> names() async =>
+        (jsonDecode(await storage.readText(clusterNamesPath)) as Map)['names']
+            as Map;
+    Future<void> accept(List<String> changes) => storage.writeText(
+      '_system/decisions/accepted.jsonl',
+      [
+        for (final change in changes)
+          '${jsonEncode({'at': '2026-01-02T10:00:00Z', 'device': 't', 'item': change, 'source': 'clusters', 'action': 'accepted', 'target': change})}\n',
+      ].join(),
+    );
+    Future<void> step() =>
+        runClusterStep(storage, split, now: DateTime.utc(2026, 1, 3));
+
+    for (final accepted in [
+      ['split:art->art+bread'],
+      ['split:art->art+bread', 'rename:art->bread'],
+    ]) {
+      test('keeps both parts after $accepted', () async {
+        await accept(accepted);
+        await step();
+        expect(await clusters(), {
+          'art': ['art', 'paint'],
+          'bread': ['bread', 'oven', 'yeast'],
+        });
+        // The name goes with the larger part, as the group does.
+        expect(await names(), {'bread': 'Weekend', 'other': 'Other'});
+      });
+    }
+
+    test('stays as it was while nobody decided', () async {
+      await step();
+      expect((await clusters()).keys, ['art']);
+      expect(await names(), {'art': 'Weekend', 'other': 'Other'});
+    });
+
+    test('a damaged list of names stays as it is', () async {
+      await storage.writeText(clusterNamesPath, '{"sch');
+      await accept(['split:art->art+bread']);
+      await step();
+      expect(await storage.readText(clusterNamesPath), '{"sch');
+    });
+  });
+
   for (final broken in [
     '[]',
     '{"schema":1,"clusters":{"a":"b"}}',

@@ -6,7 +6,9 @@ import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/workspace_controller.dart';
-import 'package:anthorum_core/anthorum_core.dart' show readDeletionReceipts;
+import 'package:anthorum/review_queue.dart';
+import 'package:anthorum_core/anthorum_core.dart'
+    show loadDecisions, readDeletionReceipts;
 
 import '../support/temp_dir.dart';
 
@@ -81,6 +83,36 @@ void main() {
     ];
     expect(files, hasLength(3));
     expect(files.any((path) => path.endsWith('/plain-1.json')), isTrue);
+  });
+
+  test('suggestions for a renamed page lead to the page', () async {
+    final storage = LocalVaultStorage(root);
+    final workspace = await held(storage);
+    await storage.writeText('notes/Talk.typ', _page('Talk', 'Text.'));
+    await storage.writeText(
+      '_system/enrich/audio/a.json',
+      '{"note":"notes/Talk.typ","items":[{"id":"audio:1","text":"Call","kind":"task"}]}',
+    );
+    await storage.writeText(
+      '_system/enrich/fill/Talk.json',
+      '{"note":"notes/Talk.typ","title":"Talk","generated_at":"t1","properties":{"role":"x"}}',
+    );
+    workspace.index = await scanVaultStorage(storage);
+    await workspace.requestFill(workspace.index!.notes.single);
+
+    final renamed = await workspace.renameNote('notes/Talk.typ', 'Lecture');
+    expect(renamed.succeeded, isTrue);
+    final index = await scanVaultStorage(storage);
+    final decisions = await loadDecisions(storage, includeEnrichment: false);
+    final audio = await loadAudioProposals(storage, decisions, index: index);
+    expect(audio.single.note, 'notes/Lecture.typ');
+    final fills = await loadFillDrafts(storage, decisions, index: index);
+    expect(fills.single.note, 'notes/Lecture.typ');
+    // And the computer that has not read the request yet finds the page.
+    expect(
+      await storage.readText('_system/enrich/fill/requests/Talk.json'),
+      contains('notes/Lecture.typ'),
+    );
   });
 
   test('a page of a read-only folder is not changed while open', () async {

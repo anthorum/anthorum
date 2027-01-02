@@ -11,6 +11,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:yaml/yaml.dart';
 
 import '../sync_paths.dart' show isSyncableVaultPath;
 import 'annotations.dart' show reviewNotePaths;
@@ -843,8 +844,26 @@ Future<void> _addRows(VaultStorage from, VaultStorage to, String path) =>
       await to.appendBytes(path, utf8.encode(add.join()));
     });
 
-/// The entries of a bibliography, each with its lines, by key.
-Map<String, String> _references(String yaml) {
+/// The entries of a bibliography, each as a block of its own, by key.
+Map<String, String> _references(String source) {
+  final YamlNode root;
+  try {
+    root = loadYamlNode(source);
+  } on YamlException {
+    return _referenceLines(source);
+  }
+  if (root is! YamlMap || root.style != CollectionStyle.FLOW) {
+    return _referenceLines(source);
+  }
+  // `{key: {type: Book, …}, …}`: an entry can't be added behind it as a line.
+  return {
+    for (final MapEntry(:key, :value) in root.nodes.entries)
+      '${(key as YamlNode).value}':
+          '${key.span.text}: ${value.span.text.trim().replaceAll('\n', '\n  ')}\n',
+  };
+}
+
+Map<String, String> _referenceLines(String yaml) {
   final entries = <String, StringBuffer>{};
   StringBuffer? open;
   for (final line in const LineSplitter().convert(yaml)) {
@@ -878,7 +897,11 @@ Future<void> _addReferences(
           value,
     ];
     if (add.isEmpty) return;
-    final head = known.isEmpty ? '' : '${there.trimRight()}\n';
+    final head = known.isEmpty
+        ? ''
+        : there.trimLeft().startsWith('{')
+        ? known.values.join()
+        : '${there.trimRight()}\n';
     await to.writeText(_bibliographyPath, '$head${add.join()}');
   });
 }

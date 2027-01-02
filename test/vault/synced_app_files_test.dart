@@ -9,6 +9,8 @@ import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/workspace_controller.dart';
+import 'package:anthorum_core/anthorum_core.dart'
+    show clusterNamesPath, clusterSnapshotPath, kClusterGrouping;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/memory_vault.dart';
@@ -91,6 +93,27 @@ void main() {
     expect(used('/$theme'), text);
     expect(used(package), '#let a = 1\n');
     expect(controller.zoteroBibSource, contains('river'));
+  });
+
+  test('topic groups and their names are used at once', () async {
+    await server.writeText(
+      clusterSnapshotPath,
+      '{"schema":1,"generated_at":"2026-12-01T00:00:00Z","grouping":"$kClusterGrouping","clusters":{"art":["art","paint"]}}',
+    );
+    await server.writeText(
+      clusterNamesPath,
+      '{"schema":1,"names":{"art":"Weekend"}}',
+    );
+    await controller.refreshDerived();
+    expect(controller.communities, isNotNull);
+    expect(await sync(), isTrue);
+    expect(controller.clusterSnapshot, {
+      'art': ['art', 'paint'],
+    });
+    expect(controller.clusterNames, {'art': 'Weekend'});
+    // A drawing of the graph asks for this.
+    await controller.refreshDerived();
+    expect(controller.communities!.tagToCluster['paint'], 'art');
   });
 
   test('a package read while a theme comes in stays', () async {

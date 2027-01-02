@@ -3,6 +3,8 @@ library;
 
 import 'dart:io';
 
+import 'package:anthorum_core/anthorum_core.dart'
+    show groupLastSentPath, groupMePath;
 import 'package:anthorum_core/maintenance.dart' show isSafBackupPath;
 import 'package:anthorum_core/sync_paths.dart' as sync_paths;
 
@@ -15,12 +17,20 @@ bool isSyncInternalPath(String path) =>
     path.startsWith('_index/') ||
     path.contains('.remote-conflict-') ||
     path.endsWith('.tmp') ||
+    isOwnGroupPath(path) ||
     isSafBackupPath(path);
+
+/// Who uses this device and the changes file it sent last. They stay on the
+/// device, on a server too: two people can sync one shared box through one
+/// shared folder, and each must stay who they are.
+bool isOwnGroupPath(String path) =>
+    path == groupMePath || path == groupLastSentPath;
 
 /// What each member of a group space keeps for themselves: who they are, what
 /// was agreed and which changes were seen (docs/sharing.md, Group spaces).
-/// Two paired devices are two people as a rule, so it stays on each of them;
-/// devices of one person on one server share it.
+/// Two paired devices are two people as a rule, so it stays on each of them.
+/// Devices that share one server folder hold the same pages, so they share
+/// what was agreed and seen, but not [isOwnGroupPath].
 bool isGroupMemberPath(String path) => path.startsWith('_system/group/');
 
 bool isMachineRevisionPath(String path) =>
