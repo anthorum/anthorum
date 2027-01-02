@@ -16,6 +16,28 @@ import '../support/memory_vault.dart';
 import '../support/settle.dart';
 
 void main() {
+  testWidgets('Nearby without links names the page and leads to all pages', (
+    tester,
+  ) async {
+    AtlasState? chosen;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: GraphView(
+            graph: const NoteGraph(nodes: [], edges: []),
+            currentPath: 'daily/2026/10/2026-10-22.typ',
+            onOpenPath: (_) {},
+            onAtlasChanged: (atlas) => chosen = atlas,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Graph is empty'), findsNothing);
+    expect(find.text('Nothing near this page'), findsOneWidget);
+    await tester.tap(find.text('Show all pages'));
+    expect(chosen?.map, 'allFiles');
+  });
+
   group('home graph proposals', () {
     testWidgets('shows and opens a proposal from the vault', (tester) async {
       final storage = MemoryVault();

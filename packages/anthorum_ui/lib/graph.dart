@@ -312,17 +312,29 @@ class _GraphViewState extends State<GraphView>
   @override
   Widget build(BuildContext context) {
     if (widget.graph.nodes.isEmpty) {
-      return widget.atlas.map == 'timeline'
-          ? const AppEmptyState(
-              icon: AppIcons.graph,
-              title: 'Nothing read yet',
-              hint: 'Articles you open or finish appear here, day by day.',
-            )
-          : const AppEmptyState(
-              icon: AppIcons.graph,
-              title: 'Graph is empty',
-              hint: 'Link pages to each other and they appear here.',
-            );
+      return switch (widget.atlas.map) {
+        'timeline' => const AppEmptyState(
+          icon: AppIcons.graph,
+          title: 'Nothing read yet',
+          hint: 'Articles you open or finish appear here, day by day.',
+        ),
+        // Only the open page has none near it; the others may have many links.
+        'local' when widget.onAtlasChanged != null => AppEmptyState(
+          icon: AppIcons.graph,
+          title: 'Nothing near this page',
+          hint: 'Nearby shows the pages that the open page is linked with.',
+          primaryAction: FilledButton(
+            onPressed: () =>
+                widget.onAtlasChanged!(widget.atlas.copyWith(map: 'allFiles')),
+            child: const Text('Show all pages'),
+          ),
+        ),
+        _ => const AppEmptyState(
+          icon: AppIcons.graph,
+          title: 'Graph is empty',
+          hint: 'Link pages to each other and they appear here.',
+        ),
+      };
     }
     final displayGraph = widget.graph;
     final selected = displayGraph.nodes

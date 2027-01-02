@@ -392,6 +392,51 @@ List<List<RevisionData>> _branches(List<RevisionData> rows) {
   return out;
 }
 
+/// Keeps [before], the text that the file had until now, when [after] loses a
+/// line of it and no version has it: it came by an import, a sync or another
+/// program. Without this the first edit of such a page would have nothing to go
+/// back to.
+Future<void> keepTextFromOutside({
+  required AnthorumDatabase database,
+  required String path,
+  required String before,
+  required String after,
+  required int atMs,
+}) async {
+  final body = pageBody(before);
+  final left = _textLines(pageBody(after)).toSet();
+  if (_textLines(body).every(left.contains)) return;
+  final nodeId = await _nodeId(database, path, before);
+  if (nodeId == null) return;
+  final head =
+      await (database.select(database.revisions)
+            ..where(
+              (t) => t.entityKind.equals('node') & t.entityId.equals(nodeId),
+            )
+            ..orderBy([
+              (t) => OrderingTerm.desc(t.createdAtMs),
+              (t) => OrderingTerm.desc(t.id),
+            ])
+            ..limit(1))
+          .getSingleOrNull();
+  final saved = head == null
+      ? null
+      : (jsonDecode(head.payloadJson) as Map)['content'];
+  if (saved is String && pageBody(saved) == body) return;
+  // A save within a minute would take the place of the last version.
+  if (head != null) {
+    await (database.delete(
+      database.databaseMetadata,
+    )..where((t) => t.key.equals('note-draft:${head.id}'))).go();
+  }
+  await keepPageVersion(
+    database: database,
+    path: path,
+    source: before,
+    atMs: atMs,
+  );
+}
+
 /// Makes sure that [source], the page as it is, stays in the list when an older
 /// version replaces it. A save within a minute of the last one would otherwise
 /// take its place.
@@ -399,6 +444,7 @@ Future<void> keepPageVersion({
   required AnthorumDatabase database,
   required String path,
   required String source,
+  int? atMs,
 }) => database.transaction(() async {
   final nodeId = await _nodeId(database, path, source);
   if (nodeId == null) return;
@@ -413,6 +459,7 @@ Future<void> keepPageVersion({
       database: database,
       path: path,
       source: source,
+      updatedAtMs: atMs,
     )).revision;
   }
   await (database.delete(
