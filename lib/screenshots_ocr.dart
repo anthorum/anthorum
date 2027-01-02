@@ -288,6 +288,26 @@ Future<void> runScreenshotsBackfill(String vault, {String? scriptsDir}) async {
   }
 }
 
+/// Skipped runs shorter than this are normal: a long run is still going.
+const _skippedTooLong = Duration(hours: 2);
+
+/// Why the reading job has left new screenshots alone for hours, from its
+/// status file, or null while it reads. The job writes `skipped_since` at the
+/// first run in a row that it skips, and takes it out when it reads again.
+String? screenshotsSkippedLine(Map<String, dynamic>? status, {DateTime? now}) {
+  final raw = status?['skipped_since'];
+  final since = raw is String ? DateTime.tryParse(raw) : null;
+  if (since == null) return null;
+  final at = now ?? DateTime.now();
+  if (at.difference(since) < _skippedTooLong) return null;
+  final why = status!['skipped_why'];
+  return [
+    'New screenshots have not been read since '
+        '${shortStamp('$raw', now: at)}.',
+    if (why is String && why.trim().isNotEmpty) why.trim(),
+  ].join(' ');
+}
+
 String screenshotStatusLine(Map<String, dynamic> status) =>
     'Last run: ${status['last_run'] == null ? 'never' : shortStamp('${status['last_run']}')} · '
     '${status['processed'] ?? 0} processed · '

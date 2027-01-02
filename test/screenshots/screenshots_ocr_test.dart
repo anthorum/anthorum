@@ -101,6 +101,31 @@ void main() {
     expect(screenshotHealthLine(null), isNull);
   });
 
+  test('a job that skips for hours says since when and why', () {
+    final now = DateTime(2027, 1, 2, 15);
+    String? line(Object? since, [Object? why]) => screenshotsSkippedLine({
+      'last_run': '2027-01-01T01:50:00Z',
+      'skipped_since': ?since,
+      'skipped_why': ?why,
+    }, now: now);
+    String ago(Duration time) => now.subtract(time).toUtc().toIso8601String();
+
+    expect(
+      line(ago(const Duration(hours: 3)), 'Another run has not ended.'),
+      'New screenshots have not been read since today 12:00. '
+      'Another run has not ended.',
+    );
+    expect(
+      line(ago(const Duration(hours: 3)), 7),
+      'New screenshots have not been read since today 12:00.',
+    );
+    // One long run is no fault.
+    expect(line(ago(const Duration(minutes: 90)), 'Busy.'), isNull);
+    expect(line(null), isNull);
+    expect(line('soon'), isNull);
+    expect(screenshotsSkippedLine(null), isNull);
+  });
+
   test('plist uses the chosen scripts folder and uv path', () {
     final plist = screenshotLaunchAgentPlist(
       home: '/Users/u',
